@@ -34,8 +34,8 @@ markers in `src/` or `scripts/`, no source file over 500 lines and no function o
 - `src/game/saveData.ts:39` copies `best` from local storage without validating it: a non-object value or entries with
   a missing score or rank pass straight into the save, unlike `rivalriesWon` and `leaguesWon`, which are filtered. The
   key `ballot-brawl-save-v1` has no migration path for a future format change.
-- `src/game/gameApp.ts` is 471 lines after the Daily Challenge, shared replay and Training wiring (menu navigation
-  moved out to `ui/menuNavigator.ts`), the closest file to the 500-line limit; the next mode or menu added there will need a split first (the brawl and party setup, or the
+- `src/game/gameApp.ts` is 468 lines after the Daily Challenge, shared replay, Training and Audio settings wiring (menu
+  navigation moved out to `ui/menuNavigator.ts`, the Audio settings to `audioSettingsFlow.ts`), the closest file to the 500-line limit; the next mode or menu added there will need a split first (the brawl and party setup, or the
   story flow, could move into their own flow modules like `dailyFlow.ts`). `launchMatch` now takes six positional
   arguments; an options object would read better.
 - Training: the dummy is always the Pig (the Goat for a Pig player) in The Studio; there is no dummy or arena pick, no
@@ -80,6 +80,14 @@ markers in `src/` or `scripts/`, no source file over 500 lines and no function o
   by colour only (the HUD row has a P1/P2 tag). Reduced motion does not tone down hit sparks or the flying knockout
   arc, and online each page applies its own setting (the host's slow motion sets the fight's pace). Nothing has been
   tried with a real screen reader or gamepad yet; spatial focus moves are covered by unit tests only.
+- Audio settings: `src/audio/audioMixer.ts` rebuilds the engine `SynthAudio` graph (compressor, master and bus gains)
+  from the engine's exported `MusicSequencer`, `playLayer` and `AUDIO_DEFAULTS`, because `SynthAudio` only has a master
+  volume. An engine release with per-bus volumes (`setMusicVolume`, `setEffectsVolume`) would let the game drop that
+  copy of the wiring; until then an engine change to the graph (bus gains, compressor, ambience) does not reach the
+  game. The mixer is tested on a fake audio context only and has not been listened to on a real device. Volumes are
+  per browser, the Training and replay bars have no Audio button (the Training menu has none either), and subtitles
+  cover only the finisher and special call-outs, not the other banners. `src/game/matchSession.ts` gating of captions
+  by the Subtitles setting has no colocated test (the session needs WebGL).
 - The menu DOM tests run in jsdom (a new dev dependency); under Node 25 its `localStorage` is shadowed by Node's own
   experimental one, so the save tests stub `window.localStorage` instead.
 
@@ -105,7 +113,7 @@ markers in `src/` or `scripts/`, no source file over 500 lines and no function o
    explained in the README today.
 6. **Accessibility pass** (done): keyboard and gamepad focus navigation with ARIA labels in the menus, a reduced-motion
    setting for hit flashes and slow motion, and team markers that do not rely on colour alone.
-7. **Audio settings**: separate music and effects volume sliders instead of the single Sound On/Off toggle, plus
+7. **Audio settings** (done): separate music and effects volume sliders instead of the single Sound On/Off toggle, plus
    optional subtitles for the announced special names.
 8. **Offline install**: add a service worker that caches the build and faces, so the home-screen app the manifest
    already describes starts without a connection and loads instantly on repeat visits.

@@ -6,6 +6,7 @@
  */
 import { InputDevice } from './input/controlScheme';
 import { createGameRenderer } from '@utku/engine';
+import { AudioMixer, browserAudioContext } from './audio/audioMixer';
 import { GameAudio } from './audio/gameAudio';
 import { PlatformError } from './core/errors';
 import { GameApp } from './game/gameApp';
@@ -24,7 +25,7 @@ if (!container) throw new PlatformError(`Missing #${APP_ELEMENT_ID} element`);
 const renderer = createGameRenderer(container);
 applyRenderLook(renderer);
 const hub = new InputHub(window);
-const audio = new GameAudio();
+const audio = new GameAudio(new AudioMixer(browserAudioContext));
 const touch = new TouchControls(container);
 hub.setTouch(touch);
 const unlock = (): void => audio.unlock();

@@ -1,6 +1,7 @@
 /**
- * Drives the top menu screen from the keyboard and gamepads: arrows or the stick move focus, Enter, A or X confirm,
- * Escape or B press the screen's Back control, and a move plays the menu sound through the given callback.
+ * Drives the top menu screen from the keyboard and gamepads: arrows or the stick move focus (left and right step a
+ * focused slider instead), Enter, A or X confirm, Escape or B press the screen's Back control, and a move plays the
+ * menu sound through the given callback.
  * When a screen opens it gets its name, the remembered focus of its last visit (until the next match starts) and a
  * polite announcement; confirm and Back are ignored briefly after it opens so mashing at a knockout skips nothing.
  * The game owns which screen is on top; this class only acts on the root element it is handed.
@@ -12,6 +13,7 @@ import { announce } from './liveRegion';
 import { screenAnnouncement, type ScreenSummary } from './menuAnnouncement';
 import { activateFocus, goBack, labelScreen, moveFocus, rememberFocus, restoreFocus, screenSummary } from './menuFocus';
 import { IDLE_PAD_NAV, keyCommand, MenuAction, padCommands, type MenuCommand, type PadNavState } from './menuInput';
+import { adjustFocusedSlider, focusedSlider } from './sliderControl';
 
 /** Seconds after a menu appears during which confirm and Back presses are ignored. */
 export const MENU_CONFIRM_LOCK_SECONDS = 0.7;
@@ -28,10 +30,12 @@ export class MenuNavigator {
     window.addEventListener('pointerdown', () => document.documentElement.classList.remove(NAV_FOCUS_CLASS));
   }
 
-  /** Handles a key press for the screen on top (null when no menu is showing). */
+  /** Handles a key press for the screen on top (null when no menu is showing); arrows never also nudge a native slider. */
   key(e: KeyboardEvent, root: HTMLElement | null): void {
     const command = root ? keyCommand(e.key, e.repeat) : null;
-    if (root && command) this.run(command, root);
+    if (!root || !command) return;
+    if (command.action === MenuAction.Move && focusedSlider(root)) e.preventDefault();
+    this.run(command, root);
   }
 
   /** Handles Player 1's polled frame for the screen on top, dt seconds after the last one. */
@@ -75,7 +79,7 @@ export class MenuNavigator {
   private run(command: MenuCommand, root: HTMLElement): void {
     if (command.action === MenuAction.Move) {
       document.documentElement.classList.add(NAV_FOCUS_CLASS);
-      moveFocus(root, command.direction);
+      if (!adjustFocusedSlider(root, command.direction)) moveFocus(root, command.direction);
       this.onMove();
       return;
     }

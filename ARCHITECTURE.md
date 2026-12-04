@@ -12,7 +12,7 @@ from a framing camera. This file is the contract between subsystems.
 | UI | `src/ui/` | input, daily, story, roster, core | DOM menus, HUD, touch controls |
 | View | `src/view/` | fight, roster, core | Three.js models, animation, camera, effects |
 | Input | `src/input/` | fight, core | keyboard, gamepad and touch to `FighterInput` |
-| Audio | `src/audio/` | core | `GameAudio` built on the engine `SynthAudio` |
+| Audio | `src/audio/` | core | `GameAudio` on `AudioMixer` (separate music and effects gain buses built from the engine's `MusicSequencer` and `playLayer`), the volume model `volumeModel.ts` (pure) |
 | Net | `src/net/` | fight, input, roster, view (arena kinds), core | online protocol, links and buffers (pure), build-time server settings `netConfig.ts` and `iceServers.ts`, link failures and connect deadlines `linkFailure.ts` (pure), plus the PeerJS adapter `peerLink.ts` |
 | Daily | `src/daily/` | ai (difficulty), fight, rivalry, roster, view (arena kinds), core | Daily Challenge: date to challenge, scoring and best-of-day rule (pure) |
 | Story | `src/story/` | fight, roster, core | ladder, difficulty curve, scoring (pure) |
@@ -125,6 +125,13 @@ engine `FixedStepClock`; frame data is counted in ticks.
   and `ui/menuAnnouncement.ts` (what the live region says); `ui/menuFocus.ts` applies them to the DOM and
   `ui/liveRegion.ts` owns the polite live region. Screens get roles, names and pressed states from `ui/screenKit.ts`.
   See `docs/accessibility.md`.
+- Audio settings: `game/audioSetting.ts` (pure) reads the saved volumes and Subtitles and keeps the old Sound flag as
+  the master mute; `game/audioSettingsFlow.ts` applies them to `GameAudio` and opens `ui/screens/audioScreen.ts`
+  from the title or the pause menu. Its sliders come from `ui/sliderControl.ts` (native range inputs stepped by the
+  `MenuNavigator` on left and right, with the step rules in `core/rangeStep.ts`).
+- Subtitles: `game/callouts.ts` (pure) gives each finisher or signature special swing its banner text and caption;
+  `MatchSession` queues captions in `game/subtitleQueue.ts` (pure: duration, de-duplication, at most two) when
+  `SessionDeps.subtitles()` is true, and `ui/captionView.ts` draws them above the power bars.
 
 ## Faces
 

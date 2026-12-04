@@ -99,6 +99,7 @@ button (one of seven mechanics), which recharges after use. **Training** shows a
 inputs for your controls; [docs/moves.md](docs/moves.md) has the kit and mechanic tables.
 
 Menus work with keyboard, gamepad and screen readers; see [docs/accessibility.md](docs/accessibility.md).
+The title's **Audio** button sets music and effects volumes and turns on subtitles for special and finisher call-outs.
 
 ## Setup
 

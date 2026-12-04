@@ -1,11 +1,12 @@
 /**
  * Saved progress: the best story score and rank per category, the leagues and rivalries the player has won, and the
- * mute, Controls and Reduced motion settings, kept in local storage.
+ * mute, Audio (volumes, subtitles), Controls and Reduced motion settings, kept in local storage.
  * Reading tolerates missing or corrupt data by falling back to empty records, so a private window still plays.
  * Writes go through the engine storage helpers, which swallow quota and access errors.
  */
 import { DEFAULT_SCHEME, parseScheme, type ControlScheme } from '../input/controlScheme';
 import { DEFAULT_MOTION, parseMotion, type MotionPreference } from './motionSetting';
+import { DEFAULT_AUDIO, migrateAudio, type AudioSettings } from './audioSetting';
 import { browserStorage, readJson, writeJson } from '@utku/engine';
 import { Category } from '../roster/rosterTypes';
 import type { ScoreBreakdown } from '../story/scoring';
@@ -26,7 +27,13 @@ export interface SaveData {
   rivalriesWon: string[];
   /** Story leagues the player has won; each unlocks its boss. */
   leaguesWon: Category[];
+  /** The master mute (the title's Sound toggle); saves from before the Audio settings keep their Sound choice here. */
   muted: boolean;
+  /**
+   * Music and effects volumes and Subtitles; loadSave always fills it, with DEFAULT_AUDIO for saves from before it
+   * existed. Optional so progress records built elsewhere need not carry it.
+   */
+  audio?: AudioSettings;
   /** The Controls setting; Auto for saves from before it existed. */
   controls: ControlScheme;
   /**
@@ -36,14 +43,16 @@ export interface SaveData {
   motion?: MotionPreference;
 }
 
-const EMPTY_SAVE: Readonly<SaveData> = { best: {}, rivalriesWon: [], leaguesWon: [], muted: false, controls: DEFAULT_SCHEME, motion: DEFAULT_MOTION };
+const EMPTY_SAVE: Readonly<SaveData> = { best: {}, rivalriesWon: [], leaguesWon: [], muted: false, audio: { ...DEFAULT_AUDIO }, controls: DEFAULT_SCHEME,
+  motion: DEFAULT_MOTION };
 
 export function loadSave(): SaveData {
   const data = readJson<SaveData>(browserStorage(), SAVE_KEY, EMPTY_SAVE);
   const won = Array.isArray(data.rivalriesWon) ? data.rivalriesWon.filter((id) => typeof id === 'string') : [];
   const leagues = Array.isArray(data.leaguesWon) ? data.leaguesWon.filter((c) => STORY_CATEGORIES.has(c)) : [];
+  const { audio, muted } = migrateAudio(data);
   return {
-    best: { ...(data.best ?? {}) }, rivalriesWon: won, leaguesWon: leagues, muted: data.muted === true,
+    best: { ...(data.best ?? {}) }, rivalriesWon: won, leaguesWon: leagues, muted, audio,
     controls: parseScheme(data.controls), motion: parseMotion(data.motion),
   };
 }

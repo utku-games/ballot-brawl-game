@@ -1,7 +1,7 @@
 /**
  * The game's top-level state machine: title, story (category, fighter, ladder, fights, ending), rivalry battles, brawl
- * and party setup and matches, pause and credits; online duels run through OnlineFlow, the Daily Challenge through DailyFlow,
- * shared replays through ReplayFlow and Training (with the move list, also offered by the pause menu) through TrainingFlow.
+ * and party setup and matches, pause and credits; Audio settings run through AudioSettingsFlow, online duels through
+ * OnlineFlow, the Daily Challenge through DailyFlow, shared replays through ReplayFlow and Training (with the move list, also offered by the pause menu) through TrainingFlow.
  * It owns the current screen or match session, the menu backdrop and the save data, and routes each frame to whichever is active.
  * Menus are navigable by mouse, touch, keyboard and gamepad through the MenuNavigator; touch fight buttons appear only
  * during matches, and the Reduced motion setting (default from the system) tones down each match's effects.
@@ -49,6 +49,7 @@ import { OnlineFlow } from './onlineFlow';
 import { DailyFlow } from './dailyFlow';
 import { ReplayFlow } from './replayFlow';
 import { TrainingFlow } from './trainingFlow';
+import { AudioSettingsFlow } from './audioSettingsFlow';
 import { shareableReplay } from './replay/replayCodec';
 import type { ReplayInputs } from './replay/replayInputs';
 import { utcDateKey } from '../daily/dailyChallenge';
@@ -97,12 +98,13 @@ export class GameApp {
   private readonly daily: DailyFlow;
   private readonly replays: ReplayFlow;
   private readonly training: TrainingFlow;
+  private readonly audioSettings: AudioSettingsFlow;
   /** Shows the touch buttons or a key legend during matches, per the Controls setting. */
   private readonly controls: ControlsPresenter;
 
   constructor(private readonly deps: AppDeps) {
     this.backdrop = new MenuBackdrop(deps.renderer);
-    deps.audio.muted = this.save.muted;
+    this.audioSettings = new AudioSettingsFlow(this.save, deps.audio, { show: (make, arena) => this.show(make, arena), showOverlay: (make) => this.showOverlay(make) });
     this.nav = new MenuNavigator(() => deps.audio.play(Sfx.MenuMove));
     setReducedMotionClass(this.reducedMotion());
     this.controls = new ControlsPresenter(deps.container, deps.touch?.root ?? null, window.matchMedia(COARSE_POINTER).matches);
@@ -226,7 +228,7 @@ export class GameApp {
     this.deps.hub.flush();
     this.controls.setInMatch(replay === null, net === null && usesPlayerTwo(plan));
     const deps = { renderer: this.deps.renderer, hudParent: this.deps.container, audio: this.deps.audio, touch: this.deps.touch, net, replay, rules: training?.rules ?? null,
-      motion: motionEffects(this.reducedMotion()) };
+      motion: motionEffects(this.reducedMotion()), subtitles: () => this.audioSettings.subtitles };
     const session = new MatchSession(plan, deps, (o) => {
       this.controls.setInMatch(false, false);
       onEnd(o);
@@ -239,7 +241,8 @@ export class GameApp {
   private showPause(plan: MatchPlan, onQuit: () => void): void {
     const fighter = playerOneFighter(plan);
     const onMoves = fighter ? () => this.training.showMoveList(fighter, () => this.showPause(plan, onQuit)) : null;
-    this.showOverlay((p) => pauseScreen(p, () => this.resume(), onQuit, onMoves));
+    const onAudio = () => this.audioSettings.open(true, () => this.showPause(plan, onQuit));
+    this.showOverlay((p) => pauseScreen(p, () => this.resume(), onQuit, onMoves, onAudio));
   }
 
   private resume(): void {
@@ -263,7 +266,8 @@ export class GameApp {
       onOnline: () => this.online.open(null),
       onCredits: () => this.show((q) => creditsScreen(q, () => this.showTitle()), null),
       onTrophies: () => this.show((q) => trophiesScreen(q, this.save, () => this.showTitle()), ArenaKind.Museum),
-      onToggleMute: () => this.toggleMute(),
+      onToggleMute: () => this.audioSettings.toggleMute(),
+      onAudio: () => this.audioSettings.open(false, () => this.showTitle()),
       onCycleControls: () => this.cycleControls(),
       onToggleMotion: () => this.toggleMotion(),
       onFullscreen: () => void this.goFullscreen(),
@@ -295,13 +299,6 @@ export class GameApp {
     storeSave(this.save);
     setReducedMotionClass(this.reducedMotion());
     return this.reducedMotion();
-  }
-
-  private toggleMute(): boolean {
-    this.save.muted = !this.save.muted;
-    this.deps.audio.muted = this.save.muted;
-    storeSave(this.save);
-    return this.save.muted;
   }
 
   // ---- story ----

@@ -6,10 +6,9 @@
  * drive their own fighters (the CPU takes over a guest that drops out), and each guest shows the streamed fight.
  * Local matches are recorded for a shareable replay; a replay session takes its inputs from the recording instead of
  * controllers and can run faster or slower through its speed; a mode with its own rules (Training) wraps each tick.
- * Slow motion, the knockout replay and the view's flashes and shake follow the match's motion effects (Reduced motion).
+ * Slow motion, the knockout replay and the view's flashes and shake follow the match's motion effects (Reduced motion);
+ * with Subtitles on, each special and finisher call-out also shows as a caption naming the fighter.
  */
-import { signatureSpecialOf } from '../roster/signatureSpecials';
-import type { MoveKind } from '../fight/moves';
 import type { MotionEffects } from '../core/motionEffects';
 import { FixedStepClock, type GameRenderer } from '@utku/engine';
 import { METER_MAX, TICK_SECONDS } from '../fight/fightConstants';
@@ -18,7 +17,9 @@ import { isAlive } from '../fight/matchQueries';
 import { createMatch } from '../fight/matchSetup';
 import { stepMatch } from '../fight/matchStep';
 import { PlayerId, type ControlFrame } from '../input/controlFrame';
-import { fighterById } from '../roster/roster';
+import { CaptionView } from '../ui/captionView';
+import { calloutFor } from './callouts';
+import { captionTexts, NO_CAPTIONS, pushCaption, tickCaptions, type CaptionQueue } from './subtitleQueue';
 import type { Twist } from '../rivalry/rivalryTypes';
 import { blackoutLight } from '../rivalry/twists';
 import { musicIntensity } from '../audio/musicMood';
@@ -38,11 +39,6 @@ import { LiveInputs } from './replay/liveInputs';
 import type { ReplayInputs } from './replay/replayInputs';
 import { ReplayRecorder } from './replay/replayRecorder';
 import type { ReplayLog } from './replay/replayTypes';
-
-/** Adds an exclamation mark unless the name already ends with one. */
-function exclaim(name: string): string {
-  return name.endsWith('!') ? name : `${name}!`;
-}
 
 export interface MatchOutcome {
   winner: TeamIndex | null;
@@ -66,6 +62,8 @@ export interface SessionDeps {
   rules: MatchRules | null;
   /** Strength of flashes, shake, slow motion and the knockout replay (full or reduced motion). */
   motion: Readonly<MotionEffects>;
+  /** True while the Subtitles setting is on; read on every call-out, so a change in the pause menu counts at once. */
+  subtitles: () => boolean;
 }
 
 const MAX_CATCH_UP_STEPS = 5;
@@ -90,6 +88,8 @@ export class MatchSession {
   private prev: MatchState;
   private readonly view: MatchView;
   private readonly hud: Hud;
+  private readonly captions: CaptionView;
+  private captionQueue: CaptionQueue = NO_CAPTIONS;
   private readonly clock = new FixedStepClock(TICK_SECONDS, MAX_CATCH_UP_STEPS);
   /** Records a local fight for sharing; null online and in a replay. */
   private readonly recorder: ReplayRecorder | null;
@@ -127,6 +127,7 @@ export class MatchSession {
     this.onlineOwners = deps.net ? playerSlotMap(plan) : null;
     this.view = new MatchView(deps.renderer, this.state, plan.arena, deps.motion);
     this.hud = new Hud(deps.hudParent, this.state);
+    this.captions = new CaptionView(this.hud.root);
     this.refreshMarkers();
     this.view.setIntro(true);
     deps.audio.playTrack(ARENA_TRACKS[plan.arena]);
@@ -166,20 +167,13 @@ export class MatchSession {
     if (changed) this.refreshMarkers();
   }
 
-  /** True when the move is the attacker's own signature special. */
-  private isSpecialOf(state: Readonly<MatchState>, attacker: string, move: MoveKind): boolean {
-    return state.fighters.some((x) => x.slotId === attacker && x.profile.special === move);
-  }
-
   private announceEvents(state: Readonly<MatchState>): void {
     const ringOut = state.events.some((e) => e.kind === 'ringOut');
     for (const e of state.events) {
-      if (e.kind === 'swing' && e.move === 'finisher') {
-        const f = state.fighters.find((x) => x.slotId === e.attacker);
-        if (f) this.hud.announce(`${fighterById(f.fighterId).finisher}!`, true, false);
-      } else if (e.kind === 'swing' && this.isSpecialOf(state, e.attacker, e.move)) {
-        const f = state.fighters.find((x) => x.slotId === e.attacker);
-        if (f) this.hud.announce(exclaim(signatureSpecialOf(f.fighterId).name), true, false);
+      const callout = calloutFor(state, e);
+      if (callout) {
+        this.hud.announce(callout.banner, true, false);
+        if (this.deps.subtitles()) this.captionQueue = pushCaption(this.captionQueue, callout.caption);
       } else if (e.kind === 'hit' && e.move === 'finisher') {
         this.slowmo = this.deps.motion.slowMotionSeconds;
       } else if (e.kind === 'tauntDone' && playerSlots(this.assignment).has(e.fighter) && e.meter > 0) {
@@ -267,6 +261,7 @@ export class MatchSession {
       return;
     }
     this.time += dt;
+    this.updateCaptions(dt);
     let alpha = 1;
     if (!this.started) {
       if (this.time >= INTRO_SECONDS) {
@@ -287,6 +282,12 @@ export class MatchSession {
     this.view.setLight(fighting ? blackoutLight(this.twist, this.time) : FULL_LIGHT);
     this.view.render(this.prev, this.state, alpha, this.time, dt * this.slowMotionScale());
     this.updateHud(this.state);
+  }
+
+  /** Ages the subtitle captions by dt seconds and draws the ones still showing. */
+  private updateCaptions(dt: number): void {
+    this.captionQueue = tickCaptions(this.captionQueue, dt);
+    this.captions.render(captionTexts(this.captionQueue));
   }
 
   /** After the match: the pause before the replay, the replay itself, then the outro. True when a replay frame was drawn. */

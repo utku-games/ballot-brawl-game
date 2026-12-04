@@ -1,6 +1,6 @@
 /**
  * Helpers for the menu accessibility tests: a simplified accessible-name computation and every menu screen built from
- * fixed sample data (title, story, rivalry, daily, brawl, party, online, replay, training, results, pause, credits).
+ * fixed sample data (title, audio, story, rivalry, daily, brawl, party, online, replay, training, results, pause, credits).
  * Each builder takes a parent element and returns the built screen, so the tests can check names, roles and reachability.
  * Only test files import this module.
  */
@@ -28,6 +28,7 @@ import { replayEndScreen, replayErrorScreen } from './replayScreens';
 import { rivalryListScreen, rivalryResultScreen, rivalrySideScreen } from './rivalryScreens';
 import { fightResultScreen, ladderScreen, storyEndScreen } from './storyScreens';
 import { titleScreen, type TitleActions } from './titleScreen';
+import { audioScreen, type AudioActions } from './audioScreen';
 import { trainingOverlayScreen } from './trainingScreens';
 import { trophiesScreen } from './trophiesScreen';
 
@@ -38,11 +39,17 @@ const noop = (): void => undefined;
 /** Title actions that do nothing but report fixed settings. */
 export const TITLE_ACTIONS: TitleActions = {
   onStory: noop, onRivalry: noop, onDaily: noop, onTraining: noop, onBrawl: noop, onParty: noop, onOnline: noop,
-  onTrophies: noop, onCredits: noop, onToggleMute: () => true, onCycleControls: () => ControlScheme.Keyboard,
+  onTrophies: noop, onCredits: noop, onToggleMute: () => true, onAudio: noop, onCycleControls: () => ControlScheme.Keyboard,
   onToggleMotion: () => true, onFullscreen: noop,
 };
 
 const ACTIONS3 = { onAgain: noop, onSetup: noop, onMenu: noop };
+/** Sample Audio settings: sound on, music at 70%, effects at 100%, subtitles off. */
+export const AUDIO_SETTINGS = { muted: false, music: 70, effects: 100, range: { min: 0, max: 100, step: 10 }, subtitles: false };
+/** Audio actions that keep whatever value they are given. */
+export const AUDIO_ACTIONS: AudioActions = {
+  onToggleMute: () => true, onMusic: (v) => v, onEffects: (v) => v, onToggleSubtitles: () => true, onBack: noop,
+};
 const story = (): ReturnType<typeof startRun> => {
   const pick = fightersIn(Category.Politicians).filter((f) => !f.boss)[0].id;
   return startRun(Category.Politicians, pick, buildLadder(Category.Politicians, pick, createRng(SEED)));
@@ -65,7 +72,9 @@ export const SCREEN_BUILDERS: Readonly<Record<string, (parent: HTMLElement) => S
   brawlSetup: (p) => brawlSetupScreen(p, togglePlayerTwo(defaultBrawl(ArenaKind.Parliament), 1, 0), { onChange: noop, onPickFighter: noop, onStart: noop, onBack: noop }),
   partySetup: (p) => partySetupScreen(p, defaultParty(ArenaKind.Rooftop), { onChange: noop, onPickFighter: noop, onStart: noop, onBack: noop }),
   brawlResult: (p) => brawlResultScreen(p, 'LEFT TEAM WINS!', card, 'abc', ACTIONS3),
-  pause: (p) => pauseScreen(p, noop, noop, noop),
+  audio: (p) => audioScreen(p, AUDIO_SETTINGS, AUDIO_ACTIONS, false),
+  audioOverlay: (p) => audioScreen(p, AUDIO_SETTINGS, AUDIO_ACTIONS, true),
+  pause: (p) => pauseScreen(p, noop, noop, noop, noop),
   credits: (p) => creditsScreen(p, noop),
   fullscreenHelp: (p) => fullscreenHelpScreen(p, noop),
   trophies: (p) => trophiesScreen(p, { leaguesWon: [Category.Politicians], rivalriesWon: [] }, noop),
