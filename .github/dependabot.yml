@@ -1,0 +1,25 @@
+# Dependabot version updates for Ballot Brawl: npm packages weekly (three included) and the workflow's actions monthly.
+# Minor and patch npm updates arrive as one grouped pull request; major updates stay separate so each can be judged alone.
+# The engine (@utku/engine, a github: tag pin) is ignored because Dependabot cannot follow it; npm run engine:check reports its gap.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    target-branch: develop
+    open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: "@utku/engine"
+    groups:
+      npm-minor-and-patch:
+        update-types:
+          - minor
+          - patch
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    target-branch: develop
+    open-pull-requests-limit: 5
