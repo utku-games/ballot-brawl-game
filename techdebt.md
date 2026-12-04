@@ -36,7 +36,7 @@ markers in `src/` or `scripts/`, no source file over 500 lines and no function o
   key `ballot-brawl-save-v1` has no migration path for a future format change.
 - `src/game/gameApp.ts` is 429 lines, the closest file to the 500-line limit; the next mode or menu added there will
   need a split first.
-- `src/game/onlineFlow.ts` is 414 lines after online rooms: it holds the menu, links, lobby and offers for both roles.
+- `src/game/onlineFlow.ts` is 409 lines after online rooms: it holds the menu, links, lobby and offers for both roles.
   Splitting the host's and the guest's message handling into their own modules would leave room for rejoin or
   spectators.
 - Online rooms: a guest that drops mid-match keeps its Player 2 marker until the match ends, and guests see no
@@ -45,10 +45,12 @@ markers in `src/` or `scripts/`, no source file over 500 lines and no function o
 - No automated test drives two or more real browsers through PeerJS; online rooms are covered by in-memory flow tests
   (`src/game/onlineRoomFlow.test.ts`), so the PeerJS adapter changes (`HostedRoom.onGuest`, shared host peer) are
   untested until played on real devices.
-- `src/net/peerLink.ts:42` creates peers with the default PeerJS cloud signalling server and no TURN relay; host, port
-  and ICE servers are hard-coded by omission, so the online mode cannot be pointed at another server and fails on
-  networks that block direct connections (as the README warns).
-- No colocated test for the I/O adapters `src/net/peerLink.ts` (146 lines), `src/share/shareAction.ts` (101 lines)
+- Online relay: no TURN relay of our own is configured yet (owner step in `docs/online-relay.md`), so strict networks
+  still depend on PeerJS's shared relays. A configured TURN credential is a static `VITE_*` value compiled into the
+  bundle and readable by any player; short-lived credentials from a backend would need a server. The host sets no
+  deadline on a guest whose data channel never opens (only the guest is told), and the relay path has never been
+  tested between two real strict networks.
+- No colocated test for the I/O adapters `src/net/peerLink.ts` (159 lines), `src/share/shareAction.ts` (101 lines)
   and `src/share/cardImage.ts` (114 lines). The pure modules without their own test file are covered through grouped
   tests (`story.test.ts`, `extras.test.ts`, `rivalry.test.ts` and others), but there is no coverage tool to prove it.
 - Menus and HUD have no `aria-*` attributes and nothing honours `prefers-reduced-motion` (hit flashes, slow-motion
@@ -65,7 +67,7 @@ markers in `src/` or `scripts/`, no source file over 500 lines and no function o
 
 1. **Online for more than two players** (done): extend the host-authoritative WebRTC link from 1v1 to 2v2 and the Party
    free-for-all, since the local modes already support up to eight fighters and Party is the most social mode.
-2. **Relay fallback for online play**: make the PeerJS server and ICE servers configurable and add a TURN relay, so
+2. **Relay fallback for online play** (done): make the PeerJS server and ICE servers configurable and add a TURN relay, so
    players on strict office or mobile networks can still join instead of failing silently.
 3. **Daily challenge**: one fixed matchup, twist and seed per day for everyone, with the score on the existing share
    card; the simulation is already deterministic and seeded, so the fight is the same for every player.

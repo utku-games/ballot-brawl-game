@@ -5,6 +5,22 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Configurable online servers: the PeerJS signalling server (`VITE_PEER_HOST`, `VITE_PEER_PORT`, `VITE_PEER_PATH`,
+  `VITE_PEER_SECURE`, `VITE_PEER_KEY`), the ICE server list (`VITE_ICE_SERVERS`) and a TURN relay (`VITE_TURN_URL`,
+  `VITE_TURN_USERNAME`, `VITE_TURN_CREDENTIAL`) are read at build time, so players on strict networks can connect
+  through a relay. With nothing set the game uses PeerJS's defaults as before; a malformed value logs a warning and
+  falls back to them. `.env.example` lists every variable and `docs/online-relay.md` explains how to run coturn, use a
+  hosted TURN service or self-host the signalling server.
+- A connection that never opens (signalling server or data channel silent past its time limit) now ends with a
+  message that strict office, school or mobile networks can block connections, instead of waiting forever.
+
+### Changed
+
+- A join whose data channel does not open in time now reports the strict-network message instead of "No room with
+  that code"; an unknown code is still reported as before. `.env` and `.env.*` files are gitignored.
+
 ## [0.23.0] - 2026-12-04
 
 ### Added
