@@ -182,3 +182,47 @@ describe('online lobby', () => {
     expect(accessibleName(menu.querySelector('input') as HTMLInputElement)).toBe('Room code');
   });
 });
+
+describe('audio screen', () => {
+  it('groups the settings with a named mute toggle, two named sliders and a Subtitles toggle', () => {
+    const root = build('audio');
+    expect(root.getAttribute('role')).toBe('region');
+    expect(root.querySelector('[role="group"]')?.getAttribute('aria-label')).toBe('Audio settings');
+    const sliders = [...root.querySelectorAll<HTMLInputElement>('input[type="range"]')];
+    expect(sliders.map(accessibleName)).toEqual(['Music volume', 'Effects volume']);
+    expect(sliders.map((s) => s.getAttribute('aria-valuetext'))).toEqual(['70%', '100%']);
+    expect(sliders.map((s) => [s.min, s.max, s.step])).toEqual([['0', '100', '10'], ['0', '100', '10']]);
+    const toggles = [...root.querySelectorAll('button')].filter((b) => b.hasAttribute(PRESSED)).map((b) => [b.textContent, b.getAttribute(PRESSED)]);
+    expect(toggles).toEqual([['Sound: On', 'true'], ['Subtitles: Off', 'false']]);
+    expect(root.querySelector(`[${NAV_BACK_ATTR}]`)?.textContent).toBe('Back');
+  });
+
+  it('reaches both sliders by focus steps and announces a slider change', () => {
+    const root = build('audio');
+    const reachable = navigableElements(root);
+    for (const s of root.querySelectorAll('input[type="range"]')) expect(reachable).toContain(s);
+    const effects = root.querySelectorAll<HTMLInputElement>('input[type="range"]')[1];
+    effects.value = '60';
+    effects.dispatchEvent(new Event('input'));
+    expect(effects.getAttribute('aria-valuetext')).toBe('60%');
+    expect(lastAnnouncement()).toBe('Effects volume: 60%');
+  });
+
+  it('announces the Subtitles toggle and opens over a fight as a modal dialog', () => {
+    const root = build('audio');
+    const subtitles = [...root.querySelectorAll('button')].find((b) => b.textContent?.startsWith('Subtitles'));
+    subtitles?.click();
+    expect(subtitles?.getAttribute(PRESSED)).toBe('true');
+    expect(lastAnnouncement()).toBe('Subtitles: On');
+    const overlay = build('audioOverlay');
+    expect(overlay.getAttribute('role')).toBe('dialog');
+    expect(accessibleName(overlay)).toBe('AUDIO');
+  });
+
+  it('is reached from the title settings and the pause menu', () => {
+    const title = build('title');
+    expect([...title.querySelectorAll('[aria-label="Settings"] button')].map((b) => b.textContent)).toContain('Audio');
+    const pause = build('pause');
+    expect([...pause.querySelectorAll('button')].map((b) => b.textContent)).toContain('Audio');
+  });
+});

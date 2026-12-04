@@ -1,6 +1,6 @@
 /**
  * The title screen: the game name, a one-line pitch, the parody disclaimer and the main menu.
- * Story, Rivalry Battles, Daily Challenge, Training, Brawl, Party and Online start the modes; Credits lists every face image's author and licence; toggles mute sound and reduce motion.
+ * Story, Rivalry Battles, Daily Challenge, Training, Brawl, Party and Online start the modes; Credits lists every face image's author and licence; Audio opens the volume and subtitle settings, and toggles mute sound and reduce motion.
  * A short controls hint (including how to trigger directional moves and menu keys) and a Controls setting button adapt to touch screens, which also get a Full screen button until the game is full screen.
  */
 import { schemeLabel, type ControlScheme } from '../../input/controlScheme';
@@ -19,6 +19,8 @@ export interface TitleActions {
   onTrophies: () => void;
   onCredits: () => void;
   onToggleMute: () => boolean;
+  /** Opens the Audio settings (music and effects volumes, subtitles). */
+  onAudio: () => void;
   /** Moves to the next Controls setting and returns it. */
   onCycleControls: () => ControlScheme;
   /** Flips the Reduced motion setting and returns whether motion is now reduced. */
@@ -43,6 +45,7 @@ const BUTTONS_HINT = 'Or use the on-screen buttons: drag the left side to move; 
 const MOVES_HINT = 'Punch or Kick while moving toward your rival for a charge move (flying punch, dropkick...), or away for an evasive one (backflip kick, spin kick...). Special fires your signature move, then recharges. Training lists every fighter\'s moves.';
 
 const SETTINGS_LABEL = 'Settings';
+const AUDIO_LABEL = 'Audio';
 const soundLabel = (on: boolean): string => (on ? 'Sound: On' : 'Sound: Off');
 const motionLabel = (on: boolean): string => (on ? 'Reduced motion: On' : 'Reduced motion: Off');
 
@@ -50,6 +53,7 @@ function settingsRow(col: HTMLElement, actions: TitleActions, settings: Readonly
   const extras = group(col, 'menu-row', SETTINGS_LABEL);
   if (settings.offerFullscreen) button(extras, 'Full screen', actions.onFullscreen, 'small');
   toggleButton(extras, soundLabel, !settings.muted, () => !actions.onToggleMute());
+  button(extras, AUDIO_LABEL, actions.onAudio, 'small');
   toggleButton(extras, motionLabel, settings.reducedMotion, actions.onToggleMotion);
   const scheme = button(extras, schemeLabel(settings.controls), () => {
     scheme.textContent = schemeLabel(actions.onCycleControls());

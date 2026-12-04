@@ -26,7 +26,7 @@ const SHAPE_CLIP: Readonly<Record<TeamShape, string>> = {
 const BADGE_CSS = Object.values(TeamShape).map((shape) => `.team-badge.${shape} { clip-path: ${SHAPE_CLIP[shape]}; }`).join('\n');
 
 export const A11Y_CSS = `
-.menu-btn:focus-visible, .${NAV_FOCUS_CLASS} .menu-btn:focus, .screen input:focus-visible, .screen a:focus-visible {
+.menu-btn:focus-visible, .${NAV_FOCUS_CLASS} .menu-btn:focus, .${NAV_FOCUS_CLASS} .menu-slider:focus, .screen input:focus-visible, .screen a:focus-visible {
   outline: 3px solid ${THEME.ink}; outline-offset: 3px; box-shadow: 0 0 0 6px rgba(0,0,0,0.75); }
 .${VISUALLY_HIDDEN_CLASS} { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
   clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
@@ -37,6 +37,7 @@ ${BADGE_CSS}
 .player-tag { font: 800 0.7em/1 ${THEME.bodyFont}; padding: 1px 4px; margin-right: 4px; border-radius: 4px; background: var(--player); color: #10101e; }
 .${REDUCED_MOTION_CLASS} .hud-banner.show { animation: hud-banner-fade 1.4s linear forwards; }
 .${REDUCED_MOTION_CLASS} .hud-ready.on { animation: none; }
+.${REDUCED_MOTION_CLASS} .hud-caption { animation: none; }
 .${REDUCED_MOTION_CLASS} .menu-btn:hover, .${REDUCED_MOTION_CLASS} .menu-btn:focus-visible { transform: none; }
 .${REDUCED_MOTION_CLASS} .rung.current { transform: none; }
 .${REDUCED_MOTION_CLASS} .hud-fill { transition: none; }

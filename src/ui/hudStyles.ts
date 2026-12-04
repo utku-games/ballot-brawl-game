@@ -1,10 +1,17 @@
 /**
  * Stylesheet for the in-match HUD: team health panels with face portraits, the round timer, the power and guard bars,
- * and the big centre banner used for "FIGHT!", "K.O.!" and finisher call-outs.
+ * the big centre banner used for "FIGHT!", "K.O.!" and finisher call-outs, and the subtitle captions above the power bars.
  * Sizes use clamp() and safe-area insets so the HUD fits both phones and desktop screens.
  * Animations are pure CSS keyframes, so the HUD needs no per-frame script work for them.
  */
 import { THEME } from './theme';
+
+/** Tallest the bottom power panel gets (ready cue, meter and guard bars with their gaps), in CSS pixels. */
+export const POWER_PANEL_MAX_PX = 48;
+/** Space between the power panel and the captions above it, in CSS pixels. */
+const CAPTION_GAP_PX = 12;
+/** Height of a caption from the bottom safe area: above the power panel, so captions never cover it. */
+export const CAPTION_BOTTOM_PX = POWER_PANEL_MAX_PX + CAPTION_GAP_PX;
 
 export const HUD_CSS = `
 .hud { position: fixed; inset: 0; pointer-events: none; font-family: ${THEME.bodyFont}; color: ${THEME.ink};
@@ -44,10 +51,15 @@ export const HUD_CSS = `
 .hud-banner.small { font-size: clamp(22px, 5.5vw, 56px); color: ${THEME.gold}; }
 .hud-banner.show { animation: hud-banner 1.4s ease-out forwards; }
 .hud-banner.hold { opacity: 1; animation: none; }
+.hud-captions { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(max(10px, env(safe-area-inset-bottom)) + ${CAPTION_BOTTOM_PX}px);
+  width: min(640px, 64vw); display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.hud-caption { font-size: clamp(13px, 2.2vw, 18px); font-weight: 800; text-align: center; padding: 3px 10px; border-radius: 8px;
+  background: rgba(0,0,0,0.68); border: 1px solid ${THEME.panelEdge}; text-shadow: 0 1px 2px #000; animation: hud-caption-in 0.25s ease-out; }
 @media (max-height: 500px) and (orientation: landscape) {
   .hud { padding-top: max(4px, env(safe-area-inset-top)); } .hud-team { gap: 2px; width: clamp(130px, 28vw, 300px); }
   .hud-face { width: 22px; height: 22px; } .hud-name { font-size: 10px; } .hud-bar { height: 6px; } .hud-timer { font-size: 24px; }
   .hud-power { width: clamp(140px, 24vw, 260px); } .hud-ready { font-size: 11px; } }
 @keyframes hud-banner { 0% { opacity: 0; transform: scale(2.2); } 15% { opacity: 1; transform: scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: scale(0.9); } }
+@keyframes hud-caption-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @keyframes hud-pulse { from { opacity: 0.55; } to { opacity: 1; } }
 `;

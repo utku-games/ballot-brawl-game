@@ -26,7 +26,9 @@ about the menus, the HUD and the fight's visual effects.
 
 - Screens are named regions; overlays over a fight (pause, results) are modal dialogs. Each is named by its heading.
 - Choice rows (team size, CPU difficulty, items and hazards, arena, online mode) are named groups whose buttons report
-  pressed or not pressed. The Sound and Reduced motion toggles report their state.
+  pressed or not pressed. The Sound, Subtitles and Reduced motion toggles report their state.
+- The Audio screen's Music and Effects volume sliders are native sliders with a spoken name and value ("Music volume,
+  70%"); left and right (arrows, D-pad or stick) change them by 10%, and each change is announced.
 - Fighter, league and rivalry cards have full labels (a fighter's name, nickname and stats; a locked fighter's reason),
   and short buttons such as -, + and P2/CPU say what they change.
 - A polite live region announces each new screen with its key status (a result's score, the lobby's waiting note and
@@ -43,6 +45,15 @@ device's "reduce motion" preference (`prefers-reduced-motion`). With reduced mot
 - the HUD's zooming banner fades instead, and menu buttons no longer lift on focus.
 
 The fight's timing and results are the same either way.
+
+## Audio and subtitles
+
+The title screen's **Audio** button (also in the pause menu) opens separate Music and Effects volumes and the Sound
+master mute, all saved. **Subtitles** (off by default) add a short caption for every finisher and signature special
+call-out during a fight, naming the fighter ("Barack Obama: Mic Drop!"). Captions sit above the power bars, clear of
+the health and meter areas, show for 2.5 seconds, at most two at a time, and appear without the slide-in under
+Reduced motion. The game has no spoken voice lines; every other announcement (FIGHT!, K.O.!, RING OUT!) is already
+the large on-screen banner.
 
 ## Team markers
 
@@ -63,4 +74,5 @@ protanopia, deuteranopia and tritanopia, every pair stays at least 25 CIELAB uni
 - Locked fighters cannot take focus, so keyboard users do not hear why they are locked (screen reader browsing does).
 - The floating arrow over a player's fighter differs between P1 and P2 by colour only.
 - Reduced motion leaves the hit sparks and the flying knockout arc as they are.
+- Captions are visual only: they are not sent to the live region, since the fight cannot be played with a screen reader.
 - Not yet tried with a real screen reader or gamepad.

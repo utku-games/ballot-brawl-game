@@ -1,5 +1,5 @@
 /**
- * Smaller screens: the pause menu (with a Move list button), the brawl result with its Share and Share replay buttons, the credits list and the full screen help.
+ * Smaller screens: the pause menu (with Move list and Audio buttons), the brawl result with its Share and Share replay buttons, the credits list and the full screen help.
  * Credits show every face with its source, author and licence, generated from the face pipeline's credits file.
  * All of them are built from the shared screen kit so they look and navigate like the rest of the menus.
  */
@@ -10,13 +10,15 @@ import type { ShareCard } from '../../share/shareCards';
 import { button, focusFirst, markBack, openScreen, portrait, type Screen } from '../screenKit';
 import { shareReplayButton, shareResultButton } from '../shareButtons';
 
-/** The pause menu; onMoves opens Player 1's move list, or is null to leave that button out. */
-export function pauseScreen(parent: HTMLElement, onResume: () => void, onQuit: () => void, onMoves: (() => void) | null): Screen {
+/** The pause menu; onMoves opens Player 1's move list and onAudio the Audio settings, each null to leave its button out. */
+export function pauseScreen(parent: HTMLElement, onResume: () => void, onQuit: () => void, onMoves: (() => void) | null,
+  onAudio: (() => void) | null): Screen {
   const root = openScreen(parent, true);
   make('h2', '', 'PAUSED', root);
   const col = make('div', 'menu-col', null, root);
   markBack(button(col, 'Resume', onResume, 'primary'));
   if (onMoves) button(col, 'Move list', onMoves);
+  if (onAudio) button(col, 'Audio', onAudio);
   button(col, 'Quit to menu', onQuit);
   focusFirst(root);
   return { root };
