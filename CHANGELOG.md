@@ -5,6 +5,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `techdebt.md` with open debt and ten improvement ideas.
+
 ## [0.22.1] - 2026-11-27
 
 ### Fixed
