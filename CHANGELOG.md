@@ -5,6 +5,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.25.0] - 2026-12-04
+
 ### Added
 
 - Daily Challenge on the main menu: one fight per UTC day, the same for every player (fighter, one or two CPU
