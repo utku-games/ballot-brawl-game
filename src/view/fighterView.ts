@@ -10,6 +10,7 @@
 import * as THREE from 'three';
 import { dampAngle, dampValue } from '@utku/engine';
 import { ActionKind, type FighterState, type ItemKind } from '../fight/fightTypes';
+import type { TeamMarker } from '../core/teamMarkers';
 import type { FaceCredit } from '../roster/credits';
 import type { FighterDef } from '../roster/rosterTypes';
 import type { FinisherStyle, Gesture } from '../roster/signatureTypes';
@@ -61,8 +62,9 @@ export class FighterView {
   private ringOutStart = -1;
   private held: { kind: ItemKind; group: THREE.Group; materials: MaterialSet } | null = null;
 
-  constructor(def: FighterDef, tone: number, face: THREE.Texture, credit: FaceCredit, teamColor: number, sizeScale: number) {
-    this.rig = buildFighterRig(def, tone, face, credit, teamColor);
+  /** team gives the floor ring's colour and shape. */
+  constructor(def: FighterDef, tone: number, face: THREE.Texture, credit: FaceCredit, team: Readonly<TeamMarker>, sizeScale: number) {
+    this.rig = buildFighterRig(def, tone, face, credit, team.hex, team.shape);
     this.style = def.signature.style;
     this.gesture = def.signature.gesture;
     this.rig.root.scale.setScalar(sizeScale);
@@ -107,14 +109,14 @@ export class FighterView {
     this.intro = on;
   }
 
-  /** Reacts to being hit from direction (dirX, dirZ) in world space. */
-  hit(dirX: number, dirZ: number, strength: number): void {
+  /** Reacts to being hit from direction (dirX, dirZ) in world space; flash is the body flash's strength (1 full). */
+  hit(dirX: number, dirZ: number, strength: number, flash: number): void {
     const cos = Math.cos(-this.heading);
     const sin = Math.sin(-this.heading);
     const localX = dirX * cos + dirZ * sin;
     const localZ = -dirX * sin + dirZ * cos;
     this.spring = kickSpring(this.spring, -localX * strength, localZ * strength);
-    this.flash = 1;
+    this.flash = flash;
     this.wince = WINCE_SECONDS;
   }
 
@@ -132,6 +134,7 @@ export class FighterView {
     root.position.set(prev.x + (cur.x - prev.x) * alpha, 0, prev.z + (cur.z - prev.z) * alpha);
     this.heading = dampAngle(this.heading, Math.atan2(cur.facingX, cur.facingZ), TURN_RATE, dt);
     root.rotation.y = this.heading;
+    this.rig.ring.rotation.y = -this.heading;
     const knockedOut = cur.action.kind === ActionKind.KnockedOut;
     if (knockedOut && this.koStart < 0) this.koStart = time;
     if (!knockedOut) {

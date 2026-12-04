@@ -6,7 +6,7 @@
  */
 import { make } from '@utku/engine';
 import { injectStyle } from '../injectStyle';
-import { button, focusFirst, openScreen, type Screen } from '../screenKit';
+import { button, focusFirst, markBack, openScreen, type Screen } from '../screenKit';
 import { THEME } from '../theme';
 
 const TRAINING_CSS = `
@@ -44,6 +44,8 @@ export interface MoveListView {
 export interface OverlayButton {
   label: string;
   primary: boolean;
+  /** True for the button Escape or gamepad B presses (Back, Resume). */
+  back: boolean;
   onClick: () => void;
 }
 
@@ -86,7 +88,10 @@ export function trainingOverlayScreen(parent: HTMLElement, heading: string, list
   const root = openScreen(parent, true);
   make('h2', '', heading, root);
   const col = make('div', 'menu-col', null, root);
-  for (const b of buttons) button(col, b.label, b.onClick, b.primary ? 'primary' : '');
+  for (const b of buttons) {
+    const el = button(col, b.label, b.onClick, b.primary ? 'primary' : '');
+    if (b.back) markBack(el);
+  }
   if (list) moveList(root, list);
   focusFirst(root);
   return { root };

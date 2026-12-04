@@ -5,6 +5,32 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.28.0] - 2026-12-04
+
+### Added
+
+- Accessibility pass for the menus: every menu screen works with the keyboard (arrows, Enter or Space, Escape for
+  Back, Tab) and a gamepad (D-pad or stick, A or X to confirm, B for Back), with a clear focus ring. Arrows move by
+  row and column in the fighter, league and rivalry grids. Focus starts on each screen's first control and returns
+  to the control you left when you come back to a screen (until the next match).
+- Screen reader support in the menus: screens are named regions (overlays are modal dialogs), choice rows (team size,
+  difficulty, items, arena, online mode) are named groups with pressed states, the Sound and Reduced motion toggles
+  report their state, and fighter, league and rivalry cards and icon-like buttons (-, +, P2/CPU) have full spoken
+  labels. A polite live region announces screen changes, picked options, lobby seats and status, share results and
+  result screens.
+- Reduced motion setting on the title screen, saved with the other settings and defaulting to the system's
+  prefers-reduced-motion: it tones hit flashes down, turns screen shake, the finisher zoom and slow motion off, skips
+  the slow-motion knockout replay and swaps the HUD's zooming banner for a fade.
+- Team markers that do not rely on colour: each side has a shape and letter as well as a colour (A blue circle,
+  B red square, C cyan triangle, D gold diamond), on the floor ring under every fighter, in the HUD and in the Brawl
+  and Party setup. HUD rows of player-controlled fighters show a P1 or P2 tag.
+- `docs/accessibility.md` describes what is supported and the known gaps.
+
+### Changed
+
+- The third team colour (Party) is cyan instead of green, so all four team colours stay apart under protanopia,
+  deuteranopia and tritanopia; a unit test checks the palette's simulated colour distances.
+
 ## [0.27.0] - 2026-12-04
 
 ### Added

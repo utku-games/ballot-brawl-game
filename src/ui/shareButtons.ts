@@ -2,11 +2,13 @@
  * Share buttons for menu screens: one shares a result card with its image, one a challenge link and one a replay link.
  * The result button renders the card image as soon as it appears, so a tap can open the share sheet at once; a fight
  * too long for a replay link gets a disabled replay button that says so instead of a broken link.
- * After each attempt the button shows how it went (shared, link copied or failed) and can be pressed again.
+ * After each attempt the button shows how it went (shared, link copied or failed), the menus' live region says so, and
+ * the button can be pressed again.
  */
 import { prepareCardFile, shareCard, shareChallenge, SHARE_OUTCOME_LABEL, ShareOutcome } from '../share/shareAction';
 import type { ShareCard } from '../share/shareCards';
 import { ShareKind, type ShareTarget } from '../share/shareLink';
+import { announce } from './liveRegion';
 import { button } from './screenKit';
 
 const SHARE_LABEL = 'Share';
@@ -24,6 +26,7 @@ function wire(b: HTMLButtonElement, idle: string, run: () => Promise<ShareOutcom
     void run().then((outcome) => {
       busy = false;
       b.textContent = outcome === ShareOutcome.Cancelled ? idle : SHARE_OUTCOME_LABEL[outcome];
+      if (outcome !== ShareOutcome.Cancelled) announce(SHARE_OUTCOME_LABEL[outcome]);
     });
   });
 }

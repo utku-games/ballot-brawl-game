@@ -7,7 +7,7 @@ import { make } from '@utku/engine';
 import { FACE_CREDITS } from '../../roster/credits';
 import { fighterById } from '../../roster/roster';
 import type { ShareCard } from '../../share/shareCards';
-import { button, focusFirst, openScreen, portrait, type Screen } from '../screenKit';
+import { button, focusFirst, markBack, openScreen, portrait, type Screen } from '../screenKit';
 import { shareReplayButton, shareResultButton } from '../shareButtons';
 
 /** The pause menu; onMoves opens Player 1's move list, or is null to leave that button out. */
@@ -15,7 +15,7 @@ export function pauseScreen(parent: HTMLElement, onResume: () => void, onQuit: (
   const root = openScreen(parent, true);
   make('h2', '', 'PAUSED', root);
   const col = make('div', 'menu-col', null, root);
-  button(col, 'Resume', onResume, 'primary');
+  markBack(button(col, 'Resume', onResume, 'primary'));
   if (onMoves) button(col, 'Move list', onMoves);
   button(col, 'Quit to menu', onQuit);
   focusFirst(root);
@@ -64,7 +64,7 @@ export function fullscreenHelpScreen(parent: HTMLElement, onBack: () => void): S
   const root = openScreen(parent, false);
   make('h2', '', 'Full screen', root);
   for (const line of FULLSCREEN_HELP) make('p', '', line, root);
-  button(root, 'Back', onBack, 'primary');
+  markBack(button(root, 'Back', onBack, 'primary'));
   focusFirst(root);
   return { root };
 }
@@ -74,7 +74,7 @@ export function creditsScreen(parent: HTMLElement, onBack: () => void): Screen {
   make('h2', '', 'Credits', root);
   make('p', '', 'Ballot Brawl is an unofficial parody. Nobody depicted endorses it. Face images are cropped, resized and masked '
     + 'from public domain or freely licensed photos on Wikimedia Commons and keep their original licences.', root);
-  button(root, 'Back', onBack, 'small');
+  markBack(button(root, 'Back', onBack, 'small'));
   const list = make('div', 'credits', null, root);
   for (const c of FACE_CREDITS) {
     const row = make('div', 'credit', null, list);

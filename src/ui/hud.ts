@@ -2,7 +2,7 @@
  * The in-match HUD: a portrait and health bar per fighter on each team, the timer, the controlled fighter's power and
  * guard bars with a "FINISHER READY" cue, and a centre banner for announcements.
  * It reads match state every frame and only touches the DOM when a displayed value actually changes.
- * Team colours match the floor rings of the 3D view.
+ * Each row carries its team badge (colour, shape and letter, matching the floor ring) and a P1 or P2 tag for players.
  */
 import { make, restartAnimation } from '@utku/engine';
 import { faceUrl } from '../core/assets';
@@ -12,17 +12,25 @@ import { isAlive } from '../fight/matchQueries';
 import { fighterById } from '../roster/roster';
 import { injectStyle } from './injectStyle';
 import { HUD_CSS } from './hudStyles';
-import { THEME } from './theme';
+import { teamMarker } from '../core/teamMarkers';
+import { injectA11yStyle } from './a11yStyles';
 
 const LOW_HEALTH = 0.3;
-const TEAM_CSS = [THEME.teamA, THEME.teamB, THEME.teamC, THEME.teamD] as const;
 /** More rows than this in one column switch the HUD to its compact size. */
 const COMPACT_ROWS = 2;
 
 interface Row {
   root: HTMLElement;
   fill: HTMLElement;
+  /** The P1 or P2 tag, shown while a player controls this fighter. */
+  tag: HTMLElement;
   shown: number;
+}
+
+/** How a player-controlled fighter is marked: the player's colour and label (P1, P2). */
+export interface PlayerMark {
+  css: string;
+  label: string;
 }
 
 export class Hud {
@@ -38,6 +46,7 @@ export class Hud {
 
   constructor(parent: HTMLElement, state: Readonly<MatchState>) {
     injectStyle('hud', HUD_CSS);
+    injectA11yStyle();
     this.root = make('div', 'hud', null, parent);
     const top = make('div', 'hud-top', null, this.root);
     this.top = top;
@@ -56,22 +65,30 @@ export class Hud {
   private buildRow(parent: HTMLElement, f: Readonly<FighterState>): Row {
     const def = fighterById(f.fighterId);
     const root = make('div', 'hud-row', null, parent);
-    root.style.setProperty('--team', TEAM_CSS[f.team]);
+    const marker = teamMarker(f.team);
+    root.style.setProperty('--team', marker.css);
     const img = make('img', 'hud-face', null, root);
     img.src = faceUrl(def.id);
     img.alt = def.name;
+    make('span', `team-badge ${marker.shape}`, marker.letter, root).title = marker.name;
     const info = make('div', 'hud-info', null, root);
-    make('div', 'hud-name', def.name, info);
+    const name = make('div', 'hud-name', null, info);
+    const tag = make('span', 'player-tag', '', name);
+    tag.hidden = true;
+    name.append(def.name);
     const fill = make('div', 'hud-fill', null, make('div', 'hud-bar', null, info));
-    return { root, fill, shown: -1 };
+    return { root, fill, tag, shown: -1 };
   }
 
-  /** Highlights the fighters players control; `players` maps slot id to the player's CSS colour. */
-  setPlayers(players: ReadonlyMap<string, string>): void {
+  /** Highlights the fighters players control with the player's colour and P1 or P2 tag; `players` maps slot id to the mark. */
+  setPlayers(players: ReadonlyMap<string, PlayerMark>): void {
     for (const [slot, row] of this.rows) {
-      const color = players.get(slot);
-      row.root.classList.toggle('player', color !== undefined);
-      if (color) row.root.style.setProperty('--player', color);
+      const mark = players.get(slot);
+      row.root.classList.toggle('player', mark !== undefined);
+      row.tag.hidden = mark === undefined;
+      if (!mark) continue;
+      row.root.style.setProperty('--player', mark.css);
+      row.tag.textContent = mark.label;
     }
   }
 
