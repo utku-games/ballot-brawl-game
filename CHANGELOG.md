@@ -5,6 +5,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.26.0] - 2026-12-04
+
 ### Added
 
 - Shareable replays: every local fight (Brawl, Party, Rivalry Battles and the Daily Challenge) is recorded, and its
