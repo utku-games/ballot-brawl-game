@@ -3,7 +3,8 @@
  * and party setup and matches, pause and credits; online duels run through OnlineFlow, the Daily Challenge through DailyFlow,
  * shared replays through ReplayFlow and Training (with the move list, also offered by the pause menu) through TrainingFlow.
  * It owns the current screen or match session, the menu backdrop and the save data, and routes each frame to whichever is active.
- * Menus are navigable by mouse, touch, keyboard arrows and gamepad; touch fight buttons appear only during matches.
+ * Menus are navigable by mouse, touch, keyboard and gamepad through the MenuNavigator; touch fight buttons appear only
+ * during matches, and the Reduced motion setting (default from the system) tones down each match's effects.
  */
 import { ControlsPresenter } from '../ui/controlsPresenter';
 import { nextScheme, resolveDevice, type ControlScheme } from '../input/controlScheme';
@@ -22,7 +23,10 @@ import { brawlCard, rivalryCard, storyCard, type ShareCard } from '../share/shar
 import { ShareKind, type ShareTarget } from '../share/shareLink';
 import { buildLadder } from '../story/ladder';
 import { recordFight, RunStatus, runScore, startRun, type StoryRun } from '../story/storyRun';
-import { activateFocus, moveFocus } from '../ui/menuFocus';
+import { MenuNavigator } from '../ui/menuNavigator';
+import { setReducedMotionClass } from '../ui/a11yStyles';
+import { motionEffects } from '../core/motionEffects';
+import { DEFAULT_MOTION, isReducedMotion, REDUCED_MOTION_QUERY, toggleMotion } from './motionSetting';
 import type { Screen } from '../ui/screenKit';
 import { brawlSetupScreen } from '../ui/screens/brawlSetupScreen';
 import { brawlResultScreen, creditsScreen, fullscreenHelpScreen, pauseScreen } from '../ui/screens/miscScreens';
@@ -53,16 +57,8 @@ import { loadSave, recordBest, recordLeagueWin, recordRivalryWin, storeSave } fr
 import { lockReason, newlyUnlocked } from './unlocks';
 import { storyMatchPlan } from './storyPlan';
 
-/** Stick deflection that counts as a menu step, and the delay before it repeats. */
-const NAV_THRESHOLD = 0.6;
-const NAV_REPEAT_SECONDS = 0.25;
 /** Media query that is true on phones and tablets, where the keyboard hint is pointless. */
 const COARSE_POINTER = '(pointer: coarse)';
-/** Seconds after a menu appears during which confirm presses are ignored, so mashing at a knockout does not skip it. */
-const MENU_CONFIRM_LOCK_SECONDS = 0.7;
-const NAV_KEYS: Readonly<Record<string, number>> = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1 };
-/** Keys that click the focused menu button (the key tracker suppresses their default action). */
-const CONFIRM_KEYS: ReadonlySet<string> = new Set(['Enter', ' ']);
 /** Range of random seeds for rivalry fights and the Training dummy. */
 const RIVALRY_SEED_RANGE = 1_000_000;
 /** What an online match sees while its pause menu is open: no buttons held, since the fight goes on. */
@@ -95,8 +91,8 @@ export class GameApp {
   private run: StoryRun | null = null;
   private rivalryDifficulty = Difficulty.Normal;
   private attempt = 0;
-  private navCooldown = 0;
-  private confirmLock = 0;
+  /** Keyboard and gamepad control of the top menu screen. */
+  private readonly nav: MenuNavigator;
   private readonly online: OnlineFlow;
   private readonly daily: DailyFlow;
   private readonly replays: ReplayFlow;
@@ -107,6 +103,8 @@ export class GameApp {
   constructor(private readonly deps: AppDeps) {
     this.backdrop = new MenuBackdrop(deps.renderer);
     deps.audio.muted = this.save.muted;
+    this.nav = new MenuNavigator(() => deps.audio.play(Sfx.MenuMove));
+    setReducedMotionClass(this.reducedMotion());
     this.controls = new ControlsPresenter(deps.container, deps.touch?.root ?? null, window.matchMedia(COARSE_POINTER).matches);
     this.online = new OnlineFlow({
       show: (make, arena) => this.show(make, arena),
@@ -140,7 +138,7 @@ export class GameApp {
       device: () => resolveDevice(this.save.controls, window.matchMedia(COARSE_POINTER).matches, deps.hub.lastDevice),
       seed: () => Math.floor(this.rng() * RIVALRY_SEED_RANGE),
     });
-    window.addEventListener('keydown', (e) => this.onMenuKey(e));
+    window.addEventListener('keydown', (e) => this.nav.key(e, this.menuRoot()));
     window.addEventListener('pagehide', () => this.online.disconnect());
     document.addEventListener('visibilitychange', () => this.online.setHidden(document.hidden));
   }
@@ -169,7 +167,7 @@ export class GameApp {
     else if (this.session?.online) this.session.frame(dt, IDLE_FRAMES);
     else if (this.session) this.session.frame(0, frames);
     else this.backdrop.render(dt);
-    this.padMenu(dt, frames[PlayerId.One]);
+    this.nav.frame(dt, frames[PlayerId.One], this.menuRoot());
     this.deps.audio.update();
   }
 
@@ -177,43 +175,16 @@ export class GameApp {
     return this.overlay?.root ?? (this.session ? null : this.screen?.root ?? null);
   }
 
-  private onMenuKey(e: KeyboardEvent): void {
-    const root = this.menuRoot();
-    if (!root) return;
-    if (CONFIRM_KEYS.has(e.key)) {
-      if (!e.repeat && this.confirmLock === 0) activateFocus(root);
-      return;
-    }
-    const step = NAV_KEYS[e.key];
-    if (step === undefined) return;
-    moveFocus(root, step);
-    this.deps.audio.play(Sfx.MenuMove);
-  }
-
-  private padMenu(dt: number, f: Readonly<ControlFrame>): void {
-    const root = this.menuRoot();
-    if (!root) return;
-    this.navCooldown = Math.max(0, this.navCooldown - dt);
-    const axis = Math.abs(f.moveY) > Math.abs(f.moveX) ? -f.moveY : f.moveX;
-    if (Math.abs(axis) >= NAV_THRESHOLD && this.navCooldown === 0) {
-      moveFocus(root, Math.sign(axis));
-      this.navCooldown = NAV_REPEAT_SECONDS;
-    } else if (Math.abs(axis) < NAV_THRESHOLD) {
-      this.navCooldown = 0;
-    }
-    this.confirmLock = Math.max(0, this.confirmLock - dt);
-    if ((f.kick || f.punch) && this.confirmLock === 0) activateFocus(root);
-  }
-
   // ---- screen plumbing ----
 
   private show(make: (parent: HTMLElement) => Screen, arena: ArenaKind | null): void {
     this.closeOverlay();
+    this.nav.leave(this.screen?.root ?? null);
     this.screen?.root.remove();
     this.endSession();
     if (arena) this.backdrop.show(arena);
     this.screen = make(this.deps.container);
-    this.confirmLock = MENU_CONFIRM_LOCK_SECONDS;
+    this.nav.enter(this.screen.root);
     this.deps.audio.play(Sfx.MenuSelect);
     this.deps.audio.playTrack(MENU_TRACK);
     this.deps.audio.setIntensity(MusicIntensity.Drive);
@@ -222,10 +193,11 @@ export class GameApp {
   private showOverlay(make: (parent: HTMLElement) => Screen): void {
     this.closeOverlay();
     this.overlay = make(this.deps.container);
-    this.confirmLock = MENU_CONFIRM_LOCK_SECONDS;
+    this.nav.enter(this.overlay.root);
   }
 
   private closeOverlay(): void {
+    this.nav.leave(this.overlay?.root ?? null);
     this.overlay?.root.remove();
     this.overlay = null;
   }
@@ -250,9 +222,11 @@ export class GameApp {
     this.screen = null;
     this.endSession();
     this.backdrop.hide();
+    this.nav.reset();
     this.deps.hub.flush();
     this.controls.setInMatch(replay === null, net === null && usesPlayerTwo(plan));
-    const deps = { renderer: this.deps.renderer, hudParent: this.deps.container, audio: this.deps.audio, touch: this.deps.touch, net, replay, rules: training?.rules ?? null };
+    const deps = { renderer: this.deps.renderer, hudParent: this.deps.container, audio: this.deps.audio, touch: this.deps.touch, net, replay, rules: training?.rules ?? null,
+      motion: motionEffects(this.reducedMotion()) };
     const session = new MatchSession(plan, deps, (o) => {
       this.controls.setInMatch(false, false);
       onEnd(o);
@@ -291,8 +265,10 @@ export class GameApp {
       onTrophies: () => this.show((q) => trophiesScreen(q, this.save, () => this.showTitle()), ArenaKind.Museum),
       onToggleMute: () => this.toggleMute(),
       onCycleControls: () => this.cycleControls(),
+      onToggleMotion: () => this.toggleMotion(),
       onFullscreen: () => void this.goFullscreen(),
-    }, this.save.muted, this.save.controls, touch, touch && !isFullscreen() && !isInstalledApp()), ArenaKind.Parliament);
+    }, { muted: this.save.muted, controls: this.save.controls, reducedMotion: this.reducedMotion(), touch,
+      offerFullscreen: touch && !isFullscreen() && !isInstalledApp() }), ArenaKind.Parliament);
   }
 
   /** Goes full screen where the browser can, otherwise explains how (Add to Home Screen on iPhone). */
@@ -306,6 +282,19 @@ export class GameApp {
     this.save.controls = nextScheme(this.save.controls);
     storeSave(this.save);
     return this.save.controls;
+  }
+
+  /** True when match effects and menu animations are reduced: the saved choice, else the system preference. */
+  private reducedMotion(): boolean {
+    return isReducedMotion(this.save.motion ?? DEFAULT_MOTION, window.matchMedia(REDUCED_MOTION_QUERY).matches);
+  }
+
+  /** Flips the Reduced motion setting, saves it and returns whether motion is now reduced. */
+  private toggleMotion(): boolean {
+    this.save.motion = toggleMotion(this.save.motion ?? DEFAULT_MOTION, window.matchMedia(REDUCED_MOTION_QUERY).matches);
+    storeSave(this.save);
+    setReducedMotionClass(this.reducedMotion());
+    return this.reducedMotion();
   }
 
   private toggleMute(): boolean {

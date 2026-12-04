@@ -2,15 +2,15 @@
  * Party setup: a free-for-all of three or four fighters, each on their own side, with a fighter and a P2/CPU toggle
  * per side, plus CPU difficulty, items and hazards, and the arena (The Rooftop adds ring-outs).
  * The screen only edits the setup through the pure brawlConfig functions and re-renders itself after each change.
- * Fighter picking reuses the shared fighter grid screen.
+ * Fighter picking reuses the shared fighter grid screen; each side shows its team badge (colour, shape and letter).
  */
 import { make } from '@utku/engine';
 import { Difficulty } from '../../ai/aiProfile';
 import { Controller, PARTY_MAX_SIDES, PARTY_MIN_SIDES, RANDOM_FIGHTER, setPartySides, togglePlayerTwo, type BrawlConfig } from '../../game/brawlConfig';
+import { teamMarker } from '../../core/teamMarkers';
 import { fighterById } from '../../roster/roster';
 import { ARENA_ORDER, ARENA_STYLES } from '../../view/arenaKinds';
-import { button, focusFirst, openScreen, portrait, type Screen } from '../screenKit';
-import { THEME } from '../theme';
+import { button, choiceGroup, focusFirst, group, markBack, openScreen, portrait, teamBadge, type Screen } from '../screenKit';
 
 export interface PartySetupActions {
   onChange: (config: BrawlConfig) => void;
@@ -19,31 +19,26 @@ export interface PartySetupActions {
   onBack: () => void;
 }
 
-const SIDE_CSS = [THEME.teamA, THEME.teamB, THEME.teamC, THEME.teamD] as const;
 const CONTROLLER_LABEL: Readonly<Record<Controller, string>> = { [Controller.P1]: 'P1', [Controller.P2]: 'P2', [Controller.Cpu]: 'CPU' };
 const DIFFICULTIES: readonly Difficulty[] = [Difficulty.Easy, Difficulty.Normal, Difficulty.Hard];
+const SIDE_BORDER = '6px solid';
+const RANDOM_TEXT = 'Random fighter (tap to choose)';
 
 function sideRow(parent: HTMLElement, config: BrawlConfig, side: number, actions: PartySetupActions): void {
   const slot = config.teams[side][0];
+  const marker = teamMarker(side);
   const row = make('div', 'slot', null, parent);
-  row.style.setProperty('--team', SIDE_CSS[side]);
-  row.style.borderLeft = `6px solid ${SIDE_CSS[side]}`;
+  row.style.setProperty('--team', marker.css);
+  row.style.borderLeft = `${SIDE_BORDER} ${marker.css}`;
+  teamBadge(row, side);
   const pick = button(row, '', () => actions.onPickFighter(side));
-  if (slot.fighterId === RANDOM_FIGHTER) {
-    make('span', '', 'Random fighter (tap to choose)', pick);
-  } else {
-    const def = fighterById(slot.fighterId);
-    portrait(pick, def.id, def.name);
-    make('span', '', def.name, pick);
-  }
+  const name = slot.fighterId === RANDOM_FIGHTER ? RANDOM_TEXT : fighterById(slot.fighterId).name;
+  if (slot.fighterId !== RANDOM_FIGHTER) portrait(pick, slot.fighterId, name);
+  make('span', '', name, pick);
+  pick.setAttribute('aria-label', `${marker.name}: ${name}`);
   const who = button(row, CONTROLLER_LABEL[slot.controller], () => actions.onChange(togglePlayerTwo(config, side, 0)), 'small who');
+  who.setAttribute('aria-label', `${marker.name} played by ${CONTROLLER_LABEL[slot.controller]}`);
   who.disabled = slot.controller === Controller.P1;
-}
-
-function choiceRow<T>(parent: HTMLElement, title: string, options: readonly T[], label: (o: T) => string, isOn: (o: T) => boolean, pick: (o: T) => void): void {
-  make('p', 'tagline', title, parent);
-  const row = make('div', 'menu-row', null, parent);
-  for (const o of options) button(row, label(o), () => pick(o), `small${isOn(o) ? ' on' : ''}`);
 }
 
 export function partySetupScreen(parent: HTMLElement, config: BrawlConfig, actions: PartySetupActions): Screen {
@@ -52,15 +47,23 @@ export function partySetupScreen(parent: HTMLElement, config: BrawlConfig, actio
   make('p', '', 'Every fighter for themselves. The last one standing wins. Tap CPU to give a fighter to Player 2.', root);
   const sizes: number[] = [];
   for (let n = PARTY_MIN_SIDES; n <= PARTY_MAX_SIDES; n += 1) sizes.push(n);
-  choiceRow(root, 'Fighters', sizes, (n) => `${n} fighters`, (n) => config.teams.length === n, (n) => actions.onChange(setPartySides(config, n)));
-  const sides = make('div', 'team', null, root);
+  choiceGroup(root, 'Fighters', sizes.map((n) => ({
+    label: `${n} fighters`, on: config.teams.length === n, pick: () => actions.onChange(setPartySides(config, n)), allowed: true,
+  })));
+  const sides = group(root, 'team', 'Sides');
   config.teams.forEach((_, side) => sideRow(sides, config, side, actions));
-  choiceRow(root, 'CPU difficulty', DIFFICULTIES, (d) => d.toUpperCase(), (d) => config.difficulty === d, (d) => actions.onChange({ ...config, difficulty: d }));
-  choiceRow(root, 'Items and hazards', [true, false], (on) => (on ? 'ON' : 'OFF'), (on) => config.extras === on, (on) => actions.onChange({ ...config, extras: on }));
-  choiceRow(root, 'Arena', ARENA_ORDER, (a) => ARENA_STYLES[a].label, (a) => config.arena === a, (a) => actions.onChange({ ...config, arena: a }));
+  choiceGroup(root, 'CPU difficulty', DIFFICULTIES.map((d) => ({
+    label: d.toUpperCase(), on: config.difficulty === d, pick: () => actions.onChange({ ...config, difficulty: d }), allowed: true,
+  })));
+  choiceGroup(root, 'Items and hazards', [true, false].map((on) => ({
+    label: on ? 'ON' : 'OFF', on: config.extras === on, pick: () => actions.onChange({ ...config, extras: on }), allowed: true,
+  })));
+  choiceGroup(root, 'Arena', ARENA_ORDER.map((a) => ({
+    label: ARENA_STYLES[a].label, on: config.arena === a, pick: () => actions.onChange({ ...config, arena: a }), allowed: true,
+  })));
   const row = make('div', 'menu-row', null, root);
   button(row, 'START PARTY', actions.onStart, 'primary');
-  button(row, 'Back', actions.onBack, 'small');
+  markBack(button(row, 'Back', actions.onBack, 'small'));
   focusFirst(root);
   return { root };
 }

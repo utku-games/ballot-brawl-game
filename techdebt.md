@@ -34,8 +34,8 @@ markers in `src/` or `scripts/`, no source file over 500 lines and no function o
 - `src/game/saveData.ts:39` copies `best` from local storage without validating it: a non-object value or entries with
   a missing score or rank pass straight into the save, unlike `rivalriesWon` and `leaguesWon`, which are filtered. The
   key `ballot-brawl-save-v1` has no migration path for a future format change.
-- `src/game/gameApp.ts` is 482 lines after the Daily Challenge, shared replay and Training wiring, the closest file to
-  the 500-line limit; the next mode or menu added there will need a split first (the brawl and party setup, or the
+- `src/game/gameApp.ts` is 471 lines after the Daily Challenge, shared replay and Training wiring (menu navigation
+  moved out to `ui/menuNavigator.ts`), the closest file to the 500-line limit; the next mode or menu added there will need a split first (the brawl and party setup, or the
   story flow, could move into their own flow modules like `dailyFlow.ts`). `launchMatch` now takes six positional
   arguments; an options object would read better.
 - Training: the dummy is always the Pig (the Goat for a Pig player) in The Studio; there is no dummy or arena pick, no
@@ -73,8 +73,15 @@ markers in `src/` or `scripts/`, no source file over 500 lines and no function o
   hash, so a balance change makes old links play out differently (the end screen says so), and
   `src/game/replayFlow.ts` and `src/ui/screens/replayScreens.ts` have no colocated tests and have not been played on
   a real device.
-- Menus and HUD have no `aria-*` attributes and nothing honours `prefers-reduced-motion` (hit flashes, slow-motion
-  replays and flying knockouts always play).
+- Accessibility (see `docs/accessibility.md`): a gamepad cannot type a room code (no on-screen keyboard), and the
+  replay and Training bars over a running fight are reached by mouse, touch or Tab only, not by the gamepad. Gamepad B
+  is the taunt button, so the keyboard's taunt key (H) also means Back in menus. Locked fighters are disabled buttons,
+  so keyboard users cannot focus one to hear why it is locked. The floating P1/P2 arrow over a fighter still differs
+  by colour only (the HUD row has a P1/P2 tag). Reduced motion does not tone down hit sparks or the flying knockout
+  arc, and online each page applies its own setting (the host's slow motion sets the fight's pace). Nothing has been
+  tried with a real screen reader or gamepad yet; spatial focus moves are covered by unit tests only.
+- The menu DOM tests run in jsdom (a new dev dependency); under Node 25 its `localStorage` is shadowed by Node's own
+  experimental one, so the save tests stub `window.localStorage` instead.
 
 ## Tooling
 
@@ -96,7 +103,7 @@ markers in `src/` or `scripts/`, no source file over 500 lines and no function o
 5. **Training mode with a move list** (done): a sandbox against a dummy that shows each fighter's kit, signature special and
    finisher with the input to perform it, because the directional moves and seven special mechanics are only
    explained in the README today.
-6. **Accessibility pass**: keyboard and gamepad focus navigation with ARIA labels in the menus, a reduced-motion
+6. **Accessibility pass** (done): keyboard and gamepad focus navigation with ARIA labels in the menus, a reduced-motion
    setting for hit flashes and slow motion, and team markers that do not rely on colour alone.
 7. **Audio settings**: separate music and effects volume sliders instead of the single Sound On/Off toggle, plus
    optional subtitles for the announced special names.

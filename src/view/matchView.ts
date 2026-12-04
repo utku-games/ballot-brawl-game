@@ -3,9 +3,12 @@
  * draws thrown projectiles, and turns fight events into effects (sparks, dust, head wobble, camera shake, the finisher
  * zoom, quake shockwaves and rush trails).
  * It owns nothing of the simulation; the match session feeds it states and events every frame.
- * Team colours for floor rings are defined here and mirrored by the HUD theme.
+ * Floor rings take each team's colour and shape from the shared team markers; flashes, shake and zoom are scaled by the
+ * match's motion effects (the Reduced motion setting).
  */
 import * as THREE from 'three';
+import type { MotionEffects } from '../core/motionEffects';
+import { teamMarker } from '../core/teamMarkers';
 import type { GameRenderer } from '@utku/engine';
 import { ActionKind, MatchPhase, type FightEvent, type FighterState, type MatchState } from '../fight/fightTypes';
 import { isAlive } from '../fight/matchQueries';
@@ -25,9 +28,6 @@ import { ProjectileView } from './projectileView';
 import { ExtrasView } from './extrasView';
 import { HAZARD_SOURCE } from '../fight/hazards';
 import { useArenaEnvironment } from './renderLook';
-
-/** Floor ring colour per side: blue, red, then green and gold for party free-for-alls; mirrored by the HUD theme. */
-export const TEAM_COLORS: readonly [number, number, number, number] = [0x3a8dff, 0xff4a4a, 0x3ac86a, 0xf2c23a];
 
 const HIT_HEIGHT = 1.4;
 const FLOOR_HEIGHT = 0.1;
@@ -59,13 +59,13 @@ export class MatchView {
   private time = 0;
   private firstFrame = true;
 
-  constructor(private readonly view: GameRenderer, state: Readonly<MatchState>, arena: ArenaKind) {
+  constructor(private readonly view: GameRenderer, state: Readonly<MatchState>, arena: ArenaKind, private readonly motion: Readonly<MotionEffects>) {
     useArenaEnvironment(view, ARENA_STYLES[arena].environment);
     this.arena = buildArena(arena);
     view.scene.add(this.arena);
     for (const f of state.fighters) {
       const def = fighterById(f.fighterId);
-      const fv = new FighterView(def, toneOf(def.id), faceTexture(def.id), creditFor(def.id), TEAM_COLORS[f.team], f.profile.sizeScale);
+      const fv = new FighterView(def, toneOf(def.id), faceTexture(def.id), creditFor(def.id), teamMarker(f.team), f.profile.sizeScale);
       this.fighters.set(f.slotId, fv);
       view.scene.add(fv.rig.root);
     }
@@ -122,13 +122,18 @@ export class MatchView {
     for (const f of state.fighters) this.styleEffects(f);
   }
 
+  /** Shakes the camera by amount, scaled by the motion setting. */
+  private shake(amount: number): void {
+    if (this.motion.shake > 0) this.camera.addShake(amount * this.motion.shake);
+  }
+
   /** Per-tick finisher effects: the quake's floor shockwave and the dust a rush kicks up. */
   private styleEffects(f: Readonly<FighterState>): void {
     if (f.action.kind !== ActionKind.Attack || f.action.move !== MoveKind.Finisher) return;
     const style = f.profile.finisher;
     if (style === FinisherStyle.Quake && f.action.frame === FINISHERS[style].startup) {
       this.effects.burst(BurstKind.Shockwave, f.x, FLOOR_HEIGHT, f.z);
-      this.camera.addShake(QUAKE_SHAKE);
+      this.shake(QUAKE_SHAKE);
     } else if (style === FinisherStyle.Rush && isActiveFrame(FINISHERS[style], f.action.frame) && f.action.frame % TRAIL_EVERY === 0) {
       this.effects.burst(BurstKind.Trail, f.x, FLOOR_HEIGHT, f.z);
     }
@@ -140,10 +145,10 @@ export class MatchView {
       const target = bySlot.get(e.target);
       if (attacker && target) {
         const len = Math.hypot(target.x - attacker.x, target.z - attacker.z) || 1;
-        this.fighters.get(e.target)?.hit((target.x - attacker.x) / len, (target.z - attacker.z) / len, HIT_WOBBLE[familyOf(e.move)]);
+        this.fighters.get(e.target)?.hit((target.x - attacker.x) / len, (target.z - attacker.z) / len, HIT_WOBBLE[familyOf(e.move)], this.motion.flash);
       }
       this.effects.burst(HIT_BURST[familyOf(e.move)], e.x, HIT_HEIGHT, e.z);
-      this.camera.addShake(HIT_SHAKE[familyOf(e.move)]);
+      this.shake(HIT_SHAKE[familyOf(e.move)]);
     } else if (e.kind === 'block') {
       this.effects.burst(BurstKind.Block, e.x, HIT_HEIGHT, e.z);
     } else if (e.kind === 'guardBreak') {
@@ -151,7 +156,7 @@ export class MatchView {
       if (t) this.effects.burst(BurstKind.GuardBreak, t.x, HIT_HEIGHT, t.z);
     } else if (e.kind === 'swing' && e.move === MoveKind.Finisher) {
       const a = bySlot.get(e.attacker);
-      if (a) this.camera.zoomTo(a.x, a.z);
+      if (a && this.motion.zoom > 0) this.camera.zoomTo(a.x, a.z, this.motion.zoom);
     } else if (e.kind === 'matchOver') {
       for (const [slot, fv] of this.fighters) {
         const team = bySlot.get(slot)?.team;
@@ -161,16 +166,16 @@ export class MatchView {
       const t = bySlot.get(e.target);
       if (t) this.effects.burst(BurstKind.Dust, t.x, FLOOR_HEIGHT, t.z);
       if (e.kind === 'ko') {
-        this.camera.addShake(KO_SHAKE);
+        this.shake(KO_SHAKE);
         if (e.by === HAZARD_SOURCE || this.finisherTargets.has(e.target)) this.fighters.get(e.target)?.launch(this.time);
       }
     } else if (e.kind === 'crash') {
       this.effects.burst(BurstKind.Shockwave, e.x, FLOOR_HEIGHT, e.z);
-      this.camera.addShake(QUAKE_SHAKE);
+      this.shake(QUAKE_SHAKE);
       this.extras.land(e.x, e.z, this.time);
     } else if (e.kind === 'ringOut') {
       this.effects.burst(BurstKind.Dust, e.x, FLOOR_HEIGHT, e.z);
-      this.camera.addShake(KO_SHAKE);
+      this.shake(KO_SHAKE);
     } else if (e.kind === 'hazardHit') {
       this.effects.burst(BurstKind.Kick, e.x, HIT_HEIGHT, e.z);
     }

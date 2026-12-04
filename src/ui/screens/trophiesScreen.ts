@@ -6,7 +6,7 @@
 import { make } from '@utku/engine';
 import { lockReason, trophies, type Progress } from '../../game/unlocks';
 import { bossOf, CATEGORY_LABEL, CATEGORY_ORDER } from '../../roster/roster';
-import { button, focusFirst, openScreen, portrait, type Screen } from '../screenKit';
+import { button, focusFirst, markBack, openScreen, portrait, type Screen } from '../screenKit';
 
 export function trophiesScreen(parent: HTMLElement, progress: Readonly<Progress>, onBack: () => void): Screen {
   const root = openScreen(parent, false);
@@ -25,7 +25,7 @@ export function trophiesScreen(parent: HTMLElement, progress: Readonly<Progress>
     make('div', 'card-nick', boss.name, card);
     make('div', 'card-best', reason ?? 'Unlocked', card);
   }
-  button(root, 'Back', onBack, 'small');
+  markBack(button(root, 'Back', onBack, 'small'));
   focusFirst(root);
   return { root };
 }

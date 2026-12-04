@@ -112,6 +112,20 @@ engine `FixedStepClock`; frame data is counted in ticks.
   lobby, and mid-match its fighter is handed to the CPU while the match goes on. The host leaving ends the room for
   every guest. The host holds the fight while any guest's page is hidden.
 
+## Accessibility
+
+- Team markers: `core/teamMarkers.ts` gives each side its colour, shape and letter (the single source of team colours
+  for the view's floor rings, the HUD and the theme); `core/colourVision.ts` simulates colour-vision deficiencies to
+  test the palette's distinctness.
+- Motion: `game/motionSetting.ts` (pure) resolves the saved Reduced motion setting against `prefers-reduced-motion`;
+  `core/motionEffects.ts` turns it into flash, shake, zoom, slow-motion and knockout-replay strengths, which reach
+  `MatchSession` and `MatchView` through `SessionDeps.motion`.
+- Menus: `ui/menuNavigator.ts` handles keys and Player 1's gamepad frames for the screen on top, using the pure
+  `ui/menuInput.ts` (keys and frames to commands), `ui/focusNav.ts` (spatial and linear focus moves, focus restore)
+  and `ui/menuAnnouncement.ts` (what the live region says); `ui/menuFocus.ts` applies them to the DOM and
+  `ui/liveRegion.ts` owns the polite live region. Screens get roles, names and pressed states from `ui/screenKit.ts`.
+  See `docs/accessibility.md`.
+
 ## Faces
 
 Each fighter's face is a public domain or freely licensed photo. `scripts/faces/` downloads the

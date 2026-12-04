@@ -2,7 +2,8 @@
  * Stylesheet for every menu screen: the title, selection grids, team setup, ladder, results, pause and credits.
  * Screens are full-viewport overlays above the 3D backdrop, scroll vertically on small phones and respect safe areas;
  * short landscape phones get a compact two-column menu.
- * Buttons are real button elements so keyboard focus, Enter and screen readers work without extra code.
+ * Buttons are real button elements so keyboard focus, Enter and screen readers work without extra code; the focus ring
+ * itself lives in a11yStyles.ts.
  */
 import { THEME } from './theme';
 
@@ -24,7 +25,7 @@ export const MENU_CSS = `
 .menu-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
 .menu-btn { font-family: ${THEME.font}; font-size: clamp(16px, 2.6vw, 22px); color: ${THEME.ink}; background: ${THEME.panel};
   border: 2px solid ${THEME.panelEdge}; border-radius: 14px; padding: 12px 18px; cursor: pointer; touch-action: manipulation; }
-.menu-btn:hover, .menu-btn:focus-visible { border-color: ${THEME.gold}; outline: none; transform: translateY(-1px); }
+.menu-btn:hover, .menu-btn:focus-visible { border-color: ${THEME.gold}; transform: translateY(-1px); }
 .menu-btn.primary { background: ${THEME.gold}; color: #2a1a00; border-color: #fff3c0; }
 .menu-btn.small { font-size: 14px; padding: 8px 12px; border-radius: 10px; }
 .menu-btn.on { border-color: ${THEME.gold}; background: rgba(255,210,58,0.25); }

@@ -8,7 +8,8 @@
 import * as THREE from 'three';
 import type { FaceCredit } from '../roster/credits';
 import type { FighterDef } from '../roster/rosterTypes';
-import { bodyGeometry, partGeometry, type BodyPart } from './bobbleheadParts';
+import { TeamShape } from '../core/teamMarkers';
+import { bodyGeometry, partGeometry, ringGeometry, type BodyPart } from './bobbleheadParts';
 import { bodyDims, headPivotHeight, NECK_HEIGHT, torsoPivotHeight, type BodyDims } from './buildShapes';
 import { HEAD_CARD_SIZE, HEAD_GRID, HeadCard } from './headCard';
 import { headwearHeight, headwearParts } from './headwearParts';
@@ -128,9 +129,9 @@ function buildArm(kit: Readonly<Kit>, torso: THREE.Group, side: number, sleeves:
   return { shoulder, grip };
 }
 
-function buildRingAndMarker(root: THREE.Group, teamColor: number, height: number): Pick<FighterRig, 'ring' | 'marker' | 'ringMaterial' | 'markerMaterial'> {
+function buildRingAndMarker(root: THREE.Group, teamColor: number, ringShape: TeamShape, height: number): Pick<FighterRig, 'ring' | 'marker' | 'ringMaterial' | 'markerMaterial'> {
   const ringMaterial = new THREE.MeshBasicMaterial({ color: teamColor, transparent: true, opacity: RING_OPACITY });
-  const ring = new THREE.Mesh(partGeometry('ring'), ringMaterial);
+  const ring = new THREE.Mesh(ringGeometry(ringShape), ringMaterial);
   ring.position.y = RING_HEIGHT;
   root.add(ring);
   const markerMaterial = new THREE.MeshBasicMaterial({ color: teamColor });
@@ -141,7 +142,12 @@ function buildRingAndMarker(root: THREE.Group, teamColor: number, height: number
   return { ring, marker, ringMaterial, markerMaterial };
 }
 
-export function buildFighterRig(def: FighterDef, tone: number, face: THREE.Texture, credit: FaceCredit, teamColor: number): FighterRig {
+/** Ring shape when a caller names none (the dev lineup scene and model tests). */
+export const DEFAULT_RING_SHAPE = TeamShape.Circle;
+
+/** Builds a fighter; teamColor and ringShape style the floor ring that marks the fighter's team. */
+export function buildFighterRig(def: FighterDef, tone: number, face: THREE.Texture, credit: FaceCredit, teamColor: number,
+  ringShape: TeamShape = DEFAULT_RING_SHAPE): FighterRig {
   const dims = bodyDims(def.look.build);
   const kit: Kit = { def, dims, materials: new MaterialSet(def.look, tone) };
   const layout = outfitLayout(def.look.outfit, dims);
@@ -166,7 +172,7 @@ export function buildFighterRig(def: FighterDef, tone: number, face: THREE.Textu
   const markerHeight = headPivotHeight(dims) + HEAD_CARD_SIZE + headwearHeight(def.look.headwear);
   return {
     root, body, torso, head, card, stars, armL: left.shoulder, armR: right.shoulder, grip: right.grip, legL, legR,
-    ...buildRingAndMarker(root, teamColor, markerHeight), skirt, skirtRadius, materials: kit.materials, flashMaterials: kit.materials.all(),
+    ...buildRingAndMarker(root, teamColor, ringShape, markerHeight), skirt, skirtRadius, materials: kit.materials, flashMaterials: kit.materials.all(),
   };
 }
 

@@ -7,10 +7,19 @@ import { make } from '@utku/engine';
 import { fighterById } from '../../roster/roster';
 import type { ShareCard } from '../../share/shareCards';
 import { currentStage, runScore, type StoryRun } from '../../story/storyRun';
-import { button, focusFirst, openScreen, portrait, type Screen } from '../screenKit';
+import { button, focusFirst, markStatus, openScreen, portrait, type Screen } from '../screenKit';
 import { shareResultButton } from '../shareButtons';
+import { VISUALLY_HIDDEN_CLASS } from '../a11yStyles';
 
 export const VICTORY_TEXT = 'YOU SAVED THE WORLD!';
+/** Spoken before the rank letter, hidden on screen. */
+const RANK_PREFIX = 'Rank ';
+const LIST_ROLE = 'list';
+const LIST_ITEM_ROLE = 'listitem';
+const LADDER_LABEL = 'Opponents';
+/** Spoken state of each ladder rung, which the screen shows by fading and scaling it. */
+const RUNG_STATE: Readonly<Record<string, string>> = { beaten: 'Beaten', current: 'Next' };
+const RUNG_UPCOMING = 'Upcoming';
 
 export function ladderScreen(parent: HTMLElement, run: Readonly<StoryRun>, onFight: () => void, onQuit: () => void): Screen {
   const root = openScreen(parent, false);
@@ -22,13 +31,17 @@ export function ladderScreen(parent: HTMLElement, run: Readonly<StoryRun>, onFig
   portrait(vs, me.id, me.name);
   make('span', '', 'VS', vs);
   portrait(vs, foe.id, foe.name);
-  make('p', 'tagline', `${me.name} vs ${foe.name}, "${foe.nickname}"`, root);
+  markStatus(make('p', 'tagline', `${me.name} vs ${foe.name}, "${foe.nickname}"`, root));
   const ladder = make('div', 'ladder', null, root);
+  ladder.setAttribute('role', LIST_ROLE);
+  ladder.setAttribute('aria-label', LADDER_LABEL);
   run.stages.forEach((s, i) => {
     const def = fighterById(s.opponentId);
     const state = i < run.stageIndex ? 'beaten' : i === run.stageIndex ? 'current' : '';
     const rung = make('div', `rung ${state} ${s.boss ? 'boss' : ''}`.trim(), null, ladder);
-    portrait(rung, def.id, def.name);
+    rung.setAttribute('role', LIST_ITEM_ROLE);
+    make('span', VISUALLY_HIDDEN_CLASS, `${RUNG_STATE[state] ?? RUNG_UPCOMING}: `, rung);
+    portrait(rung, def.id, def.name).alt = '';
     make('span', '', s.boss ? `BOSS: ${def.name}` : def.name, rung);
   });
   make('p', '', `Score so far: ${runScore(run).total}  |  Damage taken: ${run.totalDamage}  |  Lives: ${run.continuesLeft}`, root);
@@ -70,10 +83,12 @@ export function storyEndScreen(parent: HTMLElement, run: Readonly<StoryRun>, inf
   const root = openScreen(parent, false);
   make('h1', '', won ? VICTORY_TEXT : 'GAME OVER', root);
   if (won) make('p', 'tagline', `${fighterById(run.fighterId).name} beat the whole ladder.`, root);
-  make('div', 'rank', runScore(run).rank, root);
+  const rank = markStatus(make('div', 'rank', null, root));
+  make('span', VISUALLY_HIDDEN_CLASS, RANK_PREFIX, rank);
+  rank.append(runScore(run).rank);
   scoreTable(root, run);
-  if (newBest) make('p', 'tagline', 'New best score!', root);
-  if (unlocked) make('p', 'tagline', `Unlocked: ${unlocked} is now playable in Brawl and Party!`, root);
+  if (newBest) markStatus(make('p', 'tagline', 'New best score!', root));
+  if (unlocked) markStatus(make('p', 'tagline', `Unlocked: ${unlocked} is now playable in Brawl and Party!`, root));
   const row = make('div', 'menu-row', null, root);
   button(row, 'Continue', onDone, 'primary');
   shareResultButton(row, info.card);
@@ -84,8 +99,8 @@ export function storyEndScreen(parent: HTMLElement, run: Readonly<StoryRun>, inf
 export function fightResultScreen(parent: HTMLElement, won: boolean, damage: number, continuesLeft: number, onNext: () => void, onQuit: () => void): Screen {
   const root = openScreen(parent, true);
   make('h2', '', won ? 'YOU WIN!' : 'YOU LOST', root);
-  make('p', 'tagline', `Damage taken this fight: ${damage}`, root);
-  if (!won) make('p', '', continuesLeft === 1 ? 'Last life: one more loss ends the run.' : `Lives left: ${continuesLeft}`, root);
+  markStatus(make('p', 'tagline', `Damage taken this fight: ${damage}`, root));
+  if (!won) markStatus(make('p', '', continuesLeft === 1 ? 'Last life: one more loss ends the run.' : `Lives left: ${continuesLeft}`, root));
   const row = make('div', 'menu-row', null, root);
   button(row, won ? 'Next' : 'Retry', onNext, 'primary');
   button(row, 'Quit', onQuit, 'small');

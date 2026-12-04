@@ -42,9 +42,9 @@ export class CameraRig {
     this.shake = Math.max(this.shake, amount);
   }
 
-  /** Briefly zooms toward a point (finisher cut-in). */
-  zoomTo(x: number, z: number): void {
-    this.zoom = 1;
+  /** Briefly zooms toward a point (finisher cut-in); strength 1 is the full zoom, 0 none. */
+  zoomTo(x: number, z: number, strength: number): void {
+    this.zoom = strength;
     this.zoomX = x;
     this.zoomZ = z;
   }

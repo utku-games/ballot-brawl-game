@@ -5,7 +5,7 @@
  */
 import { make } from '@utku/engine';
 import { injectStyle } from '../injectStyle';
-import { button, focusFirst, openScreen, type Screen } from '../screenKit';
+import { button, focusFirst, markBack, markStatus, openScreen, type Screen } from '../screenKit';
 import { THEME } from '../theme';
 
 const REPLAY_CSS = `
@@ -55,7 +55,7 @@ export interface ReplayEndActions {
 export function replayEndScreen(parent: HTMLElement, note: string | null, actions: ReplayEndActions): Screen {
   const root = openScreen(parent, true);
   make('h2', '', 'END OF REPLAY', root);
-  if (note) make('p', '', note, root);
+  if (note) markStatus(make('p', '', note, root));
   const col = make('div', 'menu-col', null, root);
   button(col, 'Watch again', actions.onAgain, 'primary');
   button(col, 'Main menu', actions.onMenu);
@@ -67,8 +67,8 @@ export function replayEndScreen(parent: HTMLElement, note: string | null, action
 export function replayErrorScreen(parent: HTMLElement, message: string, onBack: () => void): Screen {
   const root = openScreen(parent, false);
   make('h2', '', 'Replay unavailable', root);
-  make('p', '', message, root);
-  button(root, 'Main menu', onBack, 'primary');
+  markStatus(make('p', '', message, root));
+  markBack(button(root, 'Main menu', onBack, 'primary'));
   focusFirst(root);
   return { root };
 }

@@ -11,7 +11,7 @@ import { RivalrySection, Twist, type Rivalry } from '../../rivalry/rivalryTypes'
 import type { ShareCard } from '../../share/shareCards';
 import { ShareKind } from '../../share/shareLink';
 import { fighterById } from '../../roster/roster';
-import { button, fighterCard, focusFirst, openScreen, portrait, type Screen } from '../screenKit';
+import { button, choiceGroup, fighterCard, focusFirst, group, markBack, openScreen, portrait, type Screen } from '../screenKit';
 import { shareChallengeButton, shareReplayButton, shareResultButton } from '../shareButtons';
 
 const SECTION_TITLE: Readonly<Record<RivalrySection, string>> = {
@@ -27,9 +27,15 @@ export const TWIST_LABEL: Readonly<Record<Twist, string>> = {
   [Twist.HeavyHitters]: 'Twist: Heavy Hitters',
 };
 const DIFFICULTIES: readonly Difficulty[] = [Difficulty.Easy, Difficulty.Normal, Difficulty.Hard];
+const SETTLED = 'Settled';
+const UNSETTLED = 'Unsettled';
+const PICK_SIDE = 'Pick your side';
 
 function rivalryCard(parent: HTMLElement, r: Readonly<Rivalry>, settled: boolean, onPick: () => void): void {
   const card = button(parent, '', onPick, 'card rivalry');
+  const twist = r.twist === Twist.None ? '' : ` ${TWIST_LABEL[r.twist]}.`;
+  const names = `${fighterById(r.left).name} versus ${fighterById(r.right).name}`;
+  card.setAttribute('aria-label', `${r.title}: ${names}. ${r.tagline}${twist} ${settled ? SETTLED : UNSETTLED}`);
   const vs = make('div', 'pair', null, card);
   portrait(vs, r.left, fighterById(r.left).name);
   make('span', '', 'VS', vs);
@@ -37,7 +43,7 @@ function rivalryCard(parent: HTMLElement, r: Readonly<Rivalry>, settled: boolean
   make('div', 'card-name', r.title, card);
   make('div', 'card-nick', r.tagline, card);
   if (r.twist !== Twist.None) make('div', 'card-nick', TWIST_LABEL[r.twist], card);
-  make('div', 'card-best', settled ? 'Settled' : 'Unsettled', card);
+  make('div', 'card-best', settled ? SETTLED : UNSETTLED, card);
 }
 
 export function rivalryListScreen(parent: HTMLElement, won: readonly string[], onPick: (r: Rivalry) => void, onBack: () => void): Screen {
@@ -46,10 +52,10 @@ export function rivalryListScreen(parent: HTMLElement, won: readonly string[], o
   make('p', '', 'Settle the famous feuds, one on one.', root);
   for (const section of SECTION_ORDER) {
     make('p', 'tagline', SECTION_TITLE[section], root);
-    const grid = make('div', 'grid wide', null, root);
+    const grid = group(root, 'grid wide', SECTION_TITLE[section]);
     for (const r of rivalriesIn(section)) rivalryCard(grid, r, won.includes(r.id), () => onPick(r));
   }
-  button(root, 'Back', onBack, 'small');
+  markBack(button(root, 'Back', onBack, 'small'));
   focusFirst(root);
   return { root };
 }
@@ -65,17 +71,15 @@ export function rivalrySideScreen(parent: HTMLElement, r: Readonly<Rivalry>, dif
   make('h2', '', r.title, root);
   make('p', 'tagline', r.tagline, root);
   if (r.twist !== Twist.None) make('p', '', TWIST_LABEL[r.twist], root);
-  make('p', '', 'Pick your side', root);
-  const grid = make('div', 'menu-row', null, root);
+  make('p', '', PICK_SIDE, root);
+  const grid = group(root, 'menu-row', PICK_SIDE);
   fighterCard(grid, fighterById(r.left), () => actions.onFight(RivalrySide.Left));
   fighterCard(grid, fighterById(r.right), () => actions.onFight(RivalrySide.Right));
-  make('p', 'tagline', 'CPU difficulty', root);
-  const diff = make('div', 'menu-row', null, root);
-  for (const d of DIFFICULTIES) {
-    button(diff, d.toUpperCase(), () => actions.onDifficulty(d), `small${difficulty === d ? ' on' : ''}`);
-  }
+  choiceGroup(root, 'CPU difficulty', DIFFICULTIES.map((d) => ({
+    label: d.toUpperCase(), on: difficulty === d, pick: () => actions.onDifficulty(d), allowed: true,
+  })));
   const foot = make('div', 'menu-row', null, root);
-  button(foot, 'Back', actions.onBack, 'small');
+  markBack(button(foot, 'Back', actions.onBack, 'small'));
   shareChallengeButton(foot, 'Share challenge', `Settle ${r.title} with me in Ballot Brawl.`, { kind: ShareKind.Rivalry, rivalryId: r.id });
   focusFirst(root);
   return { root };

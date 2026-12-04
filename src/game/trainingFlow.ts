@@ -26,6 +26,8 @@ const MENU_HEADING = 'TRAINING';
 const MOVES_HEADING_SUFFIX = ': moves';
 const BAR_SEPARATOR = ' · ';
 const PAUSE_HINT_SUFFIX = ': menu';
+/** Overlay commands that Escape or gamepad B press: leaving a move list, or resuming from the menu. */
+const BACK_COMMANDS: ReadonlySet<TrainingCommand> = new Set([TrainingCommand.Back, TrainingCommand.Resume]);
 
 /** What the flow needs from the app shell. */
 export interface TrainingShell {
@@ -76,7 +78,7 @@ export class TrainingFlow {
   /** Shows a fighter's move list on its own (from another mode's pause menu); Back calls onBack. */
   showMoveList(fighterId: string, onBack: () => void): void {
     const list = moveListFor(fighterId, this.shell.device());
-    this.shell.showOverlay((p) => trainingOverlayScreen(p, heading(list), list, [{ label: BACK_LABEL, primary: true, onClick: onBack }]));
+    this.shell.showOverlay((p) => trainingOverlayScreen(p, heading(list), list, [{ label: BACK_LABEL, primary: true, back: true, onClick: onBack }]));
   }
 
   private play(fighterId: string): void {
@@ -137,7 +139,7 @@ export class TrainingFlow {
     const fighterId = this.fighterId;
     const list = this.overlay.panel === TrainingPanel.Moves && fighterId ? moveListFor(fighterId, this.shell.device()) : null;
     const buttons: OverlayButton[] = overlayItems(this.overlay, this.mode).map((i) => ({
-      label: i.label, primary: i.primary, onClick: () => this.dispatch(i.command),
+      label: i.label, primary: i.primary, back: BACK_COMMANDS.has(i.command), onClick: () => this.dispatch(i.command),
     }));
     this.shell.showOverlay((p) => trainingOverlayScreen(p, list ? heading(list) : MENU_HEADING, list, buttons));
   }

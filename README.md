@@ -98,6 +98,8 @@ fighter's kit of these moves comes from their stats. Every fighter also has a na
 button (one of seven mechanics), which recharges after use. **Training** shows any fighter's full move list with the
 inputs for your controls; [docs/moves.md](docs/moves.md) has the kit and mechanic tables.
 
+Menus work with keyboard, gamepad and screen readers; see [docs/accessibility.md](docs/accessibility.md).
+
 ## Setup
 
 Requires Node 22 or newer and read access to the private engine repository.
