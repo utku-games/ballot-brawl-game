@@ -1,6 +1,6 @@
 /**
- * Online screens: the online menu (host or join by code), the waiting room with the room code and invite button,
- * the lobby where both players pick fighters and the host picks the arena, status messages and the result.
+ * Online screens: the online menu (host or join by code), the lobby with the room code and invite button where everyone
+ * picks a fighter and the host picks the mode (1v1, 2v2 or Party), arena and items, status messages and the result.
  * The code box keeps its key presses to itself, so typing letters never reaches the fight controls or menu keys.
  * Every screen is built from the shared screen kit so it navigates like the other menus.
  */
@@ -8,6 +8,7 @@ import { make } from '@utku/engine';
 import { fighterById } from '../../roster/roster';
 import type { ShareCard } from '../../share/shareCards';
 import { ShareKind } from '../../share/shareLink';
+import type { OnlineMode } from '../../net/protocol';
 import { ROOM_CODE_LENGTH } from '../../net/roomCode';
 import { ARENA_ORDER, ARENA_STYLES, type ArenaKind } from '../../view/arenaKinds';
 import { injectStyle } from '../injectStyle';
@@ -22,10 +23,13 @@ const ONLINE_CSS = `
 .code-input:focus { outline: none; border-color: ${THEME.gold}; }
 .room-code { font: 48px ${THEME.font}; color: ${THEME.gold}; letter-spacing: 8px; margin: 8px 0; }
 .lobby-side { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 120px; }
+.lobby-team { display: flex; flex-direction: column; gap: 10px; }
 .lobby-side img { width: 96px; height: 96px; border-radius: 50%; object-fit: cover; border: 3px solid ${THEME.panelEdge}; }
 `;
 const ENTER_KEY = 'Enter';
 const INVITE_TEXT = 'Fight me in Ballot Brawl, online.';
+/** Shown for a CPU slot whose fighter the host's page draws at the start. */
+const RANDOM_LABEL = 'Random';
 
 function openOnline(parent: HTMLElement, overlay: boolean): HTMLElement {
   injectStyle('online', ONLINE_CSS);
@@ -42,7 +46,7 @@ export interface OnlineMenuActions {
 export function onlineMenuScreen(parent: HTMLElement, error: string | null, actions: OnlineMenuActions): Screen {
   const root = openOnline(parent, false);
   make('h2', '', 'Online (beta)', root);
-  make('p', '', 'Play a one-on-one against a friend on another device. One of you hosts a room and shares its code.', root);
+  make('p', '', 'Play friends on other devices: a 1v1, a 2v2 or a Party of up to four. One of you hosts a room and shares its code.', root);
   if (error) make('p', 'tagline', error, root);
   const col = make('div', 'menu-col', null, root);
   button(col, 'Host a room', actions.onHost, 'primary');
@@ -71,46 +75,84 @@ export function statusScreen(parent: HTMLElement, title: string, message: string
   return { root };
 }
 
-export function waitingScreen(parent: HTMLElement, code: string, onCancel: () => void): Screen {
-  const root = openOnline(parent, false);
-  make('h2', '', 'Room open', root);
-  make('p', '', 'Tell your friend this code, or send them the invite link:', root);
-  make('div', 'room-code', code, root);
-  const row = make('div', 'menu-row', null, root);
-  shareChallengeButton(row, 'Share invite', INVITE_TEXT, { kind: ShareKind.Join, code });
-  button(row, 'Cancel', onCancel, 'small');
-  make('p', 'tagline', 'Waiting for a player to join...', root);
-  focusFirst(root);
-  return { root };
+/** One fighter slot in the lobby: who plays it and their pick (null while choosing, or Random for a CPU slot). */
+export interface LobbyEntry {
+  label: string;
+  fighterId: string | null;
+  /** True for a person, false for a CPU slot. */
+  human: boolean;
+  /** False while that person is choosing a fighter or still on the result screen. */
+  here: boolean;
 }
 
-/** What the lobby shows: picks are fighter ids or null while unchosen. */
+/** A mode button the host can press; allowed is false when the mode cannot seat everyone already in the room. */
+export interface ModeChoice {
+  label: string;
+  mode: OnlineMode;
+  sides: number;
+  on: boolean;
+  allowed: boolean;
+}
+
+/** What the lobby shows. */
 export interface LobbyView {
   host: boolean;
+  /** The room code to share, or null when unknown. */
+  code: string | null;
+  /** This page's own pick, or null while unchosen. */
   mine: string | null;
-  theirs: string | null;
-  /** False while the opponent is still on the result screen. */
-  theirsHere: boolean;
+  /** Every side's slots, in order. */
+  sides: LobbyEntry[][];
+  /** The room's mode in words, for guests. */
+  modeLabel: string;
+  /** The host's mode buttons (empty for guests). */
+  modes: ModeChoice[];
+  canStart: boolean;
+  /** Why the host cannot start yet, or null. */
+  waiting: string | null;
   arena: ArenaKind;
   extras: boolean;
 }
 
 export interface LobbyActions {
   onPick: () => void;
+  onMode: (mode: OnlineMode, sides: number) => void;
   onArena: (a: ArenaKind) => void;
   onExtras: (on: boolean) => void;
   onStart: () => void;
   onLeave: () => void;
 }
 
-function side(parent: HTMLElement, label: string, fighterId: string | null): void {
+function entryBox(parent: HTMLElement, entry: Readonly<LobbyEntry>): void {
   const box = make('div', 'lobby-side', null, parent);
-  make('div', 'card-nick', label, box);
-  if (fighterId) portrait(box, fighterId, fighterById(fighterId).name);
-  make('div', 'card-name', fighterId ? fighterById(fighterId).name : 'Choosing...', box);
+  make('div', 'card-nick', entry.label, box);
+  if (entry.fighterId) portrait(box, entry.fighterId, fighterById(entry.fighterId).name);
+  const name = entry.fighterId ? fighterById(entry.fighterId).name : entry.human ? 'Choosing...' : RANDOM_LABEL;
+  make('div', 'card-name', entry.human && !entry.here ? `${name} (away from lobby)` : name, box);
+}
+
+function sidesRow(root: HTMLElement, sides: readonly (readonly LobbyEntry[])[]): void {
+  const row = make('div', 'menu-row', null, root);
+  sides.forEach((side, i) => {
+    if (i > 0) make('span', 'tagline', 'VS', row);
+    const col = make('div', 'lobby-team', null, row);
+    for (const entry of side) entryBox(col, entry);
+  });
+}
+
+function roomCode(root: HTMLElement, code: string): void {
+  make('div', 'room-code', code, root);
+  const row = make('div', 'menu-row', null, root);
+  shareChallengeButton(row, 'Share invite', INVITE_TEXT, { kind: ShareKind.Join, code });
 }
 
 function hostSettings(root: HTMLElement, view: Readonly<LobbyView>, actions: LobbyActions): void {
+  make('p', 'tagline', 'Mode', root);
+  const modes = make('div', 'menu-row', null, root);
+  for (const m of view.modes) {
+    const b = button(modes, m.label, () => actions.onMode(m.mode, m.sides), `small${m.on ? ' on' : ''}`);
+    b.disabled = !m.allowed;
+  }
   make('p', 'tagline', 'Arena', root);
   const arenas = make('div', 'menu-row', null, root);
   for (const a of ARENA_ORDER) button(arenas, ARENA_STYLES[a].label, () => actions.onArena(a), `small${view.arena === a ? ' on' : ''}`);
@@ -123,19 +165,17 @@ function hostSettings(root: HTMLElement, view: Readonly<LobbyView>, actions: Lob
 export function lobbyScreen(parent: HTMLElement, view: Readonly<LobbyView>, actions: LobbyActions): Screen {
   const root = openOnline(parent, false);
   make('h2', '', 'Online lobby', root);
-  const pair = make('div', 'menu-row', null, root);
-  side(pair, 'You', view.mine);
-  make('span', 'tagline', 'VS', pair);
-  side(pair, 'Opponent', view.theirs);
+  if (view.code) roomCode(root, view.code);
+  sidesRow(root, view.sides);
   button(root, view.mine ? 'Change fighter' : 'Choose fighter', actions.onPick, view.mine ? '' : 'primary');
   if (view.host) {
     hostSettings(root, view, actions);
     const start = button(root, 'Start fight', actions.onStart, 'primary');
-    start.disabled = !view.mine || !view.theirs || !view.theirsHere;
-    if (!view.theirsHere) make('p', '', 'Waiting for your opponent to come back to the lobby...', root);
+    start.disabled = !view.canStart;
+    if (view.waiting) make('p', '', view.waiting, root);
   } else {
     const items = view.extras ? 'items on' : 'items off';
-    make('p', 'tagline', `${ARENA_STYLES[view.arena].label}, ${items}. The host starts the fight.`, root);
+    make('p', 'tagline', `${view.modeLabel}, ${ARENA_STYLES[view.arena].label}, ${items}. The host starts the fight.`, root);
   }
   button(root, 'Leave', actions.onLeave, 'small');
   focusFirst(root);

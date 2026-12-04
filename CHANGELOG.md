@@ -8,6 +8,19 @@ All notable changes to this project are documented here. The format follows
 ### Added
 
 - `techdebt.md` with open debt and ten improvement ideas.
+- Online rooms for up to four players: the host picks 1v1, 2v2 or a Party of three or four in the lobby, and up to
+  three guests join with the room code in join order (the first guest always faces the host). Free slots are CPU
+  fighters at Normal difficulty. Each guest controls only its own fighter and every guest sees the host's fight.
+  The lobby opens as soon as the room does, shows the code, invite button and every slot, and disables the modes
+  that cannot seat everyone already in the room; a guest arriving at a full or fighting room is told so.
+- Online 2v2 and Party: a guest who leaves or loses the connection mid-match hands its fighter to the CPU and the
+  match goes on for everyone else; in the lobby the seat frees up. When the host leaves, every guest returns to the
+  online menu with a message. The fight holds while any guest's page is hidden. A 1v1 room behaves as before.
+
+### Changed
+
+- Online play needs every player on this version (protocol 7): rooms add seat, roster, mode and group start messages.
+  A 1v1 still uses the same start message. In online matches each player keeps their own fighter (no Swap).
 
 ## [0.22.1] - 2026-11-27
 
