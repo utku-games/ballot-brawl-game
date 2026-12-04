@@ -5,6 +5,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.32.0] - 2026-12-04
+
 ### Added
 
 - Continuous integration (`.github/workflows/ci.yml`): typecheck, tests with coverage floors, the web build and the
