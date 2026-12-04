@@ -21,8 +21,8 @@ markers in `src/` or `scripts/`, no source file over 500 lines and no function o
 - `README.md` Status says 57 fighters and four arenas; the roster has 60 (18 politicians, 12 tycoons, 13 legends,
   11 celebrities, 6 specials) and `src/view/arenaKinds.ts` has five arenas (Rooftop included). The same line lists
   only Story and Brawl modes, not Rivalry Battles, Party or Online.
-- `ARCHITECTURE.md` layer table has no rows for `src/net`, `src/rivalry`, `src/share` or `src/dev`, so their allowed
-  import directions are undocumented. Its Modes section lists Story with three categories (Celebrities missing) and
+- `ARCHITECTURE.md` layer table has no rows for `src/rivalry`, `src/share` or `src/dev`, so their allowed import
+  directions are undocumented. The UI row omits the imports `src/ui/screens` makes from `src/net` and `src/game`. Its Modes section lists Story with three categories (Celebrities missing) and
   does not mention Rivalry Battles, Party or Online.
 - `ROADMAP.md` ends at Enhancements piece 7 (release 0.8.0). Online play, sharing, signature specials, directional
   moves, the controls setting and the polish releases up to 0.22.1 are missing.
@@ -36,6 +36,15 @@ markers in `src/` or `scripts/`, no source file over 500 lines and no function o
   key `ballot-brawl-save-v1` has no migration path for a future format change.
 - `src/game/gameApp.ts` is 429 lines, the closest file to the 500-line limit; the next mode or menu added there will
   need a split first.
+- `src/game/onlineFlow.ts` is 414 lines after online rooms: it holds the menu, links, lobby and offers for both roles.
+  Splitting the host's and the guest's message handling into their own modules would leave room for rejoin or
+  spectators.
+- Online rooms: a guest that drops mid-match keeps its Player 2 marker until the match ends, and guests see no
+  "away" banner when the fight holds for another guest (only for the host). Teams in a 2v2 follow join order; the
+  host cannot rearrange who plays with whom.
+- No automated test drives two or more real browsers through PeerJS; online rooms are covered by in-memory flow tests
+  (`src/game/onlineRoomFlow.test.ts`), so the PeerJS adapter changes (`HostedRoom.onGuest`, shared host peer) are
+  untested until played on real devices.
 - `src/net/peerLink.ts:42` creates peers with the default PeerJS cloud signalling server and no TURN relay; host, port
   and ICE servers are hard-coded by omission, so the online mode cannot be pointed at another server and fails on
   networks that block direct connections (as the README warns).
@@ -54,7 +63,7 @@ markers in `src/` or `scripts/`, no source file over 500 lines and no function o
 
 ## Improvement ideas
 
-1. **Online for more than two players**: extend the host-authoritative WebRTC link from 1v1 to 2v2 and the Party
+1. **Online for more than two players** (done): extend the host-authoritative WebRTC link from 1v1 to 2v2 and the Party
    free-for-all, since the local modes already support up to eight fighters and Party is the most social mode.
 2. **Relay fallback for online play**: make the PeerJS server and ICE servers configurable and add a TURN relay, so
    players on strict office or mobile networks can still join instead of failing silently.

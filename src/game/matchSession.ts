@@ -2,7 +2,8 @@
  * Runs one match in the browser: fixed-step simulation, player and CPU control, rendering, HUD, sound and announcements.
  * It shows a short intro with every fighter's gesture, plays the fight with slow motion after finishers, replays a
  * knockout in slow motion, then reports the outcome.
- * Pausing stops the clock offline; online, the host streams the fight through a MatchNet and the guest shows it.
+ * Pausing stops the clock offline; online, the host streams the fight through a MatchNet to its guests, whose controls
+ * drive their own fighters (the CPU takes over a guest that drops out), and each guest shows the streamed fight.
  */
 import { signatureSpecialOf } from '../roster/signatureSpecials';
 import type { MoveKind } from '../fight/moves';
@@ -26,9 +27,9 @@ import { PLAYER_COLORS } from '../ui/theme';
 import type { TouchControls } from '../ui/touchControls';
 import { MatchView } from '../view/matchView';
 import { screenInsets } from '../view/screenInsets';
-import { playerSlots, updateAssignment } from './controlAssignment';
+import { framesBySlot, playerSlots, updateAssignment } from './controlAssignment';
 import { NetRole, type MatchNet } from './matchNet';
-import { buildMatchSetup, cpuLevels, initialAssignment, type MatchPlan } from './matchPlan';
+import { buildMatchSetup, cpuLevels, initialAssignment, playerSlotMap, type MatchPlan } from './matchPlan';
 import { pushCapped, REPLAY_SPEED, REPLAY_TICKS, replayIndex } from './replayBuffer';
 
 /** Adds an exclamation mark unless the name already ends with one. */
@@ -66,6 +67,10 @@ const INSETS_EVERY_SECONDS = 1;
 const AWAY_BANNER = 'OPPONENT AWAY';
 const BACK_BANNER = 'FIGHT!';
 const PLAYERS: readonly PlayerId[] = [PlayerId.One, PlayerId.Two];
+/** Online, only Player 1 plays on this device; every other human plays on their own. */
+const ONLINE_LOCAL_PLAYERS: readonly PlayerId[] = [PlayerId.One];
+/** Remote controls of a frame without simulation steps, or of a local match. */
+const NO_REMOTE_FRAMES: ReadonlyMap<string, ControlFrame> = new Map();
 
 export class MatchSession {
   private state: MatchState;
@@ -93,6 +98,8 @@ export class MatchSession {
   private held = false;
   /** Seconds until the covered screen areas are measured again; 0 measures on the next frame. */
   private insetsIn = 0;
+  /** Online: every human's slot and its marker colour, fixed for the match; null offline, where markers follow swaps. */
+  private readonly onlineOwners: ReadonlyMap<string, PlayerId> | null;
   paused = false;
 
   constructor(plan: MatchPlan, private readonly deps: SessionDeps, private readonly onEnd: (o: MatchOutcome) => void, private readonly onPause: () => void) {
@@ -102,6 +109,7 @@ export class MatchSession {
     this.rng = createRng(plan.seed);
     for (const [slot, level] of cpuLevels(plan)) this.profiles.set(slot, profileForLevel(level));
     this.assignment = initialAssignment(plan);
+    this.onlineOwners = deps.net ? playerSlotMap(plan) : null;
     this.view = new MatchView(deps.renderer, this.state, plan.arena);
     this.hud = new Hud(deps.hudParent, this.state);
     this.refreshMarkers();
@@ -113,7 +121,8 @@ export class MatchSession {
   private refreshMarkers(): void {
     const markers = new Map<string, number>();
     const css = new Map<string, string>();
-    for (const [player, slot] of this.assignment) {
+    const owners = this.onlineOwners ?? new Map([...this.assignment].map(([player, slot]) => [slot, player]));
+    for (const [slot, player] of owners) {
       markers.set(slot, PLAYER_COLORS[player].hex);
       css.set(slot, PLAYER_COLORS[player].css);
     }
@@ -121,15 +130,15 @@ export class MatchSession {
     this.hud.setPlayers(css);
   }
 
-  private inputsFor(frames: Readonly<Record<PlayerId, ControlFrame>>, first: boolean): FighterInput[] {
-    const bySlot = new Map<string, ControlFrame>();
-    for (const [player, slot] of this.assignment) {
-      const f = frames[player];
-      bySlot.set(slot, first ? f : { ...EMPTY_FRAME, moveX: f.moveX, moveY: f.moveY, defend: f.defend });
-    }
+  /**
+   * One input per fighter: local players' frames (online only Player 1, since guests play on their own devices), then
+   * the guests' remote frames by slot, then the CPU for everyone else. Presses count only on the frame's first step.
+   */
+  private inputsFor(frames: Readonly<Record<PlayerId, ControlFrame>>, remote: ReadonlyMap<string, ControlFrame>, first: boolean): FighterInput[] {
+    const bySlot = framesBySlot(this.assignment, frames, this.online ? ONLINE_LOCAL_PLAYERS : PLAYERS, remote);
     return this.state.fighters.map((f) => {
       const frame = bySlot.get(f.slotId);
-      if (frame) return toFighterInput(frame);
+      if (frame) return toFighterInput(first ? frame : { ...EMPTY_FRAME, moveX: frame.moveX, moveY: frame.moveY, defend: frame.defend });
       const d = thinkAi(this.state, f, this.profiles.get(f.slotId) ?? profileForLevel(0.5), this.memories.get(f.slotId) ?? FRESH_MEMORY, this.rng);
       this.memories.set(f.slotId, d.memory);
       return d.input;
@@ -212,10 +221,10 @@ export class MatchSession {
       for (const s of net.takeStates(plan.steps)) this.apply(s);
       return plan.alpha;
     }
-    const stepFrames = net && plan.steps > 0 ? { ...frames, [PlayerId.Two]: net.takeRemoteFrame() } : frames;
+    const remote = net && plan.steps > 0 ? net.takeRemoteFrames() : NO_REMOTE_FRAMES;
     for (let i = 0; i < plan.steps && this.state.phase === MatchPhase.Fighting; i += 1) {
-      if (i === 0) this.updateAssignments(stepFrames);
-      this.apply(stepMatch(this.state, this.inputsFor(stepFrames, i === 0)));
+      if (i === 0 && !net) this.updateAssignments(frames);
+      this.apply(stepMatch(this.state, this.inputsFor(frames, remote, i === 0)));
       net?.publish(this.state);
     }
     return plan.alpha;

@@ -71,6 +71,15 @@ export function initialAssignment(plan: Readonly<MatchPlan>): Map<PlayerId, stri
   return out;
 }
 
+/** Every slot a player controls at the start, with that player; an online plan can mark several slots Player 2. */
+export function playerSlotMap(plan: Readonly<MatchPlan>): Map<string, PlayerId> {
+  const out = new Map<string, PlayerId>();
+  plan.teams.forEach((slots, team) => slots.forEach((slot, i) => {
+    if (slot.player) out.set(slotIdFor(team as TeamIndex, i), slot.player);
+  }));
+  return out;
+}
+
 /** True when Player 2 controls a slot; in a local match that means two people share this device. */
 export function usesPlayerTwo(plan: Readonly<MatchPlan>): boolean {
   return plan.teams.some((slots) => slots.some((slot) => slot.player === PlayerId.Two));
