@@ -5,6 +5,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.30.0] - 2026-12-04
+
 ### Added
 
 - Offline play: production builds include a service worker that caches the game, its icons and manifest and every
