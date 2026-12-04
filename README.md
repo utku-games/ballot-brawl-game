@@ -104,7 +104,7 @@ The title's **Audio** button sets music and effects volumes and turns on subtitl
 
 ## Setup
 
-Requires Node 22 or newer and read access to the private engine repository.
+Requires Node 22.18 or newer and read access to the private engine repository.
 
 ```bash
 npm install
@@ -112,6 +112,8 @@ npm run dev        # http://localhost:5175, also reachable from a phone on the s
 npm test
 npm run build
 ```
+
+CI, coverage floors and the engine bump procedure: [docs/development.md](docs/development.md).
 
 ## Costumes
 

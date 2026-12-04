@@ -5,6 +5,28 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Continuous integration (`.github/workflows/ci.yml`): typecheck, tests with coverage floors, the web build and the
+  three portal builds on every pull request into `develop` or `main` and by hand; actions pinned to commit SHAs,
+  read-only token, superseded runs cancelled. The private engine is installed with the `ENGINE_READ_TOKEN` secret
+  (owner step in [docs/development.md](docs/development.md)).
+- `npm run test:coverage`: v8 coverage over every `src` and `scripts` module with floors just below the measured
+  totals (statements 70, branches 67, functions 67, lines 71 percent).
+- Dependabot: weekly npm updates (minor and patch grouped, `three` included) and monthly GitHub Actions updates.
+- `npm run engine:check` prints how many engine releases the pin is behind; the bump procedure is in
+  [docs/development.md](docs/development.md).
+- `.nvmrc` (Node 25.2.1, used by CI) and an `engines` field (Node 22.18 or newer, for the native TypeScript scripts).
+
+### Changed
+
+- Engine `@utku/engine` upgraded from v0.6.0 to v0.17.0 (all additions; no game code changes needed).
+
+### Security
+
+- `sharp` (face pipeline, dev only) upgraded from 0.34.5 to 0.35.6, resolving the high severity libvips, libheif and
+  librsvg advisories; `npm audit` now reports no vulnerabilities. All 60 faces re-render pixel for pixel the same.
+
 ## [0.31.0] - 2026-12-04
 
 ### Added

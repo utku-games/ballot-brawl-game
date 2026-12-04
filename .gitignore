@@ -9,3 +9,4 @@ scripts/faces/cache/
 .env
 .env.*
 !.env.example
+coverage
