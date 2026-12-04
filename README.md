@@ -53,6 +53,8 @@ it copies the message and link and saves the card image. Links can open a fight 
 `?rivalry=currents` opens The War of the Currents side picker, and `?duel=goat~pig` opens a one-on-one Brawl setup
 with those two fighters (bosses cannot be linked, so they stay unlocked only through Story).
 
+- **Share replay**: local fights are recorded, and the replay link plays the whole fight back for a friend.
+
 ## Fighting
 
 - **Punch** is quick, **Kick** is slower with more reach and knockback.

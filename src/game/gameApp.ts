@@ -1,6 +1,7 @@
 /**
  * The game's top-level state machine: title, story (category, fighter, ladder, fights, ending), rivalry battles, brawl
- * and party setup and matches, pause and credits; online duels run through OnlineFlow and the Daily Challenge through DailyFlow.
+ * and party setup and matches, pause and credits; online duels run through OnlineFlow, the Daily Challenge through DailyFlow
+ * and shared replays through ReplayFlow.
  * It owns the current screen or match session, the menu backdrop and the save data, and routes each frame to whichever is active.
  * Menus are navigable by mouse, touch, keyboard arrows and gamepad; touch fight buttons appear only during matches.
  */
@@ -41,6 +42,9 @@ import { usesPlayerTwo, type MatchPlan } from './matchPlan';
 import { MatchSession, type MatchOutcome } from './matchSession';
 import { OnlineFlow } from './onlineFlow';
 import { DailyFlow } from './dailyFlow';
+import { ReplayFlow } from './replayFlow';
+import { shareableReplay } from './replay/replayCodec';
+import type { ReplayInputs } from './replay/replayInputs';
 import { utcDateKey } from '../daily/dailyChallenge';
 import { rivalryMatchPlan, RivalrySide } from './rivalryPlan';
 import { loadSave, recordBest, recordLeagueWin, recordRivalryWin, storeSave } from './saveData';
@@ -93,6 +97,7 @@ export class GameApp {
   private confirmLock = 0;
   private readonly online: OnlineFlow;
   private readonly daily: DailyFlow;
+  private readonly replays: ReplayFlow;
   /** Shows the touch buttons or a key legend during matches, per the Controls setting. */
   private readonly controls: ControlsPresenter;
 
@@ -103,7 +108,7 @@ export class GameApp {
     this.online = new OnlineFlow({
       show: (make, arena) => this.show(make, arena),
       showOverlay: (make) => this.showOverlay(make),
-      startMatch: (plan, onEnd, net, onQuit) => this.launchMatch(plan, onEnd, net, onQuit),
+      startMatch: (plan, onEnd, net, onQuit) => void this.launchMatch(plan, onEnd, net, onQuit, null),
       pickFighter: (onPick, onBack) => this.pickOnlineFighter(onPick, onBack),
       showTitle: () => this.showTitle(),
     }, this.rng);
@@ -115,6 +120,13 @@ export class GameApp {
       cheer: () => this.deps.audio.play(Sfx.Victory),
       today: () => utcDateKey(new Date()),
     });
+    this.replays = new ReplayFlow({
+      container: deps.container,
+      show: (make, arena) => this.show(make, arena),
+      showOverlay: (make) => this.showOverlay(make),
+      startReplay: (plan, replay, onEnd) => this.launchMatch(plan, onEnd, null, () => this.showTitle(), replay),
+      showTitle: () => this.showTitle(),
+    });
     window.addEventListener('keydown', (e) => this.onMenuKey(e));
     window.addEventListener('pagehide', () => this.online.disconnect());
     document.addEventListener('visibilitychange', () => this.online.setHidden(document.hidden));
@@ -125,6 +137,7 @@ export class GameApp {
     if (!target) return this.showTitle();
     if (target.kind === ShareKind.Join) return void this.online.join(target.code);
     if (target.kind === ShareKind.Daily) return this.daily.open();
+    if (target.kind === ShareKind.Replay) return this.replays.open(target.data);
     if (target.kind === ShareKind.Duel) {
       this.brawl = setFighter(setFighter(defaultBrawl(this.brawl.arena), 0, 0, target.left), 1, 0, target.right);
       return this.showBrawlSetup();
@@ -205,28 +218,32 @@ export class GameApp {
   }
 
   private endSession(): void {
+    this.replays.close();
     this.session?.dispose();
     this.session = null;
     this.controls.setInMatch(false, false);
   }
 
   private startMatch(plan: MatchPlan, onEnd: (o: MatchOutcome) => void): void {
-    this.launchMatch(plan, onEnd, null, () => this.showTitle());
+    this.launchMatch(plan, onEnd, null, () => this.showTitle(), null);
   }
 
-  private launchMatch(plan: MatchPlan, onEnd: (o: MatchOutcome) => void, net: MatchNet | null, onQuit: () => void): void {
+  /** Starts a match session; replay is the recording to play back, or null for a fight played live. */
+  private launchMatch(plan: MatchPlan, onEnd: (o: MatchOutcome) => void, net: MatchNet | null, onQuit: () => void, replay: ReplayInputs | null): MatchSession {
     this.closeOverlay();
     this.screen?.root.remove();
     this.screen = null;
     this.endSession();
     this.backdrop.hide();
     this.deps.hub.flush();
-    this.controls.setInMatch(true, net === null && usesPlayerTwo(plan));
-    const deps = { renderer: this.deps.renderer, hudParent: this.deps.container, audio: this.deps.audio, touch: this.deps.touch, net };
-    this.session = new MatchSession(plan, deps, (o) => {
+    this.controls.setInMatch(replay === null, net === null && usesPlayerTwo(plan));
+    const deps = { renderer: this.deps.renderer, hudParent: this.deps.container, audio: this.deps.audio, touch: this.deps.touch, net, replay };
+    const session = new MatchSession(plan, deps, (o) => {
       this.controls.setInMatch(false, false);
       onEnd(o);
     }, () => this.showOverlay((p) => pauseScreen(p, () => this.resume(), onQuit)));
+    this.session = session;
+    return session;
   }
 
   private resume(): void {
@@ -352,7 +369,7 @@ export class GameApp {
         this.deps.audio.play(Sfx.Victory);
       }
       const card = rivalryCard(r, side === RivalrySide.Left ? r.left : r.right, won);
-      this.showOverlay((p) => rivalryResultScreen(p, won, card, {
+      this.showOverlay((p) => rivalryResultScreen(p, won, card, shareableReplay(o.replay), {
         onAgain: () => this.playRivalry(r, side),
         onList: () => this.showRivalries(),
         onMenu: () => this.showTitle(),
@@ -388,7 +405,7 @@ export class GameApp {
       const duel = plan.teams.every((t) => t.length === 1);
       const team = o.winner === 0 ? 'LEFT TEAM WINS!' : 'RIGHT TEAM WINS!';
       const title = o.winner === null ? 'DRAW!' : duel ? card.subtitle.toUpperCase() : team;
-      this.showOverlay((p) => brawlResultScreen(p, title, card, {
+      this.showOverlay((p) => brawlResultScreen(p, title, card, shareableReplay(o.replay), {
         onAgain: () => this.startBrawl({ ...plan, seed: plan.seed + 1 }),
         onSetup: () => this.showBrawlSetup(),
         onMenu: () => this.showTitle(),
@@ -432,7 +449,7 @@ export class GameApp {
     this.startMatch(plan, (o) => {
       const winner = o.winner === null ? null : o.final.fighters.find((f) => f.team === o.winner);
       const title = winner ? `${fighterById(winner.fighterId).name.toUpperCase()} WINS!` : 'DRAW!';
-      this.showOverlay((p) => brawlResultScreen(p, title, resultCard(plan, o, true), {
+      this.showOverlay((p) => brawlResultScreen(p, title, resultCard(plan, o, true), shareableReplay(o.replay), {
         onAgain: () => this.startParty({ ...plan, seed: plan.seed + 1 }),
         onSetup: () => this.showPartySetup(),
         onMenu: () => this.showTitle(),

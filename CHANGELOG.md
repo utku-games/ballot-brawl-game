@@ -5,6 +5,18 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.26.0] - 2026-12-04
+
+### Added
+
+- Shareable replays: every local fight (Brawl, Party, Rivalry Battles and the Daily Challenge) is recorded, and its
+  result screen has a Share replay button that sends a `?replay=` link. Opening the link replays the whole fight in
+  the deterministic simulation from the recorded controls, with play/pause, speed (1x, 2x, 0.5x) and restart. The
+  link holds the match setup and each player's controls (run-length coded, about 1500 characters for a 60-second
+  keyboard fight and 2300 for 99 seconds); a fight too busy for the 6000-character link budget says so instead of
+  sharing a broken link, and a damaged, cut-short or other-version link shows an explanation. Local fights now round
+  the player's stick to 1/8 steps so the recording replays exactly.
+
 ## [0.25.0] - 2026-12-04
 
 ### Added
