@@ -13,6 +13,7 @@ from a framing camera. This file is the contract between subsystems.
 | View | `src/view/` | fight, roster, core | Three.js models, animation, camera, effects |
 | Input | `src/input/` | fight, core | keyboard, gamepad and touch to `FighterInput` |
 | Audio | `src/audio/` | core | `GameAudio` built on the engine `SynthAudio` |
+| Net | `src/net/` | fight, input, roster, view (arena kinds), core | online protocol, links and buffers (pure) plus the PeerJS adapter `peerLink.ts` |
 | Story | `src/story/` | fight, roster, core | ladder, difficulty curve, scoring (pure) |
 | AI | `src/ai/` | fight, core | CPU brain (pure, seeded) |
 | Fight | `src/fight/` | roster, core | deterministic simulation (pure) |
@@ -46,6 +47,27 @@ engine `FixedStepClock`; frame data is counted in ticks.
 - Story: pick a category (Politicians, Tycoons, Legends) and a fighter; beat 10 opponents of that
   category one by one, each harder than the last, ending with the category boss. Winning the last
   fight shows "You saved the world!". The score is computed from the damage taken across the run.
+
+## Online
+
+- Host-authoritative over PeerJS (WebRTC data channels): the host's page simulates and streams every tick's
+  `MatchState` to all guests; each guest sends its `ControlFrame`s and renders the streamed states
+  (`net/snapshotQueue.ts`, checked by `net/stateCheck.ts`). `net/protocol.ts` defines every message and rejects
+  malformed ones with `NetProtocolError`; `PROTOCOL_VERSION` must match on all pages.
+- Rooms (`game/onlineRoom.ts`, pure): the host picks 1v1, 2v2 or a Party of 3 to 4 sides, with layouts taken from
+  `game/brawlConfig.ts`. The host holds seat 0 and up to three guests get the next seats in join order (`Welcome`);
+  seats take slots index first, then side, so the first guest faces the host. Free slots are CPU fighters. The host
+  broadcasts the `Roster`, `Mode` and `Settings`; a guest arriving at a full or fighting room gets `Full`.
+- Starting: a 1v1 is offered with `Start`, a 2v2 or Party with `StartGroup` (a lineup of fighters and seats). Each
+  guest answers `Ready`; the host begins once all accepted and sends `Cancel` to those who began when one declined
+  (`game/startOffer.ts`). Every page builds the same plan, with its own fighter as Player 1 (`game/onlinePlan.ts`).
+- Controls: `net/remoteInputs.ts` routes each guest seat's frames to that seat's fighter slot; `MatchSession` merges
+  them with Player 1's local frames (`framesBySlot`) and lets the CPU drive every other slot.
+- Links: `net/linkSet.ts` keeps one connection per seat with its own keep-alive clock and away flag; `peerLink.ts` is
+  the thin PeerJS adapter (one shared peer per hosted room, one connection per guest).
+- Drops: a guest that leaves or goes silent closes a 1v1 room as before; in 2v2 and Party its seat frees up in the
+  lobby, and mid-match its fighter is handed to the CPU while the match goes on. The host leaving ends the room for
+  every guest. The host holds the fight while any guest's page is hidden.
 
 ## Faces
 

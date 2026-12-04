@@ -1,0 +1,87 @@
+# Tech debt
+
+Open items, newest first. Recorded 2026-12-04 from a full read of the code, tests and build.
+
+Baseline on that date (version 0.22.1, Node 25.2.1): `npm run typecheck` is clean, `npm test` passes 66 files and
+379 tests, `vite build` succeeds (vendor chunk 756.77 kB, 213.99 kB gzip). No `TODO`, `FIXME`, `XXX` or `HACK`
+markers in `src/` or `scripts/`, no source file over 500 lines and no function over 50 lines.
+
+## Dependencies
+
+- `npm audit` reports 1 high severity vulnerability: `sharp` 0.34.5 (libvips, libheif and librsvg advisories). It is a
+  dev dependency used only by the face pipeline (`npm run faces`); the fix is `sharp` 0.35.6, a breaking update.
+- The engine is pinned to `@utku/engine` `v0.6.0`; the engine repository has tagged up to `v0.9.0`.
+- Behind the latest releases: `three` 0.186.1 (0.187.0), `@types/three` 0.186.0 (0.187.0), `vite` 8.3.8 (8.4.1),
+  `@types/node` 24.19.2 (24.19.4 in range, 26.6.11 latest).
+- `package.json` has no `engines` field. The README asks for "Node 22 or newer", but `npm run faces` runs
+  `node scripts/faces/fetchFaces.ts` directly, which needs native TypeScript support (Node 22.18 or later).
+
+## Docs that disagree with the code
+
+- `README.md` Status says 57 fighters and four arenas; the roster has 60 (18 politicians, 12 tycoons, 13 legends,
+  11 celebrities, 6 specials) and `src/view/arenaKinds.ts` has five arenas (Rooftop included). The same line lists
+  only Story and Brawl modes, not Rivalry Battles, Party or Online.
+- `ARCHITECTURE.md` layer table has no rows for `src/rivalry`, `src/share` or `src/dev`, so their allowed import
+  directions are undocumented. The UI row omits the imports `src/ui/screens` makes from `src/net` and `src/game`. Its Modes section lists Story with three categories (Celebrities missing) and
+  does not mention Rivalry Battles, Party or Online.
+- `ROADMAP.md` ends at Enhancements piece 7 (release 0.8.0). Online play, sharing, signature specials, directional
+  moves, the controls setting and the polish releases up to 0.22.1 are missing.
+- `docs/plans/` holds plans for only 2 of the 9 specs in `docs/specs/`; the later plans live in `.loop/`, which is
+  gitignored, so their history is not in the repository.
+
+## Code and tests
+
+- `src/game/saveData.ts:39` copies `best` from local storage without validating it: a non-object value or entries with
+  a missing score or rank pass straight into the save, unlike `rivalriesWon` and `leaguesWon`, which are filtered. The
+  key `ballot-brawl-save-v1` has no migration path for a future format change.
+- `src/game/gameApp.ts` is 429 lines, the closest file to the 500-line limit; the next mode or menu added there will
+  need a split first.
+- `src/game/onlineFlow.ts` is 414 lines after online rooms: it holds the menu, links, lobby and offers for both roles.
+  Splitting the host's and the guest's message handling into their own modules would leave room for rejoin or
+  spectators.
+- Online rooms: a guest that drops mid-match keeps its Player 2 marker until the match ends, and guests see no
+  "away" banner when the fight holds for another guest (only for the host). Teams in a 2v2 follow join order; the
+  host cannot rearrange who plays with whom.
+- No automated test drives two or more real browsers through PeerJS; online rooms are covered by in-memory flow tests
+  (`src/game/onlineRoomFlow.test.ts`), so the PeerJS adapter changes (`HostedRoom.onGuest`, shared host peer) are
+  untested until played on real devices.
+- `src/net/peerLink.ts:42` creates peers with the default PeerJS cloud signalling server and no TURN relay; host, port
+  and ICE servers are hard-coded by omission, so the online mode cannot be pointed at another server and fails on
+  networks that block direct connections (as the README warns).
+- No colocated test for the I/O adapters `src/net/peerLink.ts` (146 lines), `src/share/shareAction.ts` (101 lines)
+  and `src/share/cardImage.ts` (114 lines). The pure modules without their own test file are covered through grouped
+  tests (`story.test.ts`, `extras.test.ts`, `rivalry.test.ts` and others), but there is no coverage tool to prove it.
+- Menus and HUD have no `aria-*` attributes and nothing honours `prefers-reduced-motion` (hit flashes, slow-motion
+  replays and flying knockouts always play).
+
+## Tooling
+
+- No CI: the repository has no `.github/workflows`, so typecheck, tests and build only run locally through the
+  harness.
+- `vite.config.ts` raises `chunkSizeWarningLimit` to 900 kB to silence the 756.77 kB vendor chunk; 20 modules import
+  `three` as a whole namespace (`import * as THREE`), so there is no headroom check on bundle growth.
+
+## Improvement ideas
+
+1. **Online for more than two players** (done): extend the host-authoritative WebRTC link from 1v1 to 2v2 and the Party
+   free-for-all, since the local modes already support up to eight fighters and Party is the most social mode.
+2. **Relay fallback for online play**: make the PeerJS server and ICE servers configurable and add a TURN relay, so
+   players on strict office or mobile networks can still join instead of failing silently.
+3. **Daily challenge**: one fixed matchup, twist and seed per day for everyone, with the score on the existing share
+   card; the simulation is already deterministic and seeded, so the fight is the same for every player.
+4. **Shareable replays**: record the input log of a match and encode it in a link, so a friend can watch the whole
+   fight replayed by the deterministic simulation, not just the final knockout.
+5. **Training mode with a move list**: a sandbox against a dummy that shows each fighter's kit, signature special and
+   finisher with the input to perform it, because the directional moves and seven special mechanics are only
+   explained in the README today.
+6. **Accessibility pass**: keyboard and gamepad focus navigation with ARIA labels in the menus, a reduced-motion
+   setting for hit flashes and slow motion, and team markers that do not rely on colour alone.
+7. **Audio settings**: separate music and effects volume sliders instead of the single Sound On/Off toggle, plus
+   optional subtitles for the announced special names.
+8. **Offline install**: add a service worker that caches the build and faces, so the home-screen app the manifest
+   already describes starts without a connection and loads instantly on repeat visits.
+9. **Web portal distribution**: package builds for itch.io and ad-funded portals such as CrazyGames or Poki, with
+   their SDK for rewarded ads (for example an extra Story life), to reach players beyond direct links.
+10. **CI and dependency upkeep**: a GitHub Actions workflow running typecheck, tests with coverage and the build on
+    every pull request, plus a scheduled engine and `three` bump, to keep the 0.6.0 engine pin and the `sharp`
+    advisory from drifting further.

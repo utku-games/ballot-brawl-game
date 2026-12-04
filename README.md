@@ -33,10 +33,11 @@ Playable: Story and Brawl modes, 57 fighters with their own body types and costu
 
 ## Online (beta)
 
-Online 1v1 connects two browsers directly (WebRTC through [PeerJS](https://peerjs.com) and its free public
-signalling server; no game server of our own). One player hosts a room and shares the code or the invite link,
-the other joins; both pick fighters and the host picks the arena. The host's page runs the fight and streams every
-tick to the guest, which sends its controls back, so the guest feels the network delay and the host does not.
+Online play connects up to four browsers directly (WebRTC through [PeerJS](https://peerjs.com) and its free public
+signalling server; no game server of our own) for a 1v1, a 2v2 or a Party, with CPU fighters in any free slots.
+One player hosts a room and shares the code or the invite link, the others join; everyone picks a fighter and the
+host picks the mode and arena. The host's page runs the fight and streams every
+tick to the guests, which send their controls back, so guests feel the network delay and the host does not.
 A few strict networks (some offices and mobile carriers) block direct connections.
 
 ## Sharing

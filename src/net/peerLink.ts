@@ -1,6 +1,6 @@
 /**
- * The PeerJS adapter for online play: opening a room under its code, joining one, and a connection that sends and
- * receives protocol messages over a reliable WebRTC data channel.
+ * The PeerJS adapter for online play: opening a room under its code that accepts any number of guest connections,
+ * joining one, and a connection that sends and receives protocol messages over a reliable WebRTC data channel.
  * PeerJS is loaded on demand, so local play never downloads it, and it uses PeerJS's free public signalling server.
  * Failures become a LinkFailure (code taken, room not found, network) that the online screens explain to the player.
  */
@@ -49,17 +49,20 @@ async function createPeer(id: string | null): Promise<Peer> {
   });
 }
 
-/** One open connection to the other player. */
+/**
+ * One open connection to another page. A guest owns its peer, so ending the connection destroys it; the host shares
+ * one peer between all its guests, so ending one guest's connection only closes that data channel.
+ */
 export class PeerConnection {
   private onMessageCb: (m: NetMessage) => void = () => undefined;
   private onCloseCb: (failure: LinkFailure | null) => void = () => undefined;
   private closed = false;
 
-  constructor(private readonly peer: Peer, private readonly conn: DataConnection) {
+  constructor(private readonly peer: Peer, private readonly conn: DataConnection, private readonly ownsPeer: boolean) {
     conn.on('data', (data) => this.receive(data));
     conn.on('close', () => this.end(null));
     conn.on('error', () => this.end(LinkFailure.Network));
-    peer.on('error', () => this.end(LinkFailure.Network));
+    if (ownsPeer) peer.on('error', () => this.end(LinkFailure.Network));
   }
 
   private receive(data: unknown): void {
@@ -73,9 +76,15 @@ export class PeerConnection {
 
   private end(failure: LinkFailure | null): void {
     if (this.closed) return;
-    this.closed = true;
-    this.peer.destroy();
+    this.shut();
     this.onCloseCb(failure);
+  }
+
+  /** Releases the connection: the whole peer on a guest, only this data channel (after sending what is queued) on the host. */
+  private shut(): void {
+    this.closed = true;
+    if (this.ownsPeer) this.peer.destroy();
+    else this.conn.close({ flush: true });
   }
 
   onMessage(cb: (m: NetMessage) => void): void {
@@ -92,28 +101,24 @@ export class PeerConnection {
   }
 
   close(): void {
-    this.closed = true;
-    this.peer.destroy();
+    if (!this.closed) this.shut();
   }
 }
 
-/** A hosted room waiting for its one guest. */
+/** A hosted room: it hands every guest connection to the caller, which seats it or turns it away. */
 export class HostedRoom {
   constructor(private readonly peer: Peer) {}
 
-  /** Resolves with the first guest's connection; later guests are turned away. */
-  waitForGuest(): Promise<PeerConnection> {
-    return new Promise((resolve) => {
-      let taken = false;
-      this.peer.on('connection', (conn) => {
-        if (taken) {
-          conn.on('open', () => conn.close());
-          return;
-        }
-        taken = true;
-        conn.on('open', () => resolve(new PeerConnection(this.peer, conn)));
-      });
+  /** Calls onGuest with each guest's connection once it is open. */
+  onGuest(onGuest: (conn: PeerConnection) => void): void {
+    this.peer.on('connection', (conn) => {
+      conn.on('open', () => onGuest(new PeerConnection(this.peer, conn, false)));
     });
+  }
+
+  /** Calls onFailure when the room's own peer fails (the signalling server or the network). */
+  onFailure(onFailure: (failure: LinkFailure) => void): void {
+    this.peer.on('error', () => onFailure(LinkFailure.Network));
   }
 
   close(): void {
@@ -140,7 +145,7 @@ export async function joinRoom(code: string): Promise<PeerConnection> {
     peer.once('error', (e) => fail(failureOf(e.type)));
     conn.on('open', () => {
       clearTimeout(timer);
-      resolve(new PeerConnection(peer, conn));
+      resolve(new PeerConnection(peer, conn, true));
     });
   });
 }
