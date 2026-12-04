@@ -5,6 +5,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.27.0] - 2026-12-04
+
 ### Added
 
 - Training on the title screen: pick a fighter and practise on a dummy (the Pig) that never ends the match: the clock
