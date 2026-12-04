@@ -18,6 +18,9 @@ Playable: Story and Brawl modes, 57 fighters with their own body types and costu
   Messi and more) and a Special Edition of joke matchups (Shehbaz Sharif vs a goat, David Cameron vs a pig,
   Erdoğan vs a camel, Keir Starmer vs Larry the cat, Warren Buffett vs a bull, Gordon Ramsay vs a chicken). Pick a side and a CPU difficulty; some rivalries add a twist such as a blackout, turbo speed
   or heavy hits. Won rivalries are marked as settled.
+- **Training**: pick a fighter and practise on a dummy that never goes down (it can stand, block, walk or fight back);
+  the pause menu opens the fighter's move list with the inputs for your controls, fills the power meter for the
+  finisher and shows combo damage.
 - **Daily Challenge**: one fight a day, the same for everyone (fighter, opponents, arena and twist), scored and
   shareable, with your best of the day saved.
 - **Party**: a free-for-all for three or four fighters, each on their own side; the last one standing wins. Every
@@ -90,30 +93,10 @@ The title screen's **Controls** button picks Auto, Touch, Keyboard or Gamepad (s
 on phones and a small key legend on desktop, and follows whichever device was used last (a tap anywhere brings the
 buttons back); Keyboard and Gamepad hide the on-screen buttons and show that device's legend (both players' keys in a local two-player match); Touch always shows them.
 
-Punch or Kick while moving toward the opponent performs a charge move; while moving away, an evasive move; standing
-still (or moving sideways), the plain punch or kick. Each fighter's kit comes from their stats
-(`src/fight/moveKits.ts`):
-
-| Kit | Who | Toward + Punch | Away + Punch | Toward + Kick | Away + Kick |
-|---|---|---|---|---|---|
-| Bruiser | power 4+ (and not slower) | Headbutt | Uppercut | Shoulder charge | Spin kick |
-| Acrobat | speed 4+ | Flying punch | Spinning backfist | Bicycle kick | Backflip kick |
-| Brawler | toughness 4+ | Flying punch | Uppercut | Dropkick (knocks down) | Spin kick |
-| Trickster | everyone else | Flying punch | Spinning backfist | Slide kick (knocks down) | Backflip kick |
-
-Every fighter also has a named signature special on the Special button (`src/roster/signatureSpecials.ts`), which
-recharges for 6 seconds after use. With a full meter the same button fires the Finisher instead. Specials use one of
-seven mechanics (`src/fight/specialLibrary.ts`):
-
-| Mechanic | How it plays | For example |
-|---|---|---|
-| Bite | Quick, close, drains a lot of guard | Cleopatra's Asp Strike, the Chicken's Peck Attack |
-| Bullrush | Long charge that knocks down | Boris Johnson's Rugby Tackle |
-| Leap slam | Leaps in and lands hitting all around, knocks down | Elon Musk's Rocket Landing |
-| Tornado | Spins, hitting everyone nearby several times | Nikola Tesla's Tesla Coil |
-| Counter | A stance: an attack landing on it is turned back on the attacker | Keanu Reeves's Bullet Dodge |
-| Shockwave | Pushes everyone nearby far back | Winston Churchill's We Shall Fight |
-| Grab | Goes through a block and throws | Gordon Ramsay's Idiot Sandwich |
+Punch or Kick while moving toward the opponent performs a charge move, and while moving away an evasive one; each
+fighter's kit of these moves comes from their stats. Every fighter also has a named signature special on the Special
+button (one of seven mechanics), which recharges after use. **Training** shows any fighter's full move list with the
+inputs for your controls; [docs/moves.md](docs/moves.md) has the kit and mechanic tables.
 
 ## Setup
 

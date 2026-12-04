@@ -1,12 +1,12 @@
 /**
  * The game's top-level state machine: title, story (category, fighter, ladder, fights, ending), rivalry battles, brawl
- * and party setup and matches, pause and credits; online duels run through OnlineFlow, the Daily Challenge through DailyFlow
- * and shared replays through ReplayFlow.
+ * and party setup and matches, pause and credits; online duels run through OnlineFlow, the Daily Challenge through DailyFlow,
+ * shared replays through ReplayFlow and Training (with the move list, also offered by the pause menu) through TrainingFlow.
  * It owns the current screen or match session, the menu backdrop and the save data, and routes each frame to whichever is active.
  * Menus are navigable by mouse, touch, keyboard arrows and gamepad; touch fight buttons appear only during matches.
  */
 import { ControlsPresenter } from '../ui/controlsPresenter';
-import { nextScheme, type ControlScheme } from '../input/controlScheme';
+import { nextScheme, resolveDevice, type ControlScheme } from '../input/controlScheme';
 import { createRng, MusicIntensity, type GameRenderer, type Rng } from '@utku/engine';
 import type { GameAudio } from '../audio/gameAudio';
 import { Sfx } from '../audio/sfxTable';
@@ -38,11 +38,13 @@ import { ARENA_FOR_CATEGORY, ArenaKind } from '../view/arenaKinds';
 import { MenuBackdrop } from '../view/menuBackdrop';
 import { defaultBrawl, defaultParty, RANDOM_FIGHTER, setFighter, toMatchPlan, type BrawlConfig } from './brawlConfig';
 import type { MatchNet } from './matchNet';
-import { usesPlayerTwo, type MatchPlan } from './matchPlan';
+import { playerOneFighter, usesPlayerTwo, type MatchPlan } from './matchPlan';
+import type { MatchRules } from './matchRules';
 import { MatchSession, type MatchOutcome } from './matchSession';
 import { OnlineFlow } from './onlineFlow';
 import { DailyFlow } from './dailyFlow';
 import { ReplayFlow } from './replayFlow';
+import { TrainingFlow } from './trainingFlow';
 import { shareableReplay } from './replay/replayCodec';
 import type { ReplayInputs } from './replay/replayInputs';
 import { utcDateKey } from '../daily/dailyChallenge';
@@ -61,7 +63,7 @@ const MENU_CONFIRM_LOCK_SECONDS = 0.7;
 const NAV_KEYS: Readonly<Record<string, number>> = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1 };
 /** Keys that click the focused menu button (the key tracker suppresses their default action). */
 const CONFIRM_KEYS: ReadonlySet<string> = new Set(['Enter', ' ']);
-/** Range of random seeds for rivalry fights. */
+/** Range of random seeds for rivalry fights and the Training dummy. */
 const RIVALRY_SEED_RANGE = 1_000_000;
 /** What an online match sees while its pause menu is open: no buttons held, since the fight goes on. */
 const IDLE_FRAMES: Readonly<Record<PlayerId, ControlFrame>> = { [PlayerId.One]: EMPTY_FRAME, [PlayerId.Two]: EMPTY_FRAME };
@@ -98,6 +100,7 @@ export class GameApp {
   private readonly online: OnlineFlow;
   private readonly daily: DailyFlow;
   private readonly replays: ReplayFlow;
+  private readonly training: TrainingFlow;
   /** Shows the touch buttons or a key legend during matches, per the Controls setting. */
   private readonly controls: ControlsPresenter;
 
@@ -108,7 +111,7 @@ export class GameApp {
     this.online = new OnlineFlow({
       show: (make, arena) => this.show(make, arena),
       showOverlay: (make) => this.showOverlay(make),
-      startMatch: (plan, onEnd, net, onQuit) => void this.launchMatch(plan, onEnd, net, onQuit, null),
+      startMatch: (plan, onEnd, net, onQuit) => void this.launchMatch(plan, onEnd, net, onQuit, null, null),
       pickFighter: (onPick, onBack) => this.pickOnlineFighter(onPick, onBack),
       showTitle: () => this.showTitle(),
     }, this.rng);
@@ -124,8 +127,18 @@ export class GameApp {
       container: deps.container,
       show: (make, arena) => this.show(make, arena),
       showOverlay: (make) => this.showOverlay(make),
-      startReplay: (plan, replay, onEnd) => this.launchMatch(plan, onEnd, null, () => this.showTitle(), replay),
+      startReplay: (plan, replay, onEnd) => this.launchMatch(plan, onEnd, null, () => this.showTitle(), replay, null),
       showTitle: () => this.showTitle(),
+    });
+    this.training = new TrainingFlow({
+      container: deps.container,
+      showOverlay: (make) => this.showOverlay(make),
+      startTraining: (plan, rules, onPause) => this.launchMatch(plan, () => this.showTitle(), null, () => this.showTitle(), null, { rules, onPause }),
+      resume: () => this.resume(),
+      showTitle: () => this.showTitle(),
+      pickFighter: (onPick, onBack) => this.pickOnlineFighter(onPick, onBack),
+      device: () => resolveDevice(this.save.controls, window.matchMedia(COARSE_POINTER).matches, deps.hub.lastDevice),
+      seed: () => Math.floor(this.rng() * RIVALRY_SEED_RANGE),
     });
     window.addEventListener('keydown', (e) => this.onMenuKey(e));
     window.addEventListener('pagehide', () => this.online.disconnect());
@@ -219,17 +232,19 @@ export class GameApp {
 
   private endSession(): void {
     this.replays.close();
+    this.training.close();
     this.session?.dispose();
     this.session = null;
     this.controls.setInMatch(false, false);
   }
 
   private startMatch(plan: MatchPlan, onEnd: (o: MatchOutcome) => void): void {
-    this.launchMatch(plan, onEnd, null, () => this.showTitle(), null);
+    this.launchMatch(plan, onEnd, null, () => this.showTitle(), null, null);
   }
 
-  /** Starts a match session; replay is the recording to play back, or null for a fight played live. */
-  private launchMatch(plan: MatchPlan, onEnd: (o: MatchOutcome) => void, net: MatchNet | null, onQuit: () => void, replay: ReplayInputs | null): MatchSession {
+  /** Starts a match session; replay is the recording to play back (null: played live), training its rules and pause handler (null: normal rules and pause menu). */
+  private launchMatch(plan: MatchPlan, onEnd: (o: MatchOutcome) => void, net: MatchNet | null, onQuit: () => void, replay: ReplayInputs | null,
+    training: { rules: MatchRules; onPause: () => void } | null): MatchSession {
     this.closeOverlay();
     this.screen?.root.remove();
     this.screen = null;
@@ -237,13 +252,20 @@ export class GameApp {
     this.backdrop.hide();
     this.deps.hub.flush();
     this.controls.setInMatch(replay === null, net === null && usesPlayerTwo(plan));
-    const deps = { renderer: this.deps.renderer, hudParent: this.deps.container, audio: this.deps.audio, touch: this.deps.touch, net, replay };
+    const deps = { renderer: this.deps.renderer, hudParent: this.deps.container, audio: this.deps.audio, touch: this.deps.touch, net, replay, rules: training?.rules ?? null };
     const session = new MatchSession(plan, deps, (o) => {
       this.controls.setInMatch(false, false);
       onEnd(o);
-    }, () => this.showOverlay((p) => pauseScreen(p, () => this.resume(), onQuit)));
+    }, training?.onPause ?? (() => this.showPause(plan, onQuit)));
     this.session = session;
     return session;
+  }
+
+  /** The pause menu, with Player 1's move list when Player 1 has a fighter. */
+  private showPause(plan: MatchPlan, onQuit: () => void): void {
+    const fighter = playerOneFighter(plan);
+    const onMoves = fighter ? () => this.training.showMoveList(fighter, () => this.showPause(plan, onQuit)) : null;
+    this.showOverlay((p) => pauseScreen(p, () => this.resume(), onQuit, onMoves));
   }
 
   private resume(): void {
@@ -261,6 +283,7 @@ export class GameApp {
       onStory: () => this.showCategories(),
       onRivalry: () => this.showRivalries(),
       onDaily: () => this.daily.open(),
+      onTraining: () => this.training.open(),
       onBrawl: () => this.showBrawlSetup(),
       onParty: () => this.showPartySetup(),
       onOnline: () => this.online.open(null),

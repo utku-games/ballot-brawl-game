@@ -8,7 +8,7 @@ from a framing camera. This file is the contract between subsystems.
 | Layer | Folder | May import | Notes |
 |---|---|---|---|
 | Entry | `src/main.ts` | everything | wires the app into the page |
-| Game | `src/game/` | ui, view, input, audio, daily, story, fight, ai, roster, core | phase machine and match session; shared replays in `game/replay/` (pure) |
+| Game | `src/game/` | ui, view, input, audio, daily, story, fight, ai, roster, core | phase machine and match session; shared replays in `game/replay/` and Training in `game/training/` (pure) |
 | UI | `src/ui/` | input, daily, story, roster, core | DOM menus, HUD, touch controls |
 | View | `src/view/` | fight, roster, core | Three.js models, animation, camera, effects |
 | Input | `src/input/` | fight, core | keyboard, gamepad and touch to `FighterInput` |
@@ -54,6 +54,22 @@ engine `FixedStepClock`; frame data is counted in ticks.
   twist lists in order, so changing those lists may change a date's challenge. `game/dailyPlan.ts` turns it into a
   normal `MatchPlan`; `daily/dailyScore.ts` scores the result and `daily/dailyBest.ts` keeps the best of the day
   (stored by `game/dailySave.ts` under its own local storage key), and `share/shareCards.ts` builds its card.
+
+## Training
+
+- `game/trainingFlow.ts` picks a fighter and runs a `MatchSession` against a dummy built by
+  `game/training/trainingPlan.ts` (an arena without ring-outs, no items). The session takes optional `MatchRules`
+  (`game/matchRules.ts`) that wrap each tick instead of `stepMatch`; Training's `TrainingRules`
+  (`game/training/trainingRules.ts`) replaces the dummy's input per `DummyMode` (stand, block, walk, CPU), holds the
+  clock full, heals fighters once they recover from a combo, fills the meter on request and replays a tick that
+  would end the match from full health. The simulation itself is unchanged, and Training is not recorded.
+- `game/training/trainingOverlay.ts` is the pure presenter of the overlay (fight, menu or move list, and each panel's
+  buttons); `game/training/trainingReadout.ts` keeps the combo readout; `ui/screens/trainingScreens.ts` draws the bar
+  and overlay.
+- `game/training/moveList.ts` builds a fighter's move list from the combat profile, `attackFor`, the signature special
+  table and the finisher style, with the names in `moveText.ts` and the inputs from `input/buttonLabels.ts`, which
+  derives them from the live keyboard layout, `PAD_ACTIONS` and `TOUCH_LABELS`. The pause menu of the other modes
+  shows the same list for Player 1's fighter.
 
 ## Shared replays
 
