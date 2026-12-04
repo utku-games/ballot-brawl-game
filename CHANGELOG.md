@@ -5,6 +5,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.24.0] - 2026-12-04
+
 ### Added
 
 - Configurable online servers: the PeerJS signalling server (`VITE_PEER_HOST`, `VITE_PEER_PORT`, `VITE_PEER_PATH`,
