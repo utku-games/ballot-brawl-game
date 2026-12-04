@@ -5,6 +5,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.31.0] - 2026-12-04
+
 ### Added
 
 - Portal builds: `npm run build:itch`, `npm run build:crazygames` and `npm run build:poki` build the game with relative
