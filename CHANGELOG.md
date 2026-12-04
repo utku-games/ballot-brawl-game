@@ -5,6 +5,16 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.25.0] - 2026-12-04
+
+### Added
+
+- Daily Challenge on the main menu: one fight per UTC day, the same for every player (fighter, one or two CPU
+  opponents, arena, twist, CPU difficulty, items and seed all come from a hash of the date). The result is scored from
+  the win, health kept and time left (a loss scores the damage dealt), today's best is kept in local storage and a new
+  day starts fresh, and the Share button sends a card with the date, matchup and score. `?daily=<date>` links open
+  the Daily Challenge (always today's).
+
 ## [0.24.0] - 2026-12-04
 
 ### Added

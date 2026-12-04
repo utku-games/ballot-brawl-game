@@ -21,3 +21,6 @@ export class NetProtocolError extends GameError {}
 
 /** A build-time online setting (signalling server, ICE or TURN server) is malformed. */
 export class NetConfigError extends GameError {}
+
+/** A daily challenge date is not a valid UTC calendar date in YYYY-MM-DD form. */
+export class DailyChallengeError extends GameError {}
