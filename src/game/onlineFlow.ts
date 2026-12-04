@@ -6,7 +6,8 @@
  */
 import type { Rng } from '@utku/engine';
 import { NetProtocolError } from '../core/errors';
-import { LinkFailure } from '../net/linkFailure';
+import { failureForConnectivity, LinkFailure } from '../net/linkFailure';
+import { browserOnline } from '../net/onlineStatus';
 import { HostedRoom, joinRoom, NetLinkError, openRoom, type PeerConnection } from '../net/peerLink';
 import { HOST_SEAT, MsgKind, OnlineMode, PROTOCOL_VERSION, type Lineup, type NetMessage } from '../net/protocol';
 import { LinkSet } from '../net/linkSet';
@@ -65,12 +66,14 @@ export class OnlineFlow {
   /** Bumped on every leave, so replies to an abandoned attempt are ignored. */
   private attempt = 0;
 
-  constructor(private readonly shell: OnlineShell, private readonly rng: Rng) {}
+  /** isOnline defaults to the browser's navigator.onLine (browserOnline); tests pass their own. */
+  constructor(private readonly shell: OnlineShell, private readonly rng: Rng, private readonly isOnline: () => boolean = browserOnline) {}
 
-  /** Shows the online menu, with an error line or null. */
+  /** Shows the online menu, with an error line or null; offline, the line says online play needs a connection. */
   open(error: string | null): void {
     this.inLobby = false;
-    this.shell.show((p) => onlineMenuScreen(p, error, {
+    const line = error ?? (this.isOnline() ? null : this.explain(LinkFailure.Offline));
+    this.shell.show((p) => onlineMenuScreen(p, line, {
       onHost: () => void this.host(),
       onJoin: (typed) => this.joinTyped(typed),
       onBack: () => this.shell.showTitle(),
@@ -82,7 +85,13 @@ export class OnlineFlow {
     this.shell.show((p) => statusScreen(p, title, message, 'Cancel', onCancel), MENU_ARENA);
   }
 
+  /** The sentence for failure, reported as Offline when the device has no connection. */
+  private explain(failure: LinkFailure): string {
+    return failureText(failureForConnectivity(failure, this.isOnline()));
+  }
+
   private async host(): Promise<void> {
+    if (!this.isOnline()) return this.open(this.explain(LinkFailure.Offline));
     const attempt = ++this.attempt;
     this.status('Opening a room', 'Connecting...', () => this.leave(null));
     for (let i = 0; i < HOST_ATTEMPTS; i += 1) {
@@ -94,10 +103,10 @@ export class OnlineFlow {
       } catch (e) {
         if (!(e instanceof NetLinkError)) throw e;
         if (attempt !== this.attempt) return;
-        if (e.failure !== LinkFailure.CodeTaken) return this.open(failureText(e.failure));
+        if (e.failure !== LinkFailure.CodeTaken) return this.open(this.explain(e.failure));
       }
     }
-    this.open(failureText(LinkFailure.CodeTaken));
+    this.open(this.explain(LinkFailure.CodeTaken));
   }
 
   /** Host: the room is open under code; the lobby shows it while guests join. */
@@ -108,7 +117,7 @@ export class OnlineFlow {
     this.showLobby();
     room.onGuest((conn) => (this.hosted === room ? this.connected(conn, NetRole.Host) : conn.close()));
     room.onFailure((failure) => {
-      if (this.hosted === room) this.leave(failureText(failure));
+      if (this.hosted === room) this.leave(this.explain(failure));
     });
   }
 
@@ -120,6 +129,7 @@ export class OnlineFlow {
 
   /** Joins the room under code (from the menu or an invite link). */
   async join(code: string): Promise<void> {
+    if (!this.isOnline()) return this.open(this.explain(LinkFailure.Offline));
     const attempt = ++this.attempt;
     this.status('Joining room', `Connecting to ${code}...`, () => this.leave(null));
     try {
@@ -129,7 +139,7 @@ export class OnlineFlow {
       this.connected(conn, NetRole.Guest);
     } catch (e) {
       if (!(e instanceof NetLinkError)) throw e;
-      if (attempt === this.attempt) this.open(failureText(e.failure));
+      if (attempt === this.attempt) this.open(this.explain(e.failure));
     }
   }
 
@@ -258,14 +268,14 @@ export class OnlineFlow {
     if (!this.links.has(seat)) return;
     if (this.role === NetRole.Host) return this.dropGuest(seat, failure);
     const left = this.room.mode === OnlineMode.Duel ? LEFT_TEXT : HOST_LEFT_TEXT;
-    this.leave(failure === null ? left : failureText(failure));
+    this.leave(failure === null ? left : this.explain(failure));
   }
 
   /** Host: a guest left or went silent; a 1v1 room closes, otherwise the seat frees up or the CPU takes its fighter. */
   private dropGuest(seat: number, failure: LinkFailure | null): void {
     this.links.remove(seat)?.close();
     if (dropEffect(this.room.mode, this.net !== null) === DropEffect.EndRoom) {
-      return this.leave(failure === null ? LEFT_TEXT : failureText(failure));
+      return this.leave(failure === null ? LEFT_TEXT : this.explain(failure));
     }
     this.net?.dropGuest(seat);
     this.room = unseat(this.room, seat);

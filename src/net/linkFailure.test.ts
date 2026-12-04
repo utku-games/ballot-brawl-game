@@ -4,7 +4,9 @@
  * A fake scheduler stands in for setTimeout, so no real timers run.
  */
 import { describe, expect, it } from 'vitest';
-import { CONNECT_TIMEOUT_MS, ConnectDeadline, ConnectStage, failureOfPeerError, LinkFailure, timeoutFailure, type Scheduler } from './linkFailure';
+import {
+  CONNECT_TIMEOUT_MS, ConnectDeadline, ConnectStage, failureForConnectivity, failureOfPeerError, LinkFailure, timeoutFailure, type Scheduler,
+} from './linkFailure';
 
 /** A scheduler that records the pending callback and its delay; fire() runs it, as the timer would. */
 function fakeScheduler(): { schedule: Scheduler; fire: () => void; delay: () => number | null; cancelled: () => boolean } {
@@ -62,5 +64,15 @@ describe('connect timeouts', () => {
     expect(deadline.settle()).toBe(false);
     timer.fire();
     expect(failures).toEqual([]);
+  });
+});
+
+describe('failureForConnectivity', () => {
+  it('reports every failure as Offline when the device has no connection', () => {
+    for (const failure of Object.values(LinkFailure)) expect(failureForConnectivity(failure, false)).toBe(LinkFailure.Offline);
+  });
+
+  it('keeps the failure when the device is online', () => {
+    for (const failure of Object.values(LinkFailure)) expect(failureForConnectivity(failure, true)).toBe(failure);
   });
 });

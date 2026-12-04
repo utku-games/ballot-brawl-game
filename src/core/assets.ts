@@ -4,7 +4,8 @@
  * Keeping the rule here lets lower layers share it without importing Three.js.
  */
 
-const FACE_FOLDER = 'faces';
+/** Folder of the face images under the public folder (and the build output). */
+export const FACE_FOLDER = 'faces';
 const FACE_EXTENSION = 'webp';
 
 export function faceUrl(fighterId: string): string {
