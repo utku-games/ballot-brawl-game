@@ -8,13 +8,20 @@ markers in `src/` or `scripts/`, no source file over 500 lines and no function o
 
 ## Dependencies
 
-- `npm audit` reports 1 high severity vulnerability: `sharp` 0.34.5 (libvips, libheif and librsvg advisories). It is a
-  dev dependency used only by the face pipeline (`npm run faces`); the fix is `sharp` 0.35.6, a breaking update.
-- The engine is pinned to `@utku/engine` `v0.6.0`; the engine repository has tagged up to `v0.9.0`.
+- Resolved: `sharp` is 0.35.6 and `npm audit` (dev dependencies included) reports no vulnerabilities. The face
+  pipeline re-rendered all 60 faces from the cached photos pixel for pixel the same; a full `npm run faces` run
+  (network and the macOS Vision helper) has not been repeated.
+- The engine is pinned to `@utku/engine` `v0.17.0`, the newest tag (from `v0.6.0`; every release in between only
+  added API). Dependabot cannot follow the `github:` pin, so `npm run engine:check` reports the gap and bumps stay
+  manual (docs/development.md).
 - Behind the latest releases: `three` 0.186.1 (0.187.0), `@types/three` 0.186.0 (0.187.0), `vite` 8.3.8 (8.4.1),
   `@types/node` 24.19.2 (24.19.4 in range, 26.6.11 latest).
-- `package.json` has no `engines` field. The README asks for "Node 22 or newer", but `npm run faces` runs
-  `node scripts/faces/fetchFaces.ts` directly, which needs native TypeScript support (Node 22.18 or later).
+- `package.json` declares Node 22.18 or newer (native TypeScript for the scripts), but only Node 25.2.1 is tested
+  (locally and in CI via `.nvmrc`). Node 25 is past its end of life; move `.nvmrc` to a supported line (24 LTS or 26)
+  once the gates pass on it.
+- CI needs the `ENGINE_READ_TOKEN` secret (Actions and Dependabot) to install the private engine; until the owner adds
+  it, every CI run fails at `npm ci`. Dependabot's npm updates also need it, or org access to the engine repository,
+  to resolve the lockfile.
 
 ## Docs that disagree with the code
 
@@ -79,7 +86,8 @@ markers in `src/` or `scripts/`, no source file over 500 lines and no function o
   tested between two real strict networks.
 - No colocated test for the I/O adapters `src/net/peerLink.ts` (159 lines), `src/share/shareAction.ts` (101 lines)
   and `src/share/cardImage.ts` (114 lines). The pure modules without their own test file are covered through grouped
-  tests (`story.test.ts`, `extras.test.ts`, `rivalry.test.ts` and others), but there is no coverage tool to prove it.
+  tests (`story.test.ts`, `extras.test.ts`, `rivalry.test.ts` and others); `npm run test:coverage` now measures it
+  (about 72 percent of lines overall, floors in `vite.config.ts`).
 - Daily Challenge: the date-to-challenge mapping indexes the roster, arena and twist lists in order, so adding a
   fighter or arena changes every date's challenge (only today's is ever played, but an old card's date no longer
   matches the fight a release later). Equal fights are not guaranteed across releases: a balance change alters the
@@ -103,7 +111,8 @@ markers in `src/` or `scripts/`, no source file over 500 lines and no function o
   from the engine's exported `MusicSequencer`, `playLayer` and `AUDIO_DEFAULTS`, because `SynthAudio` only has a master
   volume. An engine release with per-bus volumes (`setMusicVolume`, `setEffectsVolume`) would let the game drop that
   copy of the wiring; until then an engine change to the graph (bus gains, compressor, ambience) does not reach the
-  game. The mixer is tested on a fake audio context only and has not been listened to on a real device. Volumes are
+  game. Engine v0.15.0 added `SynthAudio.setMix({ music, engine, sfx })` and the pin is now v0.17.0, so the mixer
+  could move onto `setMix` and drop its copy of the wiring (follow-up, not done). The mixer is tested on a fake audio context only and has not been listened to on a real device. Volumes are
   per browser, the Training and replay bars have no Audio button (the Training menu has none either), and subtitles
   cover only the finisher and special call-outs, not the other banners. `src/game/matchSession.ts` gating of captions
   by the Subtitles setting has no colocated test (the session needs WebGL).
@@ -112,8 +121,8 @@ markers in `src/` or `scripts/`, no source file over 500 lines and no function o
 
 ## Tooling
 
-- No CI: the repository has no `.github/workflows`, so typecheck, tests and build only run locally through the
-  harness.
+- CI runs on pull requests and by hand only (no push or scheduled runs); each portal build script repeats the
+  typecheck, so a CI run typechecks four times.
 - `vite.config.ts` raises `chunkSizeWarningLimit` to 900 kB to silence the 756.77 kB vendor chunk; 20 modules import
   `three` as a whole namespace (`import * as THREE`), so there is no headroom check on bundle growth.
 
@@ -138,6 +147,6 @@ markers in `src/` or `scripts/`, no source file over 500 lines and no function o
    already describes starts without a connection and loads instantly on repeat visits.
 9. **Web portal distribution** (done): package builds for itch.io and ad-funded portals such as CrazyGames or Poki, with
    their SDK for rewarded ads (for example an extra Story life), to reach players beyond direct links.
-10. **CI and dependency upkeep**: a GitHub Actions workflow running typecheck, tests with coverage and the build on
+10. **CI and dependency upkeep** (done): a GitHub Actions workflow running typecheck, tests with coverage and the build on
     every pull request, plus a scheduled engine and `three` bump, to keep the 0.6.0 engine pin and the `sharp`
     advisory from drifting further.
