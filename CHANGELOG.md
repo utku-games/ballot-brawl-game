@@ -5,6 +5,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.29.0] - 2026-12-04
+
 ### Added
 
 - Audio settings screen, opened from the title screen's settings row and from the pause menu: separate Music and
