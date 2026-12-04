@@ -1,15 +1,19 @@
 /**
- * Share buttons for menu screens: one shares a result card with its image, the other shares a challenge link.
- * The result button renders the card image as soon as it appears, so a tap can open the share sheet at once.
+ * Share buttons for menu screens: one shares a result card with its image, one a challenge link and one a replay link.
+ * The result button renders the card image as soon as it appears, so a tap can open the share sheet at once; a fight
+ * too long for a replay link gets a disabled replay button that says so instead of a broken link.
  * After each attempt the button shows how it went (shared, link copied or failed) and can be pressed again.
  */
 import { prepareCardFile, shareCard, shareChallenge, SHARE_OUTCOME_LABEL, ShareOutcome } from '../share/shareAction';
 import type { ShareCard } from '../share/shareCards';
-import type { ShareTarget } from '../share/shareLink';
+import { ShareKind, type ShareTarget } from '../share/shareLink';
 import { button } from './screenKit';
 
 const SHARE_LABEL = 'Share';
 const BUSY_LABEL = 'Sharing...';
+const REPLAY_LABEL = 'Share replay';
+const REPLAY_TOO_LONG_LABEL = 'Replay too long to share';
+const REPLAY_INVITE = 'Watch my fight in Ballot Brawl.';
 
 function wire(b: HTMLButtonElement, idle: string, run: () => Promise<ShareOutcome>): void {
   let busy = false;
@@ -40,4 +44,14 @@ export function shareChallengeButton(parent: HTMLElement, label: string, text: s
   const b = button(parent, label, () => undefined, 'small');
   wire(b, label, () => shareChallenge(text, target));
   return b;
+}
+
+/** Adds a button that shares a link replaying the fight; replay is the link's replay text, or null when it is too long. */
+export function shareReplayButton(parent: HTMLElement, replay: string | null): HTMLButtonElement {
+  if (replay === null) {
+    const b = button(parent, REPLAY_TOO_LONG_LABEL, () => undefined, 'small');
+    b.disabled = true;
+    return b;
+  }
+  return shareChallengeButton(parent, REPLAY_LABEL, REPLAY_INVITE, { kind: ShareKind.Replay, data: replay });
 }

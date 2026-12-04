@@ -1,7 +1,7 @@
 /**
  * Daily Challenge screens: the briefing before today's fight and the result after it.
  * The briefing shows the date, both sides' portraits, the arena, twist, items and CPU difficulty and today's best score.
- * The result shows the score, whether it set today's best, and buttons to try again, share the card or leave.
+ * The result shows the score, whether it set today's best, and buttons to try again, share the card or the replay, or leave.
  */
 import { make } from '@utku/engine';
 import type { DailyChallenge, DailyRecord } from '../../daily/dailyTypes';
@@ -9,7 +9,7 @@ import { fighterById } from '../../roster/roster';
 import type { ShareCard } from '../../share/shareCards';
 import { ARENA_STYLES } from '../../view/arenaKinds';
 import { button, focusFirst, openScreen, portrait, type Screen } from '../screenKit';
-import { shareResultButton } from '../shareButtons';
+import { shareReplayButton, shareResultButton } from '../shareButtons';
 import { TWIST_LABEL } from './rivalryScreens';
 
 const TITLE = 'Daily Challenge';
@@ -56,6 +56,8 @@ export interface DailyResultInfo {
   /** True when this fight set today's best. */
   improved: boolean;
   card: ShareCard;
+  /** The fight's replay link text, or null when it is too long to share. */
+  replay: string | null;
 }
 
 export interface DailyResultActions {
@@ -71,6 +73,7 @@ export function dailyResultScreen(parent: HTMLElement, info: Readonly<DailyResul
   const col = make('div', 'menu-col', null, root);
   button(col, 'Try again', actions.onAgain, 'primary');
   shareResultButton(col, info.card);
+  shareReplayButton(col, info.replay);
   button(col, 'Main menu', actions.onMenu);
   focusFirst(root);
   return { root };

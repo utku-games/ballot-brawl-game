@@ -24,3 +24,20 @@ export class NetConfigError extends GameError {}
 
 /** A daily challenge date is not a valid UTC calendar date in YYYY-MM-DD form. */
 export class DailyChallengeError extends GameError {}
+
+/** Why a shared replay link cannot be played. */
+export enum ReplayFailure {
+  /** The link is longer than any replay the game writes. */
+  TooLong = 'too-long',
+  /** The link is damaged: bad characters, cut short, a wrong checksum or impossible values. */
+  Corrupt = 'corrupt',
+  /** The link comes from another replay format version or names fighters, arenas or twists this game lacks. */
+  Incompatible = 'incompatible',
+}
+
+/** A replay link cannot be decoded or played; failure says why, for the player-facing message. */
+export class ReplayError extends GameError {
+  constructor(readonly failure: ReplayFailure, message: string) {
+    super(message);
+  }
+}

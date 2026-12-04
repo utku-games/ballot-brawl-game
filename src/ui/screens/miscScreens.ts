@@ -1,5 +1,5 @@
 /**
- * Smaller screens: the pause menu, the brawl result with its Share button, the credits list and the full screen help.
+ * Smaller screens: the pause menu, the brawl result with its Share and Share replay buttons, the credits list and the full screen help.
  * Credits show every face with its source, author and licence, generated from the face pipeline's credits file.
  * All of them are built from the shared screen kit so they look and navigate like the rest of the menus.
  */
@@ -8,7 +8,7 @@ import { FACE_CREDITS } from '../../roster/credits';
 import { fighterById } from '../../roster/roster';
 import type { ShareCard } from '../../share/shareCards';
 import { button, focusFirst, openScreen, portrait, type Screen } from '../screenKit';
-import { shareResultButton } from '../shareButtons';
+import { shareReplayButton, shareResultButton } from '../shareButtons';
 
 export function pauseScreen(parent: HTMLElement, onResume: () => void, onQuit: () => void): Screen {
   const root = openScreen(parent, true);
@@ -26,12 +26,14 @@ export interface BrawlResultActions {
   onMenu: () => void;
 }
 
-export function brawlResultScreen(parent: HTMLElement, title: string, card: Readonly<ShareCard>, actions: BrawlResultActions): Screen {
+/** The Brawl or Party result; replay is the fight's replay link text, or null when it is too long to share. */
+export function brawlResultScreen(parent: HTMLElement, title: string, card: Readonly<ShareCard>, replay: string | null, actions: BrawlResultActions): Screen {
   const root = openScreen(parent, true);
   make('h2', '', title, root);
   const col = make('div', 'menu-col', null, root);
   button(col, 'Rematch', actions.onAgain, 'primary');
   shareResultButton(col, card);
+  shareReplayButton(col, replay);
   button(col, 'Change setup', actions.onSetup);
   button(col, 'Main menu', actions.onMenu);
   focusFirst(root);
