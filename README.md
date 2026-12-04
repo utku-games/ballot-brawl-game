@@ -38,7 +38,8 @@ signalling server; no game server of our own) for a 1v1, a 2v2 or a Party, with 
 One player hosts a room and shares the code or the invite link, the others join; everyone picks a fighter and the
 host picks the mode and arena. The host's page runs the fight and streams every
 tick to the guests, which send their controls back, so guests feel the network delay and the host does not.
-A few strict networks (some offices and mobile carriers) block direct connections.
+A few strict networks (some offices and mobile carriers) block direct connections; a TURN relay fixes that (see
+[docs/online-relay.md](docs/online-relay.md)).
 
 ## Sharing
 

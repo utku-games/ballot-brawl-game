@@ -18,3 +18,6 @@ export class RigBuildError extends GameError {}
 
 /** A network message is malformed, from another game version, or arrives when it makes no sense. */
 export class NetProtocolError extends GameError {}
+
+/** A build-time online setting (signalling server, ICE or TURN server) is malformed. */
+export class NetConfigError extends GameError {}

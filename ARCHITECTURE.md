@@ -13,7 +13,7 @@ from a framing camera. This file is the contract between subsystems.
 | View | `src/view/` | fight, roster, core | Three.js models, animation, camera, effects |
 | Input | `src/input/` | fight, core | keyboard, gamepad and touch to `FighterInput` |
 | Audio | `src/audio/` | core | `GameAudio` built on the engine `SynthAudio` |
-| Net | `src/net/` | fight, input, roster, view (arena kinds), core | online protocol, links and buffers (pure) plus the PeerJS adapter `peerLink.ts` |
+| Net | `src/net/` | fight, input, roster, view (arena kinds), core | online protocol, links and buffers (pure), build-time server settings `netConfig.ts` and `iceServers.ts`, link failures and connect deadlines `linkFailure.ts` (pure), plus the PeerJS adapter `peerLink.ts` |
 | Story | `src/story/` | fight, roster, core | ladder, difficulty curve, scoring (pure) |
 | AI | `src/ai/` | fight, core | CPU brain (pure, seeded) |
 | Fight | `src/fight/` | roster, core | deterministic simulation (pure) |
@@ -64,7 +64,11 @@ engine `FixedStepClock`; frame data is counted in ticks.
 - Controls: `net/remoteInputs.ts` routes each guest seat's frames to that seat's fighter slot; `MatchSession` merges
   them with Player 1's local frames (`framesBySlot`) and lets the CPU drive every other slot.
 - Links: `net/linkSet.ts` keeps one connection per seat with its own keep-alive clock and away flag; `peerLink.ts` is
-  the thin PeerJS adapter (one shared peer per hosted room, one connection per guest).
+  the thin PeerJS adapter (one shared peer per hosted room, one connection per guest). It takes its options from
+  `net/netConfig.ts`, which parses the `VITE_*` signalling and ICE/TURN settings (falling back to PeerJS's defaults
+  with a warning on a malformed value), and guards each connect step with a `net/linkFailure.ts` deadline that turns
+  silence into `LinkFailure.Unreachable`; `game/linkFailureText.ts` holds the player-facing text for every failure.
+  See `docs/online-relay.md`.
 - Drops: a guest that leaves or goes silent closes a 1v1 room as before; in 2v2 and Party its seat frees up in the
   lobby, and mid-match its fighter is handed to the CPU while the match goes on. The host leaving ends the room for
   every guest. The host holds the fight while any guest's page is hidden.
