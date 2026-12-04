@@ -85,6 +85,11 @@ export function usesPlayerTwo(plan: Readonly<MatchPlan>): boolean {
   return plan.teams.some((slots) => slots.some((slot) => slot.player === PlayerId.Two));
 }
 
+/** The fighter Player 1 controls at the start, or null when Player 1 has no slot. */
+export function playerOneFighter(plan: Readonly<MatchPlan>): string | null {
+  return plan.teams.flat().find((slot) => slot.player === PlayerId.One)?.fighterId ?? null;
+}
+
 /** CPU skill per slot id. */
 export function cpuLevels(plan: Readonly<MatchPlan>): Map<string, number> {
   const out = new Map<string, number>();

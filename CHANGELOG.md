@@ -5,6 +5,22 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Training on the title screen: pick a fighter and practise on a dummy (the Pig) that never ends the match: the clock
+  stays full, both fighters heal once they recover from a combo, and a hit that would knock out lands on full health
+  instead. The dummy can stand, block, walk back and forth or fight back as the CPU. A bar over the fight shows the
+  dummy mode, the last combo's hits and damage and a Moves button; the pause menu (Esc or P, Start, or the on-screen
+  pause button) opens the move list, switches the dummy, fills the power meter to try the finisher, restarts or quits.
+- Move list: every fighter's basics, kit moves, signature special (with its mechanic in one line) and finisher, with
+  the inputs for the active Controls setting (keyboard keys, gamepad buttons or touch buttons). It is built from the
+  data the fight uses and is also offered by the pause menu of the other modes.
+
+### Changed
+
+- The README's kit and special mechanic tables moved to `docs/moves.md`; the gamepad and touch button names now come
+  from one table each (`PAD_ACTIONS`, `TOUCH_LABELS`) shared by the controls and the move list.
+
 ## [0.26.0] - 2026-12-04
 
 ### Added

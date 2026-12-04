@@ -5,7 +5,7 @@
  * Pausing stops the clock offline; online, the host streams the fight through a MatchNet to its guests, whose controls
  * drive their own fighters (the CPU takes over a guest that drops out), and each guest shows the streamed fight.
  * Local matches are recorded for a shareable replay; a replay session takes its inputs from the recording instead of
- * controllers and can run faster or slower through its speed.
+ * controllers and can run faster or slower through its speed; a mode with its own rules (Training) wraps each tick.
  */
 import { signatureSpecialOf } from '../roster/signatureSpecials';
 import type { MoveKind } from '../fight/moves';
@@ -29,6 +29,7 @@ import { MatchView } from '../view/matchView';
 import { screenInsets } from '../view/screenInsets';
 import { framesBySlot, playerSlots, updateAssignment } from './controlAssignment';
 import { NetRole, type MatchNet } from './matchNet';
+import type { MatchRules } from './matchRules';
 import { buildMatchSetup, cpuLevels, initialAssignment, playerSlotMap, type MatchPlan } from './matchPlan';
 import { pushCapped, REPLAY_SPEED, REPLAY_TICKS, replayIndex } from './replayBuffer';
 import { LiveInputs } from './replay/liveInputs';
@@ -59,6 +60,8 @@ export interface SessionDeps {
   net: MatchNet | null;
   /** The recorded inputs when watching a replay, or null for a fight played live. */
   replay: ReplayInputs | null;
+  /** Rules that wrap every tick (Training), or null for the normal simulation step; such a match is not recorded. */
+  rules: MatchRules | null;
 }
 
 const MAX_CATCH_UP_STEPS = 5;
@@ -116,7 +119,7 @@ export class MatchSession {
     this.state = createMatch(buildMatchSetup(plan));
     this.twist = plan.twist;
     this.prev = this.state;
-    this.recorder = deps.net || deps.replay ? null : new ReplayRecorder(plan);
+    this.recorder = deps.net || deps.replay || deps.rules ? null : new ReplayRecorder(plan);
     this.live = new LiveInputs(cpuLevels(plan), plan.seed, this.recorder);
     this.assignment = initialAssignment(plan);
     this.onlineOwners = deps.net ? playerSlotMap(plan) : null;
@@ -227,7 +230,8 @@ export class MatchSession {
     const remote = net && plan.steps > 0 ? net.takeRemoteFrames() : NO_REMOTE_FRAMES;
     for (let i = 0; i < plan.steps && this.state.phase === MatchPhase.Fighting; i += 1) {
       if (i === 0 && !net && !this.deps.replay) this.updateAssignments(frames);
-      this.apply(stepMatch(this.state, this.inputsFor(frames, remote, i === 0)));
+      const inputs = this.inputsFor(frames, remote, i === 0);
+      this.apply(this.deps.rules ? this.deps.rules.step(this.state, inputs) : stepMatch(this.state, inputs));
       net?.publish(this.state);
     }
     return plan.alpha;
