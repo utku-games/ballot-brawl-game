@@ -5,6 +5,17 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Offline play: production builds include a service worker that caches the game, its icons and manifest and every
+  face image, so after one online visit the game (also when added to the home screen) starts without a connection and
+  loads from the cache on later visits. Page loads still try the network first, so new versions arrive. Online play,
+  PeerJS and other sites' requests are never cached. See [docs/offline.md](docs/offline.md).
+- "Update available" banner: when a new version has been downloaded, the menus offer Reload or Later. It never
+  appears during a match, replay or Training session, so a reload never interrupts one.
+- Offline, the Online menu says that online play needs an internet connection, and hosting, joining or opening an
+  invite link stops at once with that message instead of waiting for a connection timeout.
+
 ## [0.29.0] - 2026-12-04
 
 ### Added

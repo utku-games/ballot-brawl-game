@@ -162,6 +162,9 @@ export class GameApp {
 
   // ---- frame routing ----
 
+  /** True while a match, replay or Training session runs, paused or not (the update prompt waits for it to end). */
+  get inMatch(): boolean { return this.session !== null; }
+
   frame(dt: number): void {
     const frames = this.deps.hub.poll();
     this.controls.update(this.save.controls, this.deps.hub.lastDevice);
