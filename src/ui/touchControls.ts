@@ -6,14 +6,15 @@
  */
 import { make } from '@utku/engine';
 import { EMPTY_FRAME, type ControlFrame } from '../input/controlFrame';
+import { TOUCH_LABELS } from '../input/buttonLabels';
 import { inStickZone, knobOffset, stickVector, type ScreenPoint } from '../input/touchLogic';
 import type { ScreenRect } from '../view/screenInsets';
 import { injectStyle } from './injectStyle';
 import { TOUCH_CSS } from './touchStyles';
 
 /** The shared button's two labels: the signature special, or the Finisher once the meter is full. */
-const SPECIAL_LABEL = 'SPECIAL';
-const FINISH_LABEL = 'FINISH';
+const SPECIAL_LABEL = TOUCH_LABELS.special;
+const FINISH_LABEL = TOUCH_LABELS.finish;
 
 type Action = 'punch' | 'kick' | 'special' | 'taunt' | 'swap' | 'pause';
 
@@ -40,12 +41,12 @@ export class TouchControls {
     const pad = make('div', 'touch-pad', null, this.root);
     this.pad = pad;
     this.finisher = this.button(pad, 'touch-btn finisher', SPECIAL_LABEL, 'special');
-    this.holdButton(pad, 'touch-btn defend', 'DEFEND');
-    this.button(pad, 'touch-btn kick', 'KICK', 'kick');
-    this.button(pad, 'touch-btn punch', 'PUNCH', 'punch');
-    this.taunt = this.button(this.root, 'touch-btn touch-small touch-taunt', 'TAUNT', 'taunt');
-    this.swapButton = this.button(this.root, 'touch-btn touch-small touch-swap', 'SWAP', 'swap');
-    this.button(this.root, 'touch-btn touch-small touch-pause', 'II', 'pause');
+    this.holdButton(pad, 'touch-btn defend', TOUCH_LABELS.defend);
+    this.button(pad, 'touch-btn kick', TOUCH_LABELS.kick, 'kick');
+    this.button(pad, 'touch-btn punch', TOUCH_LABELS.punch, 'punch');
+    this.taunt = this.button(this.root, 'touch-btn touch-small touch-taunt', TOUCH_LABELS.taunt, 'taunt');
+    this.swapButton = this.button(this.root, 'touch-btn touch-small touch-swap', TOUCH_LABELS.swap, 'swap');
+    this.button(this.root, 'touch-btn touch-small touch-pause', TOUCH_LABELS.pause, 'pause');
     this.root.addEventListener('pointerdown', (e) => this.stickDown(e));
     this.root.addEventListener('pointermove', (e) => this.stickMove(e));
     this.root.addEventListener('pointerup', (e) => this.stickUp(e));
