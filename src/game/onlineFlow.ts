@@ -6,7 +6,8 @@
  */
 import type { Rng } from '@utku/engine';
 import { NetProtocolError } from '../core/errors';
-import { HostedRoom, joinRoom, LinkFailure, NetLinkError, openRoom, type PeerConnection } from '../net/peerLink';
+import { LinkFailure } from '../net/linkFailure';
+import { HostedRoom, joinRoom, NetLinkError, openRoom, type PeerConnection } from '../net/peerLink';
 import { HOST_SEAT, MsgKind, OnlineMode, PROTOCOL_VERSION, type Lineup, type NetMessage } from '../net/protocol';
 import { LinkSet } from '../net/linkSet';
 import { makeRoomCode, normalizeRoomCode } from '../net/roomCode';
@@ -17,6 +18,7 @@ import { NetRole, type MatchNet } from './matchNet';
 import type { MatchPlan } from './matchPlan';
 import type { MatchOutcome } from './matchSession';
 import { OnlineMatchNet } from './onlineMatchNet';
+import { failureText } from './linkFailureText';
 import { lobbyView } from './onlineLobbyView';
 import { checkLineup, duelLineup, lineupFighters, lineupPlan, lineupResult, seatSlots, startMessage } from './onlinePlan';
 import {
@@ -37,13 +39,6 @@ const MENU_ARENA = ArenaKind.Rooftop;
 /** Attempts at a fresh room code when the first one is already taken. */
 const HOST_ATTEMPTS = 3;
 
-const FAILURE_TEXT: Readonly<Record<LinkFailure, string>> = {
-  [LinkFailure.CodeTaken]: 'Could not open a room. Please try again.',
-  [LinkFailure.RoomNotFound]: 'No room with that code. Check the code and that your friend is still hosting.',
-  [LinkFailure.Network]: 'Could not reach the other player. Check your connection and try again.',
-  [LinkFailure.Protocol]: 'The other game sent something unexpected, perhaps from a different version. Both of you reload the page.',
-  [LinkFailure.Silent]: 'Connection lost. Your opponent may have lost signal or closed the game.',
-};
 /** How often the keep-alive check runs. */
 const PULSE_MS = 500;
 const BAD_CODE_TEXT = 'Room codes are five letters and numbers.';
@@ -99,10 +94,10 @@ export class OnlineFlow {
       } catch (e) {
         if (!(e instanceof NetLinkError)) throw e;
         if (attempt !== this.attempt) return;
-        if (e.failure !== LinkFailure.CodeTaken) return this.open(FAILURE_TEXT[e.failure]);
+        if (e.failure !== LinkFailure.CodeTaken) return this.open(failureText(e.failure));
       }
     }
-    this.open(FAILURE_TEXT[LinkFailure.CodeTaken]);
+    this.open(failureText(LinkFailure.CodeTaken));
   }
 
   /** Host: the room is open under code; the lobby shows it while guests join. */
@@ -113,7 +108,7 @@ export class OnlineFlow {
     this.showLobby();
     room.onGuest((conn) => (this.hosted === room ? this.connected(conn, NetRole.Host) : conn.close()));
     room.onFailure((failure) => {
-      if (this.hosted === room) this.leave(FAILURE_TEXT[failure]);
+      if (this.hosted === room) this.leave(failureText(failure));
     });
   }
 
@@ -134,7 +129,7 @@ export class OnlineFlow {
       this.connected(conn, NetRole.Guest);
     } catch (e) {
       if (!(e instanceof NetLinkError)) throw e;
-      if (attempt === this.attempt) this.open(FAILURE_TEXT[e.failure]);
+      if (attempt === this.attempt) this.open(failureText(e.failure));
     }
   }
 
@@ -263,14 +258,14 @@ export class OnlineFlow {
     if (!this.links.has(seat)) return;
     if (this.role === NetRole.Host) return this.dropGuest(seat, failure);
     const left = this.room.mode === OnlineMode.Duel ? LEFT_TEXT : HOST_LEFT_TEXT;
-    this.leave(failure === null ? left : FAILURE_TEXT[failure]);
+    this.leave(failure === null ? left : failureText(failure));
   }
 
   /** Host: a guest left or went silent; a 1v1 room closes, otherwise the seat frees up or the CPU takes its fighter. */
   private dropGuest(seat: number, failure: LinkFailure | null): void {
     this.links.remove(seat)?.close();
     if (dropEffect(this.room.mode, this.net !== null) === DropEffect.EndRoom) {
-      return this.leave(failure === null ? LEFT_TEXT : FAILURE_TEXT[failure]);
+      return this.leave(failure === null ? LEFT_TEXT : failureText(failure));
     }
     this.net?.dropGuest(seat);
     this.room = unseat(this.room, seat);

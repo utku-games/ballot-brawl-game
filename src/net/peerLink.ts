@@ -1,22 +1,16 @@
 /**
  * The PeerJS adapter for online play: opening a room under its code that accepts any number of guest connections,
  * joining one, and a connection that sends and receives protocol messages over a reliable WebRTC data channel.
- * PeerJS is loaded on demand, so local play never downloads it, and it uses PeerJS's free public signalling server.
- * Failures become a LinkFailure (code taken, room not found, network) that the online screens explain to the player.
+ * PeerJS is loaded on demand, so local play never downloads it, and it uses the signalling and ICE servers from the
+ * build settings (net/netConfig.ts), which default to PeerJS's free public ones.
+ * Failures, including a connection that never opens in time, become a LinkFailure the online screens explain.
  */
 import type { DataConnection, Peer } from 'peerjs';
 import { GameError } from '../core/errors';
+import { ConnectDeadline, ConnectStage, failureOfPeerError, LinkFailure, type Scheduler } from './linkFailure';
+import { loadNetConfig, type PeerSettings } from './netConfig';
 import { parseMessage, type NetMessage } from './protocol';
 import { peerIdFor } from './roomCode';
-
-export enum LinkFailure {
-  CodeTaken = 'code-taken',
-  RoomNotFound = 'room-not-found',
-  Network = 'network',
-  Protocol = 'protocol',
-  /** Nothing arrived for several seconds. */
-  Silent = 'silent',
-}
 
 /** A room could not be opened or joined; failure says why. */
 export class NetLinkError extends GameError {
@@ -25,26 +19,37 @@ export class NetLinkError extends GameError {
   }
 }
 
-/** How long a join waits for the host before giving up. */
-const JOIN_TIMEOUT_MS = 12_000;
 const SERIALIZATION_JSON = 'json';
-const UNAVAILABLE_ID = 'unavailable-id';
-const PEER_UNAVAILABLE = 'peer-unavailable';
 
-function failureOf(type: string): LinkFailure {
-  if (type === UNAVAILABLE_ID) return LinkFailure.CodeTaken;
-  if (type === PEER_UNAVAILABLE) return LinkFailure.RoomNotFound;
-  return LinkFailure.Network;
+const scheduleTimer: Scheduler = (run, delayMs) => {
+  const timer = setTimeout(run, delayMs);
+  return () => clearTimeout(timer);
+};
+
+let settings: PeerSettings | null = null;
+
+/** The PeerJS options from the build settings, read once on first use (a bad setting warns and uses the defaults). */
+function peerSettings(): PeerSettings {
+  settings ??= loadNetConfig(import.meta.env, (message) => console.warn(message));
+  return settings;
 }
 
+/** A registered peer, or NetLinkError when the signalling server refuses it or does not answer in time. */
 async function createPeer(id: string | null): Promise<Peer> {
   const { Peer: PeerClass } = await import('peerjs');
-  const peer = id ? new PeerClass(id) : new PeerClass();
+  const options = peerSettings();
+  const peer = id ? new PeerClass(id, options) : new PeerClass(options);
   return new Promise((resolve, reject) => {
-    peer.once('open', () => resolve(peer));
-    peer.once('error', (e) => {
+    const fail = (failure: LinkFailure): void => {
       peer.destroy();
-      reject(new NetLinkError(failureOf(e.type)));
+      reject(new NetLinkError(failure));
+    };
+    const deadline = new ConnectDeadline(ConnectStage.Signalling, scheduleTimer, fail);
+    peer.once('open', () => {
+      if (deadline.settle()) resolve(peer);
+    });
+    peer.once('error', (e) => {
+      if (deadline.settle()) fail(failureOfPeerError(e.type));
     });
   });
 }
@@ -131,21 +136,24 @@ export async function openRoom(code: string): Promise<HostedRoom> {
   return new HostedRoom(await createPeer(peerIdFor(code)));
 }
 
-/** Joins the room under code; rejects with NetLinkError (RoomNotFound when nobody hosts it). */
+/**
+ * Joins the room under code; rejects with NetLinkError (RoomNotFound when nobody hosts it, Unreachable when the data
+ * channel does not open in time, usually because a strict network blocks the route and no relay got through).
+ */
 export async function joinRoom(code: string): Promise<PeerConnection> {
   const peer = await createPeer(null);
   return new Promise((resolve, reject) => {
     const conn = peer.connect(peerIdFor(code), { reliable: true, serialization: SERIALIZATION_JSON });
-    const timer = setTimeout(() => fail(LinkFailure.RoomNotFound), JOIN_TIMEOUT_MS);
-    function fail(failure: LinkFailure): void {
-      clearTimeout(timer);
+    const fail = (failure: LinkFailure): void => {
       peer.destroy();
       reject(new NetLinkError(failure));
-    }
-    peer.once('error', (e) => fail(failureOf(e.type)));
+    };
+    const deadline = new ConnectDeadline(ConnectStage.Channel, scheduleTimer, fail);
+    peer.once('error', (e) => {
+      if (deadline.settle()) fail(failureOfPeerError(e.type));
+    });
     conn.on('open', () => {
-      clearTimeout(timer);
-      resolve(new PeerConnection(peer, conn, true));
+      if (deadline.settle()) resolve(new PeerConnection(peer, conn, true));
     });
   });
 }

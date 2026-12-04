@@ -5,3 +5,6 @@ dist
 .vercel
 .loop/
 scripts/faces/cache/
+.env
+.env.*
+!.env.example
