@@ -1,8 +1,9 @@
 /**
- * Share cards as pure data: what a shared result says and shows for a rivalry, a Brawl, a Party or a Story run.
+ * Share cards as pure data: what a shared result says and shows for a rivalry, a Brawl, a Party, a Story run or a Daily Challenge.
  * A card has a headline, a subtitle, the fighters to picture with the winner marked, a message and an optional link target.
  * The image painter and the share adapter both read cards, so the wording is tested here without a browser.
  */
+import type { DailyChallenge } from '../daily/dailyTypes';
 import type { Rivalry } from '../rivalry/rivalryTypes';
 import { CATEGORY_LABEL, fighterById } from '../roster/roster';
 import type { Category } from '../roster/rosterTypes';
@@ -92,5 +93,23 @@ export function storyCard(category: Category, fighterId: string, won: boolean, r
       ? `${me} beat the whole ${league} ladder in ${GAME_NAME} with rank ${rank}. Beat that.`
       : `${me} fell short in the ${league} league of ${GAME_NAME}. Can you finish it?`,
     target: null,
+  };
+}
+
+/** Headline prefix for a Daily Challenge card. */
+export const DAILY_HEADLINE = 'Daily Challenge';
+
+/** A Daily Challenge fight: the date, the matchup and the score; the link opens the Daily Challenge. */
+export function dailyCard(challenge: Readonly<DailyChallenge>, score: number, won: boolean): ShareCard {
+  const me = nameOf(challenge.playerId);
+  const foes = challenge.opponentIds.map(nameOf).join(' & ');
+  return {
+    headline: `${DAILY_HEADLINE} ${challenge.date}`,
+    subtitle: `${me} vs ${foes} - ${won ? 'Won' : 'Lost'} - ${score} points`,
+    fighters: [challenge.playerId, ...challenge.opponentIds],
+    winnerIds: won ? [challenge.playerId] : [],
+    text: `I scored ${score} points as ${me} against ${foes} in the ${GAME_NAME} ${DAILY_HEADLINE} for ${challenge.date}. `
+      + 'Same fight for everyone today: can you beat it?',
+    target: { kind: ShareKind.Daily, date: challenge.date },
   };
 }
