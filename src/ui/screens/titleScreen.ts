@@ -1,11 +1,12 @@
 /**
  * The title screen: the game name, a one-line pitch, the parody disclaimer and the main menu.
- * Story, Rivalry Battles, Daily Challenge, Training, Brawl, Party and Online start the modes; Credits lists every face image's author and licence; a toggle mutes sound.
- * A short controls hint (including how to trigger directional moves) and a Controls setting button adapt to touch screens, which also get a Full screen button until the game is full screen.
+ * Story, Rivalry Battles, Daily Challenge, Training, Brawl, Party and Online start the modes; Credits lists every face image's author and licence; toggles mute sound and reduce motion.
+ * A short controls hint (including how to trigger directional moves and menu keys) and a Controls setting button adapt to touch screens, which also get a Full screen button until the game is full screen.
  */
 import { schemeLabel, type ControlScheme } from '../../input/controlScheme';
 import { make } from '@utku/engine';
-import { button, focusFirst, openScreen, type Screen } from '../screenKit';
+import { announce } from '../liveRegion';
+import { button, focusFirst, group, openScreen, toggleButton, type Screen } from '../screenKit';
 
 export interface TitleActions {
   onStory: () => void;
@@ -20,16 +21,43 @@ export interface TitleActions {
   onToggleMute: () => boolean;
   /** Moves to the next Controls setting and returns it. */
   onCycleControls: () => ControlScheme;
+  /** Flips the Reduced motion setting and returns whether motion is now reduced. */
+  onToggleMotion: () => boolean;
   onFullscreen: () => void;
 }
 
+/** The title screen's settings and device facts. */
+export interface TitleSettings {
+  muted: boolean;
+  controls: ControlScheme;
+  reducedMotion: boolean;
+  /** True on touch screens, which hide the keyboard hint. */
+  touch: boolean;
+  /** Shows the Full screen button (touch devices not yet full screen). */
+  offerFullscreen: boolean;
+}
+
 const DISCLAIMER = 'Unofficial parody. Not affiliated with or endorsed by anyone depicted. No gore: losers just fall over.';
-const KEYS_HINT = 'P1: WASD move, J punch, K kick, L defend, I special (finisher when the meter is full), H taunt, U swap. P2: arrows and , . / Shift ; \' . Gamepads work too.';
+const KEYS_HINT = 'P1: WASD move, J punch, K kick, L defend, I special (finisher when the meter is full), H taunt, U swap. P2: arrows and , . / Shift ; \' . Gamepads work too. Menus: arrows or D-pad, Enter or A, Escape or B goes back.';
 const BUTTONS_HINT = 'Or use the on-screen buttons: drag the left side to move; Punch, Kick, Defend, Special and Taunt on the right.';
 const MOVES_HINT = 'Punch or Kick while moving toward your rival for a charge move (flying punch, dropkick...), or away for an evasive one (backflip kick, spin kick...). Special fires your signature move, then recharges. Training lists every fighter\'s moves.';
 
-/** offerFullscreen shows the Full screen button (touch devices not yet full screen). */
-export function titleScreen(parent: HTMLElement, actions: TitleActions, muted: boolean, controls: ControlScheme, touch: boolean, offerFullscreen: boolean): Screen {
+const SETTINGS_LABEL = 'Settings';
+const soundLabel = (on: boolean): string => (on ? 'Sound: On' : 'Sound: Off');
+const motionLabel = (on: boolean): string => (on ? 'Reduced motion: On' : 'Reduced motion: Off');
+
+function settingsRow(col: HTMLElement, actions: TitleActions, settings: Readonly<TitleSettings>): void {
+  const extras = group(col, 'menu-row', SETTINGS_LABEL);
+  if (settings.offerFullscreen) button(extras, 'Full screen', actions.onFullscreen, 'small');
+  toggleButton(extras, soundLabel, !settings.muted, () => !actions.onToggleMute());
+  toggleButton(extras, motionLabel, settings.reducedMotion, actions.onToggleMotion);
+  const scheme = button(extras, schemeLabel(settings.controls), () => {
+    scheme.textContent = schemeLabel(actions.onCycleControls());
+    announce(scheme.textContent);
+  }, 'small');
+}
+
+export function titleScreen(parent: HTMLElement, actions: TitleActions, settings: Readonly<TitleSettings>): Screen {
   const root = openScreen(parent, false);
   make('h1', '', 'BALLOT BRAWL', root);
   make('p', 'tagline', 'Politicians, tycoons and legends settle it the old-fashioned way.', root);
@@ -43,15 +71,8 @@ export function titleScreen(parent: HTMLElement, actions: TitleActions, muted: b
   button(col, 'Online 1v1 (beta)', actions.onOnline);
   button(col, 'Trophies', actions.onTrophies);
   button(col, 'Credits', actions.onCredits);
-  const extras = make('div', 'menu-row', null, col);
-  if (offerFullscreen) button(extras, 'Full screen', actions.onFullscreen, 'small');
-  const mute = button(extras, muted ? 'Sound: Off' : 'Sound: On', () => {
-    mute.textContent = actions.onToggleMute() ? 'Sound: Off' : 'Sound: On';
-  }, 'small');
-  const scheme = button(extras, schemeLabel(controls), () => {
-    scheme.textContent = schemeLabel(actions.onCycleControls());
-  }, 'small');
-  if (!touch) make('p', 'controls-hint', KEYS_HINT, root);
+  settingsRow(col, actions, settings);
+  if (!settings.touch) make('p', 'controls-hint', KEYS_HINT, root);
   make('p', 'controls-hint', BUTTONS_HINT, root);
   make('p', 'controls-hint', MOVES_HINT, root);
   make('p', 'disclaimer', DISCLAIMER, root);

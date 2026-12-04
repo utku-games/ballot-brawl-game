@@ -6,9 +6,11 @@
  * drive their own fighters (the CPU takes over a guest that drops out), and each guest shows the streamed fight.
  * Local matches are recorded for a shareable replay; a replay session takes its inputs from the recording instead of
  * controllers and can run faster or slower through its speed; a mode with its own rules (Training) wraps each tick.
+ * Slow motion, the knockout replay and the view's flashes and shake follow the match's motion effects (Reduced motion).
  */
 import { signatureSpecialOf } from '../roster/signatureSpecials';
 import type { MoveKind } from '../fight/moves';
+import type { MotionEffects } from '../core/motionEffects';
 import { FixedStepClock, type GameRenderer } from '@utku/engine';
 import { METER_MAX, TICK_SECONDS } from '../fight/fightConstants';
 import { EndReason, MatchPhase, type FighterInput, type MatchState, type TeamIndex } from '../fight/fightTypes';
@@ -22,7 +24,7 @@ import { blackoutLight } from '../rivalry/twists';
 import { musicIntensity } from '../audio/musicMood';
 import { ARENA_TRACKS } from '../audio/songs';
 import type { GameAudio } from '../audio/gameAudio';
-import { Hud } from '../ui/hud';
+import { Hud, type PlayerMark } from '../ui/hud';
 import { PLAYER_COLORS } from '../ui/theme';
 import type { TouchControls } from '../ui/touchControls';
 import { MatchView } from '../view/matchView';
@@ -62,6 +64,8 @@ export interface SessionDeps {
   replay: ReplayInputs | null;
   /** Rules that wrap every tick (Training), or null for the normal simulation step; such a match is not recorded. */
   rules: MatchRules | null;
+  /** Strength of flashes, shake, slow motion and the knockout replay (full or reduced motion). */
+  motion: Readonly<MotionEffects>;
 }
 
 const MAX_CATCH_UP_STEPS = 5;
@@ -69,8 +73,6 @@ const INTRO_SECONDS = 2.2;
 const OUTRO_SECONDS = 2.6;
 /** Pause on the knockout before the replay starts. */
 const KO_PAUSE_SECONDS = 0.9;
-const SLOWMO_SECONDS = 0.9;
-const SLOWMO_SCALE = 0.3;
 /** Normal arena light, used outside the fight itself (intro, knockout outro, result screen). */
 const FULL_LIGHT = 1;
 /** Seconds between measurements of the screen areas the HUD and touch buttons cover. */
@@ -123,7 +125,7 @@ export class MatchSession {
     this.live = new LiveInputs(cpuLevels(plan), plan.seed, this.recorder);
     this.assignment = initialAssignment(plan);
     this.onlineOwners = deps.net ? playerSlotMap(plan) : null;
-    this.view = new MatchView(deps.renderer, this.state, plan.arena);
+    this.view = new MatchView(deps.renderer, this.state, plan.arena, deps.motion);
     this.hud = new Hud(deps.hudParent, this.state);
     this.refreshMarkers();
     this.view.setIntro(true);
@@ -133,11 +135,11 @@ export class MatchSession {
 
   private refreshMarkers(): void {
     const markers = new Map<string, number>();
-    const css = new Map<string, string>();
+    const css = new Map<string, PlayerMark>();
     const owners = this.onlineOwners ?? new Map([...this.assignment].map(([player, slot]) => [slot, player]));
     for (const [slot, player] of owners) {
       markers.set(slot, PLAYER_COLORS[player].hex);
-      css.set(slot, PLAYER_COLORS[player].css);
+      css.set(slot, PLAYER_COLORS[player]);
     }
     this.view.setMarkers(markers);
     this.hud.setPlayers(css);
@@ -179,7 +181,7 @@ export class MatchSession {
         const f = state.fighters.find((x) => x.slotId === e.attacker);
         if (f) this.hud.announce(exclaim(signatureSpecialOf(f.fighterId).name), true, false);
       } else if (e.kind === 'hit' && e.move === 'finisher') {
-        this.slowmo = SLOWMO_SECONDS;
+        this.slowmo = this.deps.motion.slowMotionSeconds;
       } else if (e.kind === 'tauntDone' && playerSlots(this.assignment).has(e.fighter) && e.meter > 0) {
         this.hud.announce('+POWER', true, false);
       } else if (e.kind === 'ringOut') {
@@ -187,7 +189,7 @@ export class MatchSession {
       } else if (e.kind === 'matchOver') {
         this.hud.announce(e.reason === EndReason.KnockOut ? (ringOut ? 'RING OUT!' : 'K.O.!') : 'TIME!', false, true);
         this.outro = OUTRO_SECONDS;
-        if (e.reason === EndReason.KnockOut) this.replayWait = KO_PAUSE_SECONDS;
+        if (e.reason === EndReason.KnockOut && this.deps.motion.knockoutReplay) this.replayWait = KO_PAUSE_SECONDS;
       }
     }
   }
@@ -218,7 +220,7 @@ export class MatchSession {
 
   private simulate(dt: number, frames: Readonly<Record<PlayerId, ControlFrame>>): number {
     if (this.holdForAway(this.deps.net) && this.deps.net?.role === NetRole.Host) return 1;
-    const scale = this.slowmo > 0 ? SLOWMO_SCALE : 1;
+    const scale = this.slowMotionScale();
     this.slowmo = Math.max(0, this.slowmo - dt);
     const plan = this.clock.advance(dt * scale);
     const net = this.deps.net;
@@ -235,6 +237,11 @@ export class MatchSession {
       net?.publish(this.state);
     }
     return plan.alpha;
+  }
+
+  /** The time scale right now: the motion setting's slow-motion scale while slow motion runs, else 1. */
+  private slowMotionScale(): number {
+    return this.slowmo > 0 ? this.deps.motion.slowMotionScale : 1;
   }
 
   /** Tells the camera which screen areas the HUD and touch buttons cover, once a second (they move on resize). */
@@ -278,7 +285,7 @@ export class MatchSession {
     this.deps.audio.setIntensity(musicIntensity(this.state, this.started));
     const fighting = this.started && this.state.phase === MatchPhase.Fighting;
     this.view.setLight(fighting ? blackoutLight(this.twist, this.time) : FULL_LIGHT);
-    this.view.render(this.prev, this.state, alpha, this.time, dt * (this.slowmo > 0 ? SLOWMO_SCALE : 1));
+    this.view.render(this.prev, this.state, alpha, this.time, dt * this.slowMotionScale());
     this.updateHud(this.state);
   }
 

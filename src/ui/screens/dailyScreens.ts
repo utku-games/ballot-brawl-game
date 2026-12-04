@@ -8,7 +8,7 @@ import type { DailyChallenge, DailyRecord } from '../../daily/dailyTypes';
 import { fighterById } from '../../roster/roster';
 import type { ShareCard } from '../../share/shareCards';
 import { ARENA_STYLES } from '../../view/arenaKinds';
-import { button, focusFirst, openScreen, portrait, type Screen } from '../screenKit';
+import { button, focusFirst, markBack, markStatus, openScreen, portrait, type Screen } from '../screenKit';
 import { shareReplayButton, shareResultButton } from '../shareButtons';
 import { TWIST_LABEL } from './rivalryScreens';
 
@@ -28,7 +28,7 @@ function matchup(parent: HTMLElement, challenge: Readonly<DailyChallenge>): void
   make('span', '', 'VS', row);
   for (const id of challenge.opponentIds) portrait(row, id, fighterById(id).name);
   const foes = challenge.opponentIds.map((id) => fighterById(id).name).join(' & ');
-  make('p', 'tagline', `You: ${fighterById(challenge.playerId).name} - CPU: ${foes}`, parent);
+  markStatus(make('p', 'tagline', `You: ${fighterById(challenge.playerId).name} - CPU: ${foes}`, parent));
 }
 
 /** The briefing for today's challenge; best is today's record or null. */
@@ -43,7 +43,7 @@ export function dailyBriefScreen(parent: HTMLElement, challenge: Readonly<DailyC
   make('p', 'tagline', best ? `Today's best: ${best.score} points` : NO_BEST, root);
   const col = make('div', 'menu-col', null, root);
   button(col, 'Fight', actions.onFight, 'primary');
-  button(col, 'Back', actions.onBack, 'small');
+  markBack(button(col, 'Back', actions.onBack, 'small'));
   focusFirst(root);
   return { root };
 }
@@ -68,8 +68,8 @@ export interface DailyResultActions {
 export function dailyResultScreen(parent: HTMLElement, info: Readonly<DailyResultInfo>, actions: DailyResultActions): Screen {
   const root = openScreen(parent, true);
   make('h2', '', info.won ? 'CHALLENGE WON!' : 'CHALLENGE LOST', root);
-  make('p', 'tagline', `${info.score} points`, root);
-  make('p', '', info.improved ? 'New best for today!' : `Today's best: ${info.best} points`, root);
+  markStatus(make('p', 'tagline', `${info.score} points`, root));
+  markStatus(make('p', '', info.improved ? 'New best for today!' : `Today's best: ${info.best} points`, root));
   const col = make('div', 'menu-col', null, root);
   button(col, 'Try again', actions.onAgain, 'primary');
   shareResultButton(col, info.card);

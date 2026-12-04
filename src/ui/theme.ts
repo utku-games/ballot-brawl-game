@@ -1,8 +1,9 @@
 /**
  * Visual theme shared by every DOM screen: colours, fonts and the player and team accent colours.
- * Values match the 3D view's team rings so a fighter's HUD bar and floor ring always agree.
+ * Team colours come from the shared team markers, as do the 3D view's floor rings, so a fighter's HUD row and ring agree.
  * CSS reads them through custom properties set once on the document root.
  */
+import { teamMarker } from '../core/teamMarkers';
 import { PlayerId } from '../input/controlFrame';
 
 export const THEME = {
@@ -12,10 +13,10 @@ export const THEME = {
   panelEdge: 'rgba(255,255,255,0.18)',
   backdrop: '#14122b',
   gold: '#ffd23a',
-  teamA: '#3a8dff',
-  teamB: '#ff4a4a',
-  teamC: '#3ac86a',
-  teamD: '#f2c23a',
+  teamA: teamMarker(0).css,
+  teamB: teamMarker(1).css,
+  teamC: teamMarker(2).css,
+  teamD: teamMarker(3).css,
   health: '#52e07a',
   healthLow: '#ff5a3a',
   meter: '#ffd23a',
