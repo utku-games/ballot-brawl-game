@@ -8,8 +8,8 @@ from a framing camera. This file is the contract between subsystems.
 | Layer | Folder | May import | Notes |
 |---|---|---|---|
 | Entry | `src/main.ts` | everything | wires the app into the page |
-| Game | `src/game/` | ui, view, input, audio, offline, daily, story, fight, ai, roster, core | phase machine and match session; shared replays in `game/replay/` and Training in `game/training/` (pure) |
-| UI | `src/ui/` | input, daily, story, roster, core | DOM menus, HUD, touch controls |
+| Game | `src/game/` | ui, view, input, audio, offline, portal, daily, story, fight, ai, roster, core | phase machine and match session; shared replays in `game/replay/` and Training in `game/training/` (pure) |
+| UI | `src/ui/` | input, portal (build target switches), daily, story, roster, core | DOM menus, HUD, touch controls |
 | View | `src/view/` | fight, roster, core | Three.js models, animation, camera, effects |
 | Input | `src/input/` | fight, core | keyboard, gamepad and touch to `FighterInput` |
 | Audio | `src/audio/` | core | `GameAudio` on `AudioMixer` (separate music and effects gain buses built from the engine's `MusicSequencer` and `playLayer`), the volume model `volumeModel.ts` (pure) |
@@ -20,6 +20,7 @@ from a framing camera. This file is the contract between subsystems.
 | Fight | `src/fight/` | roster, core | deterministic simulation (pure) |
 | Roster | `src/roster/` | core | fighter data and image credits (pure data) |
 | Offline | `src/offline/` | core | service worker routing, cache names and update prompt (pure), the worker `serviceWorker.ts` and the page's registration adapter `swRegistration.ts` |
+| Portal | `src/portal/` | core | build targets and their switches `portalTargets.ts` (no imports), the target of this build `currentTarget.ts`, the `PortalAdapter` interface with the CrazyGames and Poki SDK adapters, the lifecycle reducer (pure) and `PortalSession` |
 | Core | `src/core/` | engine | errors, arena bounds, shared constants |
 
 Fight, AI, Story, Roster and Core are pure: no DOM, no Three.js, no `Math.random`, colocated tests.
@@ -136,7 +137,7 @@ engine `FixedStepClock`; frame data is counted in ticks.
 
 ## Offline
 
-- Production builds get a service worker. `scripts/sw/serviceWorkerPlugin.ts` (Vite plugin, build only) digests every
+- Production builds of the web site (not portal builds) get a service worker. `scripts/sw/serviceWorkerPlugin.ts` (Vite plugin, build only) digests every
   bundle and public file, builds the precache manifest with the pure `scripts/sw/precacheList.ts` (paths plus a
   version hashed from all digests) and bundles `src/offline/serviceWorker.ts` alone as `sw.js` with the manifest
   injected. Names shared by the build, the worker and the page live in `offline/offlinePaths.ts`, which has no imports.
@@ -149,6 +150,24 @@ engine `FixedStepClock`; frame data is counted in ticks.
   skip-waiting to the waiting worker and the page reloads once it takes control.
 - Offline, `OnlineFlow` reports `LinkFailure.Offline` (via `failureForConnectivity` and `net/onlineStatus.ts`) on the
   online menu and instead of hosting or joining. See `docs/offline.md`.
+
+## Portal builds
+
+- `PORTAL_TARGET` (web, itch, crazygames, poki; set by `scripts/portal/buildPortal.ts`) picks the build target.
+  `scripts/portal/portalPlugin.ts` turns it into the Vite base path (relative on portals), output folder, plugins (the
+  service worker only on the web site, the index.html rewrite of `portalHtml.ts` that drops Google Fonts and injects the
+  SDK script) and the `__PORTAL_TARGET__` and `__PORTAL_SERVICE_WORKER__` defines read by `portal/currentTarget.ts`.
+  Those are inlined constants, so each bundle holds only its own SDK adapter and portal bundles no worker code.
+- `portal/portalAdapter.ts` is the interface between the game and a portal SDK (init, loading and gameplay events,
+  happy time, rewarded ad, mute setting); `crazyGamesAdapter.ts` and `pokiAdapter.ts` are thin wrappers that never
+  throw, and `NO_PORTAL` serves the web site and itch.io. `portal/portalLifecycle.ts` (pure) turns loading, in-play
+  and ad facts into paired start and stop calls, and `portal/portalSession.ts` applies them; `main.ts` feeds it
+  `GameApp.inPlay` (a session with no overlay) every frame.
+- Story (`game/storyFlow.ts`) asks after every fight `story/rewardedContinue.ts` (pure) whether to go on, offer the
+  run's one rewarded continue (only where `TARGET.rewardedAds`) or end; the ad runs through `PortalSession`, which
+  mutes `GameAudio` while it plays. UI hides Online, share buttons and credit links per the target's switches.
+- `scripts/portal/buildChecks.ts` and `sizeReport.ts` (pure) check each build's output and size limits, and
+  `zipArchive.ts` writes the upload zip. See `docs/portals.md`.
 
 ## Faces
 

@@ -3,6 +3,7 @@
  * (a menu theme and one song per arena whose intensity follows the fight) through the AudioMixer.
  * Music and effects have their own volume from the Audio settings, and the master mute silences both.
  * The audio context is unlocked on the first user gesture, as browsers require; synthesis stays in the engine.
+ * A portal can silence the game on top of that (during ads) without changing the player's saved levels.
  */
 import type { MusicIntensity } from '@utku/engine';
 import type { Track } from './songs';
@@ -27,6 +28,9 @@ const MS_PER_SECOND = 1000;
 const START_LEVELS: Readonly<AudioLevels> = { music: DEFAULT_MUSIC_VOLUME, effects: DEFAULT_EFFECTS_VOLUME, muted: false };
 
 export class GameAudio {
+  private levels: Readonly<AudioLevels> = START_LEVELS;
+  /** True while a portal silences the game (an ad plays, or the portal's own mute setting); the saved levels stay as they are. */
+  private portalMuted = false;
   private gains: MixGains = mixGains(START_LEVELS);
   private track: Readonly<Track> | null = null;
   private trackStart = 0;
@@ -37,7 +41,18 @@ export class GameAudio {
 
   /** Applies the music and effects volumes and the master mute. */
   setLevels(levels: Readonly<AudioLevels>): void {
-    this.gains = mixGains(levels);
+    this.levels = levels;
+    this.applyGains();
+  }
+
+  /** Silences everything while muted is true (portal ads and mute settings), without touching the player's levels. */
+  setPortalMute(muted: boolean): void {
+    this.portalMuted = muted;
+    this.applyGains();
+  }
+
+  private applyGains(): void {
+    this.gains = mixGains(this.portalMuted ? { ...this.levels, muted: true } : this.levels);
     this.mixer.setGains(this.gains);
   }
 

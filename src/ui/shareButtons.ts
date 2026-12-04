@@ -3,8 +3,9 @@
  * The result button renders the card image as soon as it appears, so a tap can open the share sheet at once; a fight
  * too long for a replay link gets a disabled replay button that says so instead of a broken link.
  * After each attempt the button shows how it went (shared, link copied or failed), the menus' live region says so, and
- * the button can be pressed again.
+ * the button can be pressed again. Builds whose target hides share links (portals) get no share buttons at all.
  */
+import { TARGET } from '../portal/currentTarget';
 import { prepareCardFile, shareCard, shareChallenge, SHARE_OUTCOME_LABEL, ShareOutcome } from '../share/shareAction';
 import type { ShareCard } from '../share/shareCards';
 import { ShareKind, type ShareTarget } from '../share/shareLink';
@@ -31,8 +32,9 @@ function wire(b: HTMLButtonElement, idle: string, run: () => Promise<ShareOutcom
   });
 }
 
-/** Adds a button that shares card, with its image where the device supports it. */
-export function shareResultButton(parent: HTMLElement, card: Readonly<ShareCard>): HTMLButtonElement {
+/** Adds a button that shares card, with its image where the device supports it; null where share links are hidden. */
+export function shareResultButton(parent: HTMLElement, card: Readonly<ShareCard>): HTMLButtonElement | null {
+  if (!TARGET.shareLinks) return null;
   let file: File | null = null;
   void prepareCardFile(card).then((f) => {
     file = f;
@@ -42,15 +44,17 @@ export function shareResultButton(parent: HTMLElement, card: Readonly<ShareCard>
   return b;
 }
 
-/** Adds a button labelled label that shares a link opening target, with an invitation text. */
-export function shareChallengeButton(parent: HTMLElement, label: string, text: string, target: Readonly<ShareTarget>): HTMLButtonElement {
+/** Adds a button labelled label that shares a link opening target, with an invitation text; null where share links are hidden. */
+export function shareChallengeButton(parent: HTMLElement, label: string, text: string, target: Readonly<ShareTarget>): HTMLButtonElement | null {
+  if (!TARGET.shareLinks) return null;
   const b = button(parent, label, () => undefined, 'small');
   wire(b, label, () => shareChallenge(text, target));
   return b;
 }
 
 /** Adds a button that shares a link replaying the fight; replay is the link's replay text, or null when it is too long. */
-export function shareReplayButton(parent: HTMLElement, replay: string | null): HTMLButtonElement {
+export function shareReplayButton(parent: HTMLElement, replay: string | null): HTMLButtonElement | null {
+  if (!TARGET.shareLinks) return null;
   if (replay === null) {
     const b = button(parent, REPLAY_TOO_LONG_LABEL, () => undefined, 'small');
     b.disabled = true;

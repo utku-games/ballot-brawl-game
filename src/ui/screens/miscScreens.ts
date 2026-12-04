@@ -1,9 +1,11 @@
 /**
  * Smaller screens: the pause menu (with Move list and Audio buttons), the brawl result with its Share and Share replay buttons, the credits list and the full screen help.
- * Credits show every face with its source, author and licence, generated from the face pipeline's credits file.
+ * Credits show every face with its source, author and licence, generated from the face pipeline's credits file (as
+ * plain text on build targets without outbound links).
  * All of them are built from the shared screen kit so they look and navigate like the rest of the menus.
  */
 import { make } from '@utku/engine';
+import { TARGET } from '../../portal/currentTarget';
 import { FACE_CREDITS } from '../../roster/credits';
 import { fighterById } from '../../roster/roster';
 import type { ShareCard } from '../../share/shareCards';
@@ -44,8 +46,9 @@ export function brawlResultScreen(parent: HTMLElement, title: string, card: Read
   return { root };
 }
 
+/** A link opening href in a new tab, or plain text when there is no href or the build target hides outbound links. */
 function link(parent: HTMLElement, text: string, href: string): void {
-  if (!href) {
+  if (!href || !TARGET.outboundLinks) {
     make('span', '', text, parent);
     return;
   }

@@ -1,22 +1,31 @@
 /**
  * Vite configuration for Ballot Brawl: serves index.html and bundles the TypeScript game from src.
  * Vitest reuses this file and runs the colocated *.test.ts files under src and scripts.
- * three.js and the engine ship as a separate vendor chunk so a game update does not re-download them, and production
- * builds also get the offline service worker sw.js from scripts/sw/serviceWorkerPlugin.ts.
+ * three.js and the engine ship as a separate vendor chunk so a game update does not re-download them; the
+ * PORTAL_TARGET environment variable picks the build target (scripts/portal/portalPlugin.ts): the default web site
+ * build also gets the offline service worker sw.js, while portal builds get relative paths and their SDK instead.
  */
 import { defineConfig } from 'vitest/config';
-import { serviceWorkerPlugin } from './scripts/sw/serviceWorkerPlugin.ts';
+import { PORTAL_TARGET_ENV } from './src/portal/portalTargets.ts';
+import { targetFromEnv, viteSettingsFor } from './scripts/portal/portalPlugin.ts';
 
 const DEV_SERVER_PORT = 5175;
 /** three.js and the engine go in one long-lived vendor chunk; PeerJS stays in its own chunk, loaded only for online play. */
 const VENDOR_CHUNK = { name: 'vendor', test: /node_modules[\\/](three|@utku)[\\/]/ };
 /** three.js alone is about 700 kB minified, so the vendor chunk exceeds Vite's 500 kB warning; limit in kB. */
 const CHUNK_SIZE_WARNING_KB = 900;
+/** The build target's name; unset means the direct web site. */
+const PORTAL_TARGET_NAME: string | undefined = process.env[PORTAL_TARGET_ENV];
+
+const target = viteSettingsFor(targetFromEnv(PORTAL_TARGET_NAME));
 
 export default defineConfig({
-  plugins: [serviceWorkerPlugin()],
+  base: target.base,
+  define: target.define,
+  plugins: target.plugins,
   server: { port: DEV_SERVER_PORT, host: true },
   build: {
+    outDir: target.outDir,
     chunkSizeWarningLimit: CHUNK_SIZE_WARNING_KB,
     rolldownOptions: { output: { codeSplitting: { groups: [VENDOR_CHUNK] } } },
   },

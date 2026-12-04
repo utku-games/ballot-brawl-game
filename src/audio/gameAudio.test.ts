@@ -86,6 +86,21 @@ describe('GameAudio routing', () => {
     expect(ctx.sources()).toHaveLength(0);
   });
 
+  it('silences both buses under a portal mute and restores the player levels after it', () => {
+    const { ctx, audio, music, effects } = rig();
+    audio.setLevels({ music: 50, effects: 100, muted: false });
+    audio.setPortalMute(true);
+    expect(music.gain.value).toBe(0);
+    expect(effects.gain.value).toBe(0);
+    audio.play(Sfx.Bell);
+    expect(ctx.sources()).toHaveLength(0);
+    audio.setLevels({ music: 100, effects: 100, muted: false });
+    expect(music.gain.value).toBe(0);
+    audio.setPortalMute(false);
+    expect(music.gain.value).toBeCloseTo(AUDIO_DEFAULTS.MUSIC_BUS_GAIN);
+    expect(effects.gain.value).toBeCloseTo(AUDIO_DEFAULTS.SFX_BUS_GAIN);
+  });
+
   it('plays nothing before the context is unlocked, and unlocking resumes it', async () => {
     const { ctx, audio } = rig();
     ctx.state = 'suspended';

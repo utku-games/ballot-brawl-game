@@ -1,10 +1,12 @@
 /**
  * The title screen: the game name, a one-line pitch, the parody disclaimer and the main menu.
  * Story, Rivalry Battles, Daily Challenge, Training, Brawl, Party and Online start the modes; Credits lists every face image's author and licence; Audio opens the volume and subtitle settings, and toggles mute sound and reduce motion.
+ * Online is listed only on build targets that allow it (not on CrazyGames or Poki).
  * A short controls hint (including how to trigger directional moves and menu keys) and a Controls setting button adapt to touch screens, which also get a Full screen button until the game is full screen.
  */
 import { schemeLabel, type ControlScheme } from '../../input/controlScheme';
 import { make } from '@utku/engine';
+import { TARGET } from '../../portal/currentTarget';
 import { announce } from '../liveRegion';
 import { button, focusFirst, group, openScreen, toggleButton, type Screen } from '../screenKit';
 
@@ -72,7 +74,7 @@ export function titleScreen(parent: HTMLElement, actions: TitleActions, settings
   button(col, 'Training', actions.onTraining);
   button(col, 'Brawl (up to 4v4)', actions.onBrawl);
   button(col, 'Party (free-for-all)', actions.onParty);
-  button(col, 'Online 1v1 (beta)', actions.onOnline);
+  if (TARGET.online) button(col, 'Online 1v1 (beta)', actions.onOnline);
   button(col, 'Trophies', actions.onTrophies);
   button(col, 'Credits', actions.onCredits);
   settingsRow(col, actions, settings);
