@@ -5,6 +5,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.28.0] - 2026-12-04
+
 ### Added
 
 - Accessibility pass for the menus: every menu screen works with the keyboard (arrows, Enter or Space, Escape for
