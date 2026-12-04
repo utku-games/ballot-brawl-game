@@ -5,6 +5,26 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.29.0] - 2026-12-04
+
+### Added
+
+- Audio settings screen, opened from the title screen's settings row and from the pause menu: separate Music and
+  Effects volume sliders (0 to 100% in steps of 10), the Sound On/Off master mute and a Subtitles switch. The sliders
+  work with the mouse, touch, keyboard (left and right arrows) and gamepad (D-pad or stick left and right), have
+  spoken names and values, and announce each change. Every change is saved and heard at once.
+- Subtitles (off by default): during a fight, each finisher and signature special call-out also shows as a short
+  caption naming the fighter ("Barack Obama: Mic Drop!") above the power bars, clear of the health and meter areas.
+  At most two captions show at once, a repeat refreshes its caption, and Reduced motion turns their slide-in off.
+
+### Changed
+
+- Music and sound effects play through their own gain buses (`src/audio/audioMixer.ts`, built from the engine's
+  exported music sequencer and synth primitives) instead of the engine `SynthAudio`, whose single master volume could
+  not set them apart. At full volume the mix is the same as before.
+- The title screen's Sound On/Off toggle is now the master mute over both volumes. Older saves keep their choice:
+  sound off stays muted and sound on stays on, with both volumes at 100%.
+
 ## [0.28.0] - 2026-12-04
 
 ### Added

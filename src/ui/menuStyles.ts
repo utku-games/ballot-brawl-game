@@ -28,6 +28,8 @@ export const MENU_CSS = `
 .menu-btn:hover, .menu-btn:focus-visible { border-color: ${THEME.gold}; transform: translateY(-1px); }
 .menu-btn.primary { background: ${THEME.gold}; color: #2a1a00; border-color: #fff3c0; }
 .menu-btn.small { font-size: 14px; padding: 8px 12px; border-radius: 10px; }
+.slider-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-weight: 700; }
+.menu-slider { flex: 1; max-width: 200px; accent-color: ${THEME.gold}; cursor: pointer; touch-action: manipulation; }
 .menu-btn.on { border-color: ${THEME.gold}; background: rgba(255,210,58,0.25); }
 .menu-btn:disabled { opacity: 0.4; cursor: default; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; width: min(980px, 100%); }
