@@ -8,12 +8,13 @@ from a framing camera. This file is the contract between subsystems.
 | Layer | Folder | May import | Notes |
 |---|---|---|---|
 | Entry | `src/main.ts` | everything | wires the app into the page |
-| Game | `src/game/` | ui, view, input, audio, story, fight, ai, roster, core | phase machine and match session |
-| UI | `src/ui/` | input, story, roster, core | DOM menus, HUD, touch controls |
+| Game | `src/game/` | ui, view, input, audio, daily, story, fight, ai, roster, core | phase machine and match session |
+| UI | `src/ui/` | input, daily, story, roster, core | DOM menus, HUD, touch controls |
 | View | `src/view/` | fight, roster, core | Three.js models, animation, camera, effects |
 | Input | `src/input/` | fight, core | keyboard, gamepad and touch to `FighterInput` |
 | Audio | `src/audio/` | core | `GameAudio` built on the engine `SynthAudio` |
 | Net | `src/net/` | fight, input, roster, view (arena kinds), core | online protocol, links and buffers (pure), build-time server settings `netConfig.ts` and `iceServers.ts`, link failures and connect deadlines `linkFailure.ts` (pure), plus the PeerJS adapter `peerLink.ts` |
+| Daily | `src/daily/` | ai (difficulty), fight, rivalry, roster, view (arena kinds), core | Daily Challenge: date to challenge, scoring and best-of-day rule (pure) |
 | Story | `src/story/` | fight, roster, core | ladder, difficulty curve, scoring (pure) |
 | AI | `src/ai/` | fight, core | CPU brain (pure, seeded) |
 | Fight | `src/fight/` | roster, core | deterministic simulation (pure) |
@@ -47,6 +48,12 @@ engine `FixedStepClock`; frame data is counted in ticks.
 - Story: pick a category (Politicians, Tycoons, Legends) and a fighter; beat 10 opponents of that
   category one by one, each harder than the last, ending with the category boss. Winning the last
   fight shows "You saved the world!". The score is computed from the damage taken across the run.
+- Daily Challenge: `daily/dailyChallenge.ts` hashes the UTC date (32-bit FNV-1a, one salt per choice) into one
+  open fighter for Player 1, one or two CPU opponents, an arena, a twist, a CPU difficulty, items on or off and the
+  seed, so every player on that date fights the same deterministic match. The choices index the roster, arena and
+  twist lists in order, so changing those lists may change a date's challenge. `game/dailyPlan.ts` turns it into a
+  normal `MatchPlan`; `daily/dailyScore.ts` scores the result and `daily/dailyBest.ts` keeps the best of the day
+  (stored by `game/dailySave.ts` under its own local storage key), and `share/shareCards.ts` builds its card.
 
 ## Online
 

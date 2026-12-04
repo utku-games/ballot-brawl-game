@@ -19,7 +19,8 @@ const SECTION_TITLE: Readonly<Record<RivalrySection, string>> = {
   [RivalrySection.SpecialEdition]: 'Special Edition',
 };
 const SECTION_ORDER: readonly RivalrySection[] = [RivalrySection.Rivalries, RivalrySection.SpecialEdition];
-const TWIST_LABEL: Readonly<Record<Twist, string>> = {
+/** Menu text for each twist; empty for a plain fight. */
+export const TWIST_LABEL: Readonly<Record<Twist, string>> = {
   [Twist.None]: '',
   [Twist.Blackout]: 'Twist: Blackout',
   [Twist.Turbo]: 'Twist: Turbo',

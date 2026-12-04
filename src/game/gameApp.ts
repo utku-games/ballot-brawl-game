@@ -1,6 +1,6 @@
 /**
  * The game's top-level state machine: title, story (category, fighter, ladder, fights, ending), rivalry battles, brawl
- * and party setup and matches, pause and credits; online duels run through OnlineFlow.
+ * and party setup and matches, pause and credits; online duels run through OnlineFlow and the Daily Challenge through DailyFlow.
  * It owns the current screen or match session, the menu backdrop and the save data, and routes each frame to whichever is active.
  * Menus are navigable by mouse, touch, keyboard arrows and gamepad; touch fight buttons appear only during matches.
  */
@@ -40,6 +40,8 @@ import type { MatchNet } from './matchNet';
 import { usesPlayerTwo, type MatchPlan } from './matchPlan';
 import { MatchSession, type MatchOutcome } from './matchSession';
 import { OnlineFlow } from './onlineFlow';
+import { DailyFlow } from './dailyFlow';
+import { utcDateKey } from '../daily/dailyChallenge';
 import { rivalryMatchPlan, RivalrySide } from './rivalryPlan';
 import { loadSave, recordBest, recordLeagueWin, recordRivalryWin, storeSave } from './saveData';
 import { lockReason, newlyUnlocked } from './unlocks';
@@ -90,6 +92,7 @@ export class GameApp {
   private navCooldown = 0;
   private confirmLock = 0;
   private readonly online: OnlineFlow;
+  private readonly daily: DailyFlow;
   /** Shows the touch buttons or a key legend during matches, per the Controls setting. */
   private readonly controls: ControlsPresenter;
 
@@ -104,6 +107,14 @@ export class GameApp {
       pickFighter: (onPick, onBack) => this.pickOnlineFighter(onPick, onBack),
       showTitle: () => this.showTitle(),
     }, this.rng);
+    this.daily = new DailyFlow({
+      show: (make, arena) => this.show(make, arena),
+      showOverlay: (make) => this.showOverlay(make),
+      startMatch: (plan, onEnd) => this.startMatch(plan, onEnd),
+      showTitle: () => this.showTitle(),
+      cheer: () => this.deps.audio.play(Sfx.Victory),
+      today: () => utcDateKey(new Date()),
+    });
     window.addEventListener('keydown', (e) => this.onMenuKey(e));
     window.addEventListener('pagehide', () => this.online.disconnect());
     document.addEventListener('visibilitychange', () => this.online.setHidden(document.hidden));
@@ -113,6 +124,7 @@ export class GameApp {
   start(target: Readonly<ShareTarget> | null): void {
     if (!target) return this.showTitle();
     if (target.kind === ShareKind.Join) return void this.online.join(target.code);
+    if (target.kind === ShareKind.Daily) return this.daily.open();
     if (target.kind === ShareKind.Duel) {
       this.brawl = setFighter(setFighter(defaultBrawl(this.brawl.arena), 0, 0, target.left), 1, 0, target.right);
       return this.showBrawlSetup();
@@ -231,6 +243,7 @@ export class GameApp {
     this.show((p) => titleScreen(p, {
       onStory: () => this.showCategories(),
       onRivalry: () => this.showRivalries(),
+      onDaily: () => this.daily.open(),
       onBrawl: () => this.showBrawlSetup(),
       onParty: () => this.showPartySetup(),
       onOnline: () => this.online.open(null),

@@ -1,6 +1,6 @@
 /**
  * The title screen: the game name, a one-line pitch, the parody disclaimer and the main menu.
- * Story, Rivalry Battles, Brawl, Party and Online start the modes; Credits lists every face image's author and licence; a toggle mutes sound.
+ * Story, Rivalry Battles, Daily Challenge, Brawl, Party and Online start the modes; Credits lists every face image's author and licence; a toggle mutes sound.
  * A short controls hint (including how to trigger directional moves) and a Controls setting button adapt to touch screens, which also get a Full screen button until the game is full screen.
  */
 import { schemeLabel, type ControlScheme } from '../../input/controlScheme';
@@ -10,6 +10,7 @@ import { button, focusFirst, openScreen, type Screen } from '../screenKit';
 export interface TitleActions {
   onStory: () => void;
   onRivalry: () => void;
+  onDaily: () => void;
   onBrawl: () => void;
   onParty: () => void;
   onOnline: () => void;
@@ -34,6 +35,7 @@ export function titleScreen(parent: HTMLElement, actions: TitleActions, muted: b
   const col = make('div', 'menu-col', null, root);
   button(col, 'Story', actions.onStory, 'primary');
   button(col, 'Rivalry Battles', actions.onRivalry);
+  button(col, 'Daily Challenge', actions.onDaily);
   button(col, 'Brawl (up to 4v4)', actions.onBrawl);
   button(col, 'Party (free-for-all)', actions.onParty);
   button(col, 'Online 1v1 (beta)', actions.onOnline);

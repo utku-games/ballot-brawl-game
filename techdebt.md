@@ -34,8 +34,8 @@ markers in `src/` or `scripts/`, no source file over 500 lines and no function o
 - `src/game/saveData.ts:39` copies `best` from local storage without validating it: a non-object value or entries with
   a missing score or rank pass straight into the save, unlike `rivalriesWon` and `leaguesWon`, which are filtered. The
   key `ballot-brawl-save-v1` has no migration path for a future format change.
-- `src/game/gameApp.ts` is 429 lines, the closest file to the 500-line limit; the next mode or menu added there will
-  need a split first.
+- `src/game/gameApp.ts` is 442 lines after the Daily Challenge wiring, the closest file to the 500-line limit; the
+  next mode or menu added there will need a split first.
 - `src/game/onlineFlow.ts` is 409 lines after online rooms: it holds the menu, links, lobby and offers for both roles.
   Splitting the host's and the guest's message handling into their own modules would leave room for rejoin or
   spectators.
@@ -53,6 +53,11 @@ markers in `src/` or `scripts/`, no source file over 500 lines and no function o
 - No colocated test for the I/O adapters `src/net/peerLink.ts` (159 lines), `src/share/shareAction.ts` (101 lines)
   and `src/share/cardImage.ts` (114 lines). The pure modules without their own test file are covered through grouped
   tests (`story.test.ts`, `extras.test.ts`, `rivalry.test.ts` and others), but there is no coverage tool to prove it.
+- Daily Challenge: the date-to-challenge mapping indexes the roster, arena and twist lists in order, so adding a
+  fighter or arena changes every date's challenge (only today's is ever played, but an old card's date no longer
+  matches the fight a release later). Equal fights are not guaranteed across releases: a balance change alters the
+  deterministic simulation. Scores are local only (no leaderboard), the best of the day is kept per browser, and
+  `src/game/dailyFlow.ts` (the menu flow with local storage) has no colocated test.
 - Menus and HUD have no `aria-*` attributes and nothing honours `prefers-reduced-motion` (hit flashes, slow-motion
   replays and flying knockouts always play).
 
@@ -69,7 +74,7 @@ markers in `src/` or `scripts/`, no source file over 500 lines and no function o
    free-for-all, since the local modes already support up to eight fighters and Party is the most social mode.
 2. **Relay fallback for online play** (done): make the PeerJS server and ICE servers configurable and add a TURN relay, so
    players on strict office or mobile networks can still join instead of failing silently.
-3. **Daily challenge**: one fixed matchup, twist and seed per day for everyone, with the score on the existing share
+3. **Daily challenge** (done): one fixed matchup, twist and seed per day for everyone, with the score on the existing share
    card; the simulation is already deterministic and seeded, so the fight is the same for every player.
 4. **Shareable replays**: record the input log of a match and encode it in a link, so a friend can watch the whole
    fight replayed by the deterministic simulation, not just the final knockout.
