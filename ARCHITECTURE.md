@@ -8,7 +8,7 @@ from a framing camera. This file is the contract between subsystems.
 | Layer | Folder | May import | Notes |
 |---|---|---|---|
 | Entry | `src/main.ts` | everything | wires the app into the page |
-| Game | `src/game/` | ui, view, input, audio, daily, story, fight, ai, roster, core | phase machine and match session |
+| Game | `src/game/` | ui, view, input, audio, daily, story, fight, ai, roster, core | phase machine and match session; shared replays in `game/replay/` (pure) |
 | UI | `src/ui/` | input, daily, story, roster, core | DOM menus, HUD, touch controls |
 | View | `src/view/` | fight, roster, core | Three.js models, animation, camera, effects |
 | Input | `src/input/` | fight, core | keyboard, gamepad and touch to `FighterInput` |
@@ -54,6 +54,22 @@ engine `FixedStepClock`; frame data is counted in ticks.
   twist lists in order, so changing those lists may change a date's challenge. `game/dailyPlan.ts` turns it into a
   normal `MatchPlan`; `daily/dailyScore.ts` scores the result and `daily/dailyBest.ts` keeps the best of the day
   (stored by `game/dailySave.ts` under its own local storage key), and `share/shareCards.ts` builds its card.
+
+## Shared replays
+
+- Local matches (not online ones) are recorded for a `?replay=` link. `game/replay/liveInputs.ts` packs each player
+  slot's control frame per tick into a `SlotControl` (`slotControl.ts`: the stick quantised to 1/8 steps plus five
+  button bits) and the fight uses the unpacked input, so the recording is bit-exact; `replayRecorder.ts` keeps
+  per-slot runs of equal controls and seals them with the plan and `stateHash.ts`'s hash of the final state.
+- The CPU is not recorded: `cpuPilot.ts` (used by live play and replays alike) decides every CPU slot from the state,
+  the plan's CPU levels and a Rng seeded with the plan's seed, in fighter order, so `replayInputs.ts` reproduces it.
+- `replayCodec.ts` (with `planCodec.ts` and `byteCodec.ts`) writes format version, plan (ids, not list positions),
+  ticks, final hash and per-slot palettes and runs as varints, sealed with an FNV-1a checksum, in base64url. Links
+  over `MAX_REPLAY_CHARS` (6000) are not offered; decoding raises `ReplayError` with `ReplayFailure` TooLong, Corrupt
+  or Incompatible, and `replayText.ts` holds the sentence for each.
+- `game/replayFlow.ts` decodes the link and plays it in a `MatchSession` whose inputs come from `ReplayInputs`
+  (`replayControls.ts` holds play/pause and speed); the end screen notes when the replayed final state's hash differs
+  from the recorded one (another game version). `share/shareLink.ts` passes the replay text through unparsed.
 
 ## Online
 

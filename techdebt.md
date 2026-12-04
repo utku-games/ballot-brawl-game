@@ -34,7 +34,7 @@ markers in `src/` or `scripts/`, no source file over 500 lines and no function o
 - `src/game/saveData.ts:39` copies `best` from local storage without validating it: a non-object value or entries with
   a missing score or rank pass straight into the save, unlike `rivalriesWon` and `leaguesWon`, which are filtered. The
   key `ballot-brawl-save-v1` has no migration path for a future format change.
-- `src/game/gameApp.ts` is 442 lines after the Daily Challenge wiring, the closest file to the 500-line limit; the
+- `src/game/gameApp.ts` is 459 lines after the Daily Challenge and shared replay wiring, the closest file to the 500-line limit; the
   next mode or menu added there will need a split first.
 - `src/game/onlineFlow.ts` is 409 lines after online rooms: it holds the menu, links, lobby and offers for both roles.
   Splitting the host's and the guest's message handling into their own modules would leave room for rejoin or
@@ -58,6 +58,13 @@ markers in `src/` or `scripts/`, no source file over 500 lines and no function o
   matches the fight a release later). Equal fights are not guaranteed across releases: a balance change alters the
   deterministic simulation. Scores are local only (no leaderboard), the best of the day is kept per browser, and
   `src/game/dailyFlow.ts` (the menu flow with local storage) has no colocated test.
+- Shared replays: online matches are not recorded, and Story fights are recorded but their result screen has no
+  Share replay button. The link is plain run-length coding without `CompressionStream` deflate, so two busy analog players in a
+  full 99-second fight can exceed the 6000-character budget and get "Replay too long to share". The replay bar is
+  mouse and touch only (no keyboard or gamepad focus), the format carries no game version beyond the final-state
+  hash, so a balance change makes old links play out differently (the end screen says so), and
+  `src/game/replayFlow.ts` and `src/ui/screens/replayScreens.ts` have no colocated tests and have not been played on
+  a real device.
 - Menus and HUD have no `aria-*` attributes and nothing honours `prefers-reduced-motion` (hit flashes, slow-motion
   replays and flying knockouts always play).
 
@@ -76,7 +83,7 @@ markers in `src/` or `scripts/`, no source file over 500 lines and no function o
    players on strict office or mobile networks can still join instead of failing silently.
 3. **Daily challenge** (done): one fixed matchup, twist and seed per day for everyone, with the score on the existing share
    card; the simulation is already deterministic and seeded, so the fight is the same for every player.
-4. **Shareable replays**: record the input log of a match and encode it in a link, so a friend can watch the whole
+4. **Shareable replays** (done): record the input log of a match and encode it in a link, so a friend can watch the whole
    fight replayed by the deterministic simulation, not just the final knockout.
 5. **Training mode with a move list**: a sandbox against a dummy that shows each fighter's kit, signature special and
    finisher with the input to perform it, because the directional moves and seven special mechanics are only

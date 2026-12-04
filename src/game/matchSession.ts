@@ -4,18 +4,18 @@
  * knockout in slow motion, then reports the outcome.
  * Pausing stops the clock offline; online, the host streams the fight through a MatchNet to its guests, whose controls
  * drive their own fighters (the CPU takes over a guest that drops out), and each guest shows the streamed fight.
+ * Local matches are recorded for a shareable replay; a replay session takes its inputs from the recording instead of
+ * controllers and can run faster or slower through its speed.
  */
 import { signatureSpecialOf } from '../roster/signatureSpecials';
 import type { MoveKind } from '../fight/moves';
-import { createRng, FixedStepClock, type GameRenderer, type Rng } from '@utku/engine';
-import { type AiMemory, FRESH_MEMORY, thinkAi } from '../ai/aiBrain';
-import { profileForLevel, type AiProfile } from '../ai/aiProfile';
+import { FixedStepClock, type GameRenderer } from '@utku/engine';
 import { METER_MAX, TICK_SECONDS } from '../fight/fightConstants';
 import { EndReason, MatchPhase, type FighterInput, type MatchState, type TeamIndex } from '../fight/fightTypes';
 import { isAlive } from '../fight/matchQueries';
 import { createMatch } from '../fight/matchSetup';
 import { stepMatch } from '../fight/matchStep';
-import { EMPTY_FRAME, PlayerId, toFighterInput, type ControlFrame } from '../input/controlFrame';
+import { PlayerId, type ControlFrame } from '../input/controlFrame';
 import { fighterById } from '../roster/roster';
 import type { Twist } from '../rivalry/rivalryTypes';
 import { blackoutLight } from '../rivalry/twists';
@@ -31,6 +31,10 @@ import { framesBySlot, playerSlots, updateAssignment } from './controlAssignment
 import { NetRole, type MatchNet } from './matchNet';
 import { buildMatchSetup, cpuLevels, initialAssignment, playerSlotMap, type MatchPlan } from './matchPlan';
 import { pushCapped, REPLAY_SPEED, REPLAY_TICKS, replayIndex } from './replayBuffer';
+import { LiveInputs } from './replay/liveInputs';
+import type { ReplayInputs } from './replay/replayInputs';
+import { ReplayRecorder } from './replay/replayRecorder';
+import type { ReplayLog } from './replay/replayTypes';
 
 /** Adds an exclamation mark unless the name already ends with one. */
 function exclaim(name: string): string {
@@ -42,6 +46,8 @@ export interface MatchOutcome {
   /** Damage taken by the human team (team 0) this match. */
   playerTeamDamage: number;
   final: MatchState;
+  /** The recording of a local match for a shareable replay; null online and when watching a replay. */
+  replay: ReplayLog | null;
 }
 
 export interface SessionDeps {
@@ -51,6 +57,8 @@ export interface SessionDeps {
   touch: TouchControls | null;
   /** The connection for an online duel, or null for a local match. */
   net: MatchNet | null;
+  /** The recorded inputs when watching a replay, or null for a fight played live. */
+  replay: ReplayInputs | null;
 }
 
 const MAX_CATCH_UP_STEPS = 5;
@@ -78,9 +86,9 @@ export class MatchSession {
   private readonly view: MatchView;
   private readonly hud: Hud;
   private readonly clock = new FixedStepClock(TICK_SECONDS, MAX_CATCH_UP_STEPS);
-  private readonly rng: Rng;
-  private readonly profiles = new Map<string, AiProfile>();
-  private memories = new Map<string, AiMemory>();
+  /** Records a local fight for sharing; null online and in a replay. */
+  private readonly recorder: ReplayRecorder | null;
+  private readonly live: LiveInputs;
   private assignment: Map<PlayerId, string>;
   private time = 0;
   private slowmo = 0;
@@ -101,13 +109,15 @@ export class MatchSession {
   /** Online: every human's slot and its marker colour, fixed for the match; null offline, where markers follow swaps. */
   private readonly onlineOwners: ReadonlyMap<string, PlayerId> | null;
   paused = false;
+  /** Multiplier for the time each rendered frame advances the match (replay speed); 1 for live play. */
+  speed = 1;
 
   constructor(plan: MatchPlan, private readonly deps: SessionDeps, private readonly onEnd: (o: MatchOutcome) => void, private readonly onPause: () => void) {
     this.state = createMatch(buildMatchSetup(plan));
     this.twist = plan.twist;
     this.prev = this.state;
-    this.rng = createRng(plan.seed);
-    for (const [slot, level] of cpuLevels(plan)) this.profiles.set(slot, profileForLevel(level));
+    this.recorder = deps.net || deps.replay ? null : new ReplayRecorder(plan);
+    this.live = new LiveInputs(cpuLevels(plan), plan.seed, this.recorder);
     this.assignment = initialAssignment(plan);
     this.onlineOwners = deps.net ? playerSlotMap(plan) : null;
     this.view = new MatchView(deps.renderer, this.state, plan.arena);
@@ -133,16 +143,12 @@ export class MatchSession {
   /**
    * One input per fighter: local players' frames (online only Player 1, since guests play on their own devices), then
    * the guests' remote frames by slot, then the CPU for everyone else. Presses count only on the frame's first step.
+   * A replay ignores the controllers and reads the recording.
    */
   private inputsFor(frames: Readonly<Record<PlayerId, ControlFrame>>, remote: ReadonlyMap<string, ControlFrame>, first: boolean): FighterInput[] {
+    if (this.deps.replay) return this.deps.replay.inputs(this.state);
     const bySlot = framesBySlot(this.assignment, frames, this.online ? ONLINE_LOCAL_PLAYERS : PLAYERS, remote);
-    return this.state.fighters.map((f) => {
-      const frame = bySlot.get(f.slotId);
-      if (frame) return toFighterInput(first ? frame : { ...EMPTY_FRAME, moveX: frame.moveX, moveY: frame.moveY, defend: frame.defend });
-      const d = thinkAi(this.state, f, this.profiles.get(f.slotId) ?? profileForLevel(0.5), this.memories.get(f.slotId) ?? FRESH_MEMORY, this.rng);
-      this.memories.set(f.slotId, d.memory);
-      return d.input;
-    });
+    return this.live.inputs(this.state, bySlot, first);
   }
 
   private updateAssignments(frames: Readonly<Record<PlayerId, ControlFrame>>): void {
@@ -152,10 +158,7 @@ export class MatchSession {
       this.assignment = updateAssignment(this.assignment, this.state.fighters, player, frames[player].swap);
       if (this.assignment.get(player) !== before) changed = true;
     }
-    if (changed) {
-      this.memories = new Map([...this.memories].filter(([slot]) => !playerSlots(this.assignment).has(slot)));
-      this.refreshMarkers();
-    }
+    if (changed) this.refreshMarkers();
   }
 
   /** True when the move is the attacker's own signature special. */
@@ -223,7 +226,7 @@ export class MatchSession {
     }
     const remote = net && plan.steps > 0 ? net.takeRemoteFrames() : NO_REMOTE_FRAMES;
     for (let i = 0; i < plan.steps && this.state.phase === MatchPhase.Fighting; i += 1) {
-      if (i === 0 && !net) this.updateAssignments(frames);
+      if (i === 0 && !net && !this.deps.replay) this.updateAssignments(frames);
       this.apply(stepMatch(this.state, this.inputsFor(frames, remote, i === 0)));
       net?.publish(this.state);
     }
@@ -239,9 +242,10 @@ export class MatchSession {
     this.view.setInsets(screenInsets(window.innerWidth, window.innerHeight, this.hud.bottomEdge(), controls));
   }
 
-  /** Advances the session by one rendered frame. */
-  frame(dt: number, frames: Readonly<Record<PlayerId, ControlFrame>>): void {
+  /** Advances the session by one rendered frame of frameDt seconds, scaled by speed. */
+  frame(frameDt: number, frames: Readonly<Record<PlayerId, ControlFrame>>): void {
     if (this.finished) return;
+    const dt = frameDt * this.speed;
     this.measureInsets(dt);
     if (PLAYERS.some((p) => frames[p].pause) && !this.paused && this.outro < 0) {
       this.paused = true;
@@ -333,7 +337,8 @@ export class MatchSession {
   private finish(): void {
     this.finished = true;
     const damage = this.state.fighters.filter((f) => f.team === 0).reduce((sum, f) => sum + f.damageTaken, 0);
-    this.onEnd({ winner: this.state.winner, playerTeamDamage: damage, final: this.state });
+    const replay = this.recorder?.finish(this.state) ?? null;
+    this.onEnd({ winner: this.state.winner, playerTeamDamage: damage, final: this.state, replay });
   }
 
   resume(): void {

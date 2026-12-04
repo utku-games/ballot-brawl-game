@@ -12,7 +12,7 @@ import type { ShareCard } from '../../share/shareCards';
 import { ShareKind } from '../../share/shareLink';
 import { fighterById } from '../../roster/roster';
 import { button, fighterCard, focusFirst, openScreen, portrait, type Screen } from '../screenKit';
-import { shareChallengeButton, shareResultButton } from '../shareButtons';
+import { shareChallengeButton, shareReplayButton, shareResultButton } from '../shareButtons';
 
 const SECTION_TITLE: Readonly<Record<RivalrySection, string>> = {
   [RivalrySection.Rivalries]: 'Rivalries',
@@ -87,12 +87,14 @@ export interface RivalryResultActions {
   onMenu: () => void;
 }
 
-export function rivalryResultScreen(parent: HTMLElement, won: boolean, card: Readonly<ShareCard>, actions: RivalryResultActions): Screen {
+/** The rivalry result; replay is the fight's replay link text, or null when it is too long to share. */
+export function rivalryResultScreen(parent: HTMLElement, won: boolean, card: Readonly<ShareCard>, replay: string | null, actions: RivalryResultActions): Screen {
   const root = openScreen(parent, true);
   make('h2', '', won ? 'RIVALRY SETTLED!' : 'RIVALRY CONTINUES...', root);
   const col = make('div', 'menu-col', null, root);
   button(col, 'Rematch', actions.onAgain, 'primary');
   shareResultButton(col, card);
+  shareReplayButton(col, replay);
   button(col, 'Other rivalries', actions.onList);
   button(col, 'Main menu', actions.onMenu);
   focusFirst(root);

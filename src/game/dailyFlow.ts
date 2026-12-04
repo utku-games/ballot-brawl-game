@@ -17,6 +17,7 @@ import { dailyMatchPlan } from './dailyPlan';
 import { loadDailyRecord, storeDailyRecord } from './dailySave';
 import type { MatchPlan } from './matchPlan';
 import type { MatchOutcome } from './matchSession';
+import { shareableReplay } from './replay/replayCodec';
 
 /** What the flow needs from the app shell. */
 export interface DailyShell {
@@ -54,7 +55,7 @@ export class DailyFlow {
     const stillToday = this.shell.today() === challenge.date;
     if (merged.improved && stillToday) storeDailyRecord(merged.record);
     if (result.won) this.shell.cheer();
-    const info = { won: result.won, score, best: merged.record.score, improved: merged.improved, card: dailyCard(challenge, score, result.won) };
+    const info = { won: result.won, score, best: merged.record.score, improved: merged.improved, card: dailyCard(challenge, score, result.won), replay: shareableReplay(outcome.replay) };
     this.shell.showOverlay((p) => dailyResultScreen(p, info, {
       onAgain: () => this.again(challenge),
       onMenu: () => this.shell.showTitle(),
