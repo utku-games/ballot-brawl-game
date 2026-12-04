@@ -2,7 +2,8 @@
  * Browser entry point of Ballot Brawl: creates the renderer, input hub, audio and touch controls, then starts the game app.
  * Audio is unlocked on the first tap or key press, as browsers require; the first touch also asks for full screen where
  * the browser allows it, and the canvas follows window resizes.
- * It is the only module that touches the page at startup, including reading and clearing a shared link's query.
+ * It is the only module that touches the page at startup, including reading and clearing a shared link's query, and it
+ * starts the offline service worker's update flow (production builds only), told each frame whether a match runs.
  */
 import { InputDevice } from './input/controlScheme';
 import { createGameRenderer } from '@utku/engine';
@@ -10,7 +11,9 @@ import { AudioMixer, browserAudioContext } from './audio/audioMixer';
 import { GameAudio } from './audio/gameAudio';
 import { PlatformError } from './core/errors';
 import { GameApp } from './game/gameApp';
+import { UpdateFlow } from './game/updateFlow';
 import { InputHub } from './input/inputHub';
+import { ServiceWorkerUpdates } from './offline/swRegistration';
 import { parseShareTarget } from './share/shareLink';
 import { canGoFullscreen, enterFullscreen } from './ui/fullscreen';
 import { TouchControls } from './ui/touchControls';
@@ -48,9 +51,12 @@ const app = new GameApp({ container, renderer, hub, audio, touch });
 const shared = parseShareTarget(location.search);
 if (location.search) history.replaceState(null, '', location.pathname);
 app.start(shared);
+const updates = new UpdateFlow(container, new ServiceWorkerUpdates());
+updates.start();
 let last = performance.now();
 const frame = (now: number): void => {
   app.frame(Math.min(MAX_FRAME_SECONDS, (now - last) / MS_PER_SECOND));
+  updates.frame(app.inMatch);
   last = now;
   requestAnimationFrame(frame);
 };

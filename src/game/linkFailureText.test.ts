@@ -23,3 +23,12 @@ describe('failureText', () => {
     expect(failureText(LinkFailure.RoomNotFound)).toMatch(/code/);
   });
 });
+
+describe('offline text', () => {
+  it('says online play needs a connection and the other modes still work', () => {
+    const text = failureText(LinkFailure.Offline);
+    expect(text).toMatch(/offline/i);
+    expect(text).toMatch(/needs an internet connection/i);
+    expect(text).toMatch(/other mode/i);
+  });
+});

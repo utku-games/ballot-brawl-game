@@ -8,17 +8,18 @@ from a framing camera. This file is the contract between subsystems.
 | Layer | Folder | May import | Notes |
 |---|---|---|---|
 | Entry | `src/main.ts` | everything | wires the app into the page |
-| Game | `src/game/` | ui, view, input, audio, daily, story, fight, ai, roster, core | phase machine and match session; shared replays in `game/replay/` and Training in `game/training/` (pure) |
+| Game | `src/game/` | ui, view, input, audio, offline, daily, story, fight, ai, roster, core | phase machine and match session; shared replays in `game/replay/` and Training in `game/training/` (pure) |
 | UI | `src/ui/` | input, daily, story, roster, core | DOM menus, HUD, touch controls |
 | View | `src/view/` | fight, roster, core | Three.js models, animation, camera, effects |
 | Input | `src/input/` | fight, core | keyboard, gamepad and touch to `FighterInput` |
 | Audio | `src/audio/` | core | `GameAudio` on `AudioMixer` (separate music and effects gain buses built from the engine's `MusicSequencer` and `playLayer`), the volume model `volumeModel.ts` (pure) |
-| Net | `src/net/` | fight, input, roster, view (arena kinds), core | online protocol, links and buffers (pure), build-time server settings `netConfig.ts` and `iceServers.ts`, link failures and connect deadlines `linkFailure.ts` (pure), plus the PeerJS adapter `peerLink.ts` |
+| Net | `src/net/` | fight, input, roster, view (arena kinds), core | online protocol, links and buffers (pure), build-time server settings `netConfig.ts` and `iceServers.ts`, link failures and connect deadlines `linkFailure.ts` (pure), the PeerJS adapter `peerLink.ts` and the `navigator.onLine` reader `onlineStatus.ts` |
 | Daily | `src/daily/` | ai (difficulty), fight, rivalry, roster, view (arena kinds), core | Daily Challenge: date to challenge, scoring and best-of-day rule (pure) |
 | Story | `src/story/` | fight, roster, core | ladder, difficulty curve, scoring (pure) |
 | AI | `src/ai/` | fight, core | CPU brain (pure, seeded) |
 | Fight | `src/fight/` | roster, core | deterministic simulation (pure) |
 | Roster | `src/roster/` | core | fighter data and image credits (pure data) |
+| Offline | `src/offline/` | core | service worker routing, cache names and update prompt (pure), the worker `serviceWorker.ts` and the page's registration adapter `swRegistration.ts` |
 | Core | `src/core/` | engine | errors, arena bounds, shared constants |
 
 Fight, AI, Story, Roster and Core are pure: no DOM, no Three.js, no `Math.random`, colocated tests.
@@ -132,6 +133,22 @@ engine `FixedStepClock`; frame data is counted in ticks.
 - Subtitles: `game/callouts.ts` (pure) gives each finisher or signature special swing its banner text and caption;
   `MatchSession` queues captions in `game/subtitleQueue.ts` (pure: duration, de-duplication, at most two) when
   `SessionDeps.subtitles()` is true, and `ui/captionView.ts` draws them above the power bars.
+
+## Offline
+
+- Production builds get a service worker. `scripts/sw/serviceWorkerPlugin.ts` (Vite plugin, build only) digests every
+  bundle and public file, builds the precache manifest with the pure `scripts/sw/precacheList.ts` (paths plus a
+  version hashed from all digests) and bundles `src/offline/serviceWorker.ts` alone as `sw.js` with the manifest
+  injected. Names shared by the build, the worker and the page live in `offline/offlinePaths.ts`, which has no imports.
+- The worker precaches the list into a versioned cache (`offline/cacheNames.ts`), deletes the game's older caches on
+  activate and routes each request with `offline/fetchRoute.ts`: cache first for precached files and faces, network
+  first with the cached `index.html` as fallback for pages, and no caching for other methods, other origins and PeerJS.
+- `offline/swRegistration.ts` registers it when `offline/registrationGuard.ts` allows (production, secure context,
+  supported) and reports a waiting version; `game/updateFlow.ts` runs the `offline/updatePrompt.ts` state machine with
+  `GameApp.inMatch` from `main.ts` each frame and shows `ui/updateBanner.ts` only outside match sessions. Reload posts
+  skip-waiting to the waiting worker and the page reloads once it takes control.
+- Offline, `OnlineFlow` reports `LinkFailure.Offline` (via `failureForConnectivity` and `net/onlineStatus.ts`) on the
+  online menu and instead of hosting or joining. See `docs/offline.md`.
 
 ## Faces
 

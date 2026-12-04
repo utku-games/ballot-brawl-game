@@ -31,6 +31,16 @@ markers in `src/` or `scripts/`, no source file over 500 lines and no function o
 
 ## Code and tests
 
+- Offline (`src/offline/`, `scripts/sw/`): the service worker and its registration adapter have no automated tests in
+  a real browser (the routing, cache cleanup, prompt and guard logic are unit tested; offline start, the offline
+  Online message and the update banner were checked once by hand in headless Chromium, see `docs/offline.md`). The
+  Google Fonts stylesheet is cross-origin and not cached, so offline the menus fall back to Arial Black. The update
+  banner is reachable by mouse, touch and Tab but not by the gamepad menu navigation. A version found while a result
+  screen is open waits until the player leaves it, since the session ends only then. The precache holds the PeerJS
+  chunk even though online play cannot run offline, and `scripts/sw/precacheList.ts` repeats the FNV-1a hash of
+  `src/daily/dailyChallenge.ts` (the build scripts load only import-free `src` modules). `GameApp` grew by a 3-line
+  `inMatch` getter that the update flow reads.
+
 - `src/game/saveData.ts:39` copies `best` from local storage without validating it: a non-object value or entries with
   a missing score or rank pass straight into the save, unlike `rivalriesWon` and `leaguesWon`, which are filtered. The
   key `ballot-brawl-save-v1` has no migration path for a future format change.
@@ -115,7 +125,7 @@ markers in `src/` or `scripts/`, no source file over 500 lines and no function o
    setting for hit flashes and slow motion, and team markers that do not rely on colour alone.
 7. **Audio settings** (done): separate music and effects volume sliders instead of the single Sound On/Off toggle, plus
    optional subtitles for the announced special names.
-8. **Offline install**: add a service worker that caches the build and faces, so the home-screen app the manifest
+8. **Offline install** (done): add a service worker that caches the build and faces, so the home-screen app the manifest
    already describes starts without a connection and loads instantly on repeat visits.
 9. **Web portal distribution**: package builds for itch.io and ad-funded portals such as CrazyGames or Poki, with
    their SDK for rewarded ads (for example an extra Story life), to reach players beyond direct links.

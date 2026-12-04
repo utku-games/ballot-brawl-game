@@ -14,6 +14,8 @@ export enum LinkFailure {
   Silent = 'silent',
   /** No direct or relayed route opened in time, typically a strict office or mobile network. */
   Unreachable = 'unreachable',
+  /** The device has no connection at all, so online play cannot start or go on. */
+  Offline = 'offline',
 }
 
 /** The step of a connection attempt that a deadline guards. */
@@ -54,6 +56,14 @@ const TIMEOUT_FAILURE: Readonly<Record<ConnectStage, LinkFailure>> = {
 /** The failure reported when a stage runs out of time. */
 export function timeoutFailure(stage: ConnectStage): LinkFailure {
   return TIMEOUT_FAILURE[stage];
+}
+
+/**
+ * The failure to explain given whether the device is online: offline, every failure is reported as Offline, since a
+ * missing connection explains a refused code, a timeout or a silent opponent alike; online, failure is kept.
+ */
+export function failureForConnectivity(failure: LinkFailure, online: boolean): LinkFailure {
+  return online ? failure : LinkFailure.Offline;
 }
 
 /** Runs a callback after a delay and returns a function that cancels it. */

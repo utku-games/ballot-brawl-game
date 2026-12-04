@@ -50,6 +50,7 @@ A few strict networks (some offices and mobile carriers) block direct connection
 
 On phones the first tap goes full screen where the browser allows it; on iPhone, add the game to the home screen
 (Share, Add to Home Screen) to play it full screen.
+After one online visit the game also starts offline, except online play (see [docs/offline.md](docs/offline.md)).
 
 Every result screen has a Share button: on phones it opens the share sheet with a result card image, and on desktops
 it copies the message and link and saves the card image. Links can open a fight directly:
