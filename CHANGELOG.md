@@ -5,6 +5,22 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Portal builds: `npm run build:itch`, `npm run build:crazygames` and `npm run build:poki` build the game with relative
+  paths and without the offline service worker, check the output, zip it with `index.html` at the root and print a
+  size report against each portal's documented limits. CrazyGames and Poki builds carry their SDK (injected at build
+  time, never in the web site build) and drop Google Fonts; online play is hidden on CrazyGames and Poki, and share
+  buttons on every portal. See [docs/portals.md](docs/portals.md) for each portal's requirements and the upload steps.
+- Portal integration: loading and gameplay start/stop events around matches, pauses and results, a celebration for a
+  won Story run on CrazyGames, and audio muted during ads and when CrazyGames asks for silence.
+- Rewarded Story continue (CrazyGames and Poki only): after the last life of a Story run is lost, the player may watch
+  one ad for one extra life and retry the same fight, once per run. Declining or a failed ad ends the run as before.
+
+### Changed
+
+- The Story menu flow moved from `GameApp` into `src/game/storyFlow.ts`.
+
 ## [0.30.0] - 2026-12-04
 
 ### Added

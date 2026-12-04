@@ -129,6 +129,7 @@ the production build.
 
 The site is static. `npm run deploy:preview` builds locally and uploads `dist/` to Vercel (run
 `npx vercel login` once); `npm run deploy` publishes to production.
+Zips for itch.io, CrazyGames and Poki come from `npm run build:<portal>` (see [docs/portals.md](docs/portals.md)).
 
 ## Images and licence
 

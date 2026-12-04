@@ -1,6 +1,6 @@
 /**
  * Helpers for the menu accessibility tests: a simplified accessible-name computation and every menu screen built from
- * fixed sample data (title, audio, story, rivalry, daily, brawl, party, online, replay, training, results, pause, credits).
+ * fixed sample data (title, audio, story with its rewarded continue, rivalry, daily, brawl, party, online, replay, training, results, pause, credits).
  * Each builder takes a parent element and returns the built screen, so the tests can check names, roles and reachability.
  * Only test files import this module.
  */
@@ -19,6 +19,7 @@ import { startRun } from '../../story/storyRun';
 import { ArenaKind } from '../../view/arenaKinds';
 import type { Screen } from '../screenKit';
 import { brawlSetupScreen } from './brawlSetupScreen';
+import { adWaitScreen, continueGrantedScreen, continueOfferScreen } from './continueScreens';
 import { dailyBriefScreen, dailyResultScreen } from './dailyScreens';
 import { brawlResultScreen, creditsScreen, fullscreenHelpScreen, pauseScreen } from './miscScreens';
 import { lobbyScreen, onlineMenuScreen, onlineResultScreen, statusScreen } from './onlineScreens';
@@ -64,6 +65,9 @@ export const SCREEN_BUILDERS: Readonly<Record<string, (parent: HTMLElement) => S
   ladder: (p) => ladderScreen(p, story(), noop, noop),
   fightResult: (p) => fightResultScreen(p, true, 12, 2, noop, noop),
   storyEnd: (p) => storyEndScreen(p, story(), { won: true, newBest: true, unlocked: 'Boss', card }, noop),
+  continueOffer: (p) => continueOfferScreen(p, 1, { onDecline: noop, onWatch: noop }),
+  adWait: (p) => adWaitScreen(p),
+  continueGranted: (p) => continueGrantedScreen(p, 1, noop, noop),
   rivalryList: (p) => rivalryListScreen(p, [RIVALRIES[0].id], noop, noop),
   rivalrySide: (p) => rivalrySideScreen(p, RIVALRIES[0], Difficulty.Normal, { onFight: noop, onDifficulty: noop, onBack: noop }),
   rivalryResult: (p) => rivalryResultScreen(p, true, card, null, { onAgain: noop, onList: noop, onMenu: noop }),

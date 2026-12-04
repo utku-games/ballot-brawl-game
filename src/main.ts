@@ -3,7 +3,9 @@
  * Audio is unlocked on the first tap or key press, as browsers require; the first touch also asks for full screen where
  * the browser allows it, and the canvas follows window resizes.
  * It is the only module that touches the page at startup, including reading and clearing a shared link's query, and it
- * starts the offline service worker's update flow (production builds only), told each frame whether a match runs.
+ * starts the offline service worker's update flow (web site production builds only), told each frame whether a match runs.
+ * It also starts the build target's portal session (no SDK on the web site), reports loading and tells it each frame
+ * whether a match is in play.
  */
 import { InputDevice } from './input/controlScheme';
 import { createGameRenderer } from '@utku/engine';
@@ -14,8 +16,12 @@ import { GameApp } from './game/gameApp';
 import { UpdateFlow } from './game/updateFlow';
 import { InputHub } from './input/inputHub';
 import { ServiceWorkerUpdates } from './offline/swRegistration';
+import { adapterForTarget } from './portal/adapterForTarget';
+import { SERVICE_WORKER_BUILD, TARGET } from './portal/currentTarget';
+import { PortalSession } from './portal/portalSession';
 import { parseShareTarget } from './share/shareLink';
 import { canGoFullscreen, enterFullscreen } from './ui/fullscreen';
+import { preventPageScroll } from './ui/pageScroll';
 import { TouchControls } from './ui/touchControls';
 import { applyRenderLook } from './view/renderLook';
 
@@ -29,6 +35,9 @@ const renderer = createGameRenderer(container);
 applyRenderLook(renderer);
 const hub = new InputHub(window);
 const audio = new GameAudio(new AudioMixer(browserAudioContext));
+const portal = new PortalSession(adapterForTarget(), TARGET.rewardedAds, (muted) => audio.setPortalMute(muted));
+await portal.start();
+if (TARGET.preventPageScroll) preventPageScroll(window);
 const touch = new TouchControls(container);
 hub.setTouch(touch);
 const unlock = (): void => audio.unlock();
@@ -47,17 +56,21 @@ const firstTouch = (e: PointerEvent): void => {
 };
 window.addEventListener('pointerup', firstTouch);
 
-const app = new GameApp({ container, renderer, hub, audio, touch });
-const shared = parseShareTarget(location.search);
-if (location.search) history.replaceState(null, '', location.pathname);
+const app = new GameApp({ container, renderer, hub, audio, touch, portal });
+const shared = TARGET.shareLinks ? parseShareTarget(location.search) : null;
+if (TARGET.shareLinks && location.search) history.replaceState(null, '', location.pathname);
 app.start(shared);
-const updates = new UpdateFlow(container, new ServiceWorkerUpdates());
-updates.start();
+const updates = SERVICE_WORKER_BUILD ? new UpdateFlow(container, new ServiceWorkerUpdates()) : null;
+updates?.start();
 let last = performance.now();
 const frame = (now: number): void => {
   app.frame(Math.min(MAX_FRAME_SECONDS, (now - last) / MS_PER_SECOND));
-  updates.frame(app.inMatch);
+  updates?.frame(app.inMatch);
+  portal.frame(app.inPlay);
   last = now;
   requestAnimationFrame(frame);
 };
-requestAnimationFrame(frame);
+requestAnimationFrame((now) => {
+  portal.loaded();
+  frame(now);
+});

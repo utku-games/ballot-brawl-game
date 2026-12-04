@@ -1,10 +1,11 @@
 /**
- * The game's top-level state machine: title, story (category, fighter, ladder, fights, ending), rivalry battles, brawl
- * and party setup and matches, pause and credits; Audio settings run through AudioSettingsFlow, online duels through
- * OnlineFlow, the Daily Challenge through DailyFlow, shared replays through ReplayFlow and Training (with the move list, also offered by the pause menu) through TrainingFlow.
+ * The game's top-level state machine: title, rivalry battles, brawl and party setup and matches, pause and credits;
+ * Story runs through StoryFlow, Audio settings through AudioSettingsFlow, online duels through OnlineFlow, the Daily
+ * Challenge through DailyFlow, shared replays through ReplayFlow and Training (with the move list, also offered by the pause menu) through TrainingFlow.
  * It owns the current screen or match session, the menu backdrop and the save data, and routes each frame to whichever is active.
  * Menus are navigable by mouse, touch, keyboard and gamepad through the MenuNavigator; touch fight buttons appear only
- * during matches, and the Reduced motion setting (default from the system) tones down each match's effects.
+ * during matches, the Reduced motion setting (default from the system) tones down each match's effects, and inPlay
+ * tells the portal integration when a match is actually being played.
  */
 import { ControlsPresenter } from '../ui/controlsPresenter';
 import { nextScheme, resolveDevice, type ControlScheme } from '../input/controlScheme';
@@ -18,11 +19,8 @@ import { Difficulty } from '../ai/aiProfile';
 import { RIVALRIES } from '../rivalry/rivalries';
 import type { Rivalry } from '../rivalry/rivalryTypes';
 import { BRAWL_ORDER, fighterById, fightersIn } from '../roster/roster';
-import type { Category } from '../roster/rosterTypes';
-import { brawlCard, rivalryCard, storyCard, type ShareCard } from '../share/shareCards';
+import { brawlCard, rivalryCard, type ShareCard } from '../share/shareCards';
 import { ShareKind, type ShareTarget } from '../share/shareLink';
-import { buildLadder } from '../story/ladder';
-import { recordFight, RunStatus, runScore, startRun, type StoryRun } from '../story/storyRun';
 import { MenuNavigator } from '../ui/menuNavigator';
 import { setReducedMotionClass } from '../ui/a11yStyles';
 import { motionEffects } from '../core/motionEffects';
@@ -33,12 +31,11 @@ import { brawlResultScreen, creditsScreen, fullscreenHelpScreen, pauseScreen } f
 import { enterFullscreen, isFullscreen, isInstalledApp } from '../ui/fullscreen';
 import { partySetupScreen } from '../ui/screens/partyScreens';
 import { trophiesScreen } from '../ui/screens/trophiesScreen';
-import { categoryScreen, fighterPickScreen } from '../ui/screens/pickScreens';
+import { fighterPickScreen } from '../ui/screens/pickScreens';
 import { rivalryListScreen, rivalryResultScreen, rivalrySideScreen } from '../ui/screens/rivalryScreens';
-import { fightResultScreen, ladderScreen, storyEndScreen } from '../ui/screens/storyScreens';
 import { titleScreen } from '../ui/screens/titleScreen';
 import type { TouchControls } from '../ui/touchControls';
-import { ARENA_FOR_CATEGORY, ArenaKind } from '../view/arenaKinds';
+import { ArenaKind } from '../view/arenaKinds';
 import { MenuBackdrop } from '../view/menuBackdrop';
 import { defaultBrawl, defaultParty, RANDOM_FIGHTER, setFighter, toMatchPlan, type BrawlConfig } from './brawlConfig';
 import type { MatchNet } from './matchNet';
@@ -54,9 +51,9 @@ import { shareableReplay } from './replay/replayCodec';
 import type { ReplayInputs } from './replay/replayInputs';
 import { utcDateKey } from '../daily/dailyChallenge';
 import { rivalryMatchPlan, RivalrySide } from './rivalryPlan';
-import { loadSave, recordBest, recordLeagueWin, recordRivalryWin, storeSave } from './saveData';
-import { lockReason, newlyUnlocked } from './unlocks';
-import { storyMatchPlan } from './storyPlan';
+import { loadSave, recordRivalryWin, storeSave } from './saveData';
+import { lockReason } from './unlocks';
+import { StoryFlow, type StoryPortal } from './storyFlow';
 
 /** Media query that is true on phones and tablets, where the keyboard hint is pointless. */
 const COARSE_POINTER = '(pointer: coarse)';
@@ -78,6 +75,8 @@ export interface AppDeps {
   hub: InputHub;
   audio: GameAudio;
   touch: TouchControls | null;
+  /** The portal integration Story asks for rewarded continues (PortalSession). */
+  portal: StoryPortal;
 }
 
 export class GameApp {
@@ -89,13 +88,12 @@ export class GameApp {
   private readonly rng: Rng = createRng(Date.now());
   private brawl: BrawlConfig = defaultBrawl(ArenaKind.Parliament);
   private party: BrawlConfig = defaultParty(ArenaKind.Rooftop);
-  private run: StoryRun | null = null;
   private rivalryDifficulty = Difficulty.Normal;
-  private attempt = 0;
   /** Keyboard and gamepad control of the top menu screen. */
   private readonly nav: MenuNavigator;
   private readonly online: OnlineFlow;
   private readonly daily: DailyFlow;
+  private readonly story: StoryFlow;
   private readonly replays: ReplayFlow;
   private readonly training: TrainingFlow;
   private readonly audioSettings: AudioSettingsFlow;
@@ -123,6 +121,13 @@ export class GameApp {
       cheer: () => this.deps.audio.play(Sfx.Victory),
       today: () => utcDateKey(new Date()),
     });
+    this.story = new StoryFlow({
+      show: (make, arena) => this.show(make, arena),
+      showOverlay: (make) => this.showOverlay(make),
+      startMatch: (plan, onEnd) => this.startMatch(plan, onEnd),
+      showTitle: () => this.showTitle(),
+      play: (sfx) => this.deps.audio.play(sfx),
+    }, this.save, this.rng, deps.portal);
     this.replays = new ReplayFlow({
       container: deps.container,
       show: (make, arena) => this.show(make, arena),
@@ -164,6 +169,9 @@ export class GameApp {
 
   /** True while a match, replay or Training session runs, paused or not (the update prompt waits for it to end). */
   get inMatch(): boolean { return this.session !== null; }
+
+  /** True while a match session runs with no pause, result or other menu over it. */
+  get inPlay(): boolean { return this.session !== null && this.overlay === null; }
 
   frame(dt: number): void {
     const frames = this.deps.hub.poll();
@@ -257,10 +265,9 @@ export class GameApp {
   // ---- title and credits ----
 
   private showTitle(): void {
-    this.run = null;
     const touch = window.matchMedia(COARSE_POINTER).matches;
     this.show((p) => titleScreen(p, {
-      onStory: () => this.showCategories(),
+      onStory: () => this.story.open(),
       onRivalry: () => this.showRivalries(),
       onDaily: () => this.daily.open(),
       onTraining: () => this.training.open(),
@@ -302,57 +309,6 @@ export class GameApp {
     storeSave(this.save);
     setReducedMotionClass(this.reducedMotion());
     return this.reducedMotion();
-  }
-
-  // ---- story ----
-
-  private showCategories(): void {
-    this.show((p) => categoryScreen(p, this.save.best, (c) => this.showStoryPick(c), () => this.showTitle()), ArenaKind.Museum);
-  }
-
-  private showStoryPick(category: Category): void {
-    const fighters = fightersIn(category).filter((f) => !f.boss);
-    this.show((p) => fighterPickScreen(p, { title: 'Pick your fighter', fighters, allowRandom: true, lockReason: () => null }, (id) => {
-      const pick = id ?? fighters[Math.floor(this.rng() * fighters.length)].id;
-      this.run = startRun(category, pick, buildLadder(category, pick, this.rng));
-      this.attempt = 0;
-      this.showLadder();
-    }, () => this.showCategories()), ARENA_FOR_CATEGORY[category]);
-  }
-
-  private showLadder(): void {
-    const run = this.run;
-    if (!run) return this.showTitle();
-    this.show((p) => ladderScreen(p, run, () => this.playStoryFight(), () => this.showTitle()), ARENA_FOR_CATEGORY[run.category]);
-  }
-
-  private playStoryFight(): void {
-    const run = this.run;
-    if (!run) return;
-    this.startMatch(storyMatchPlan(run, this.attempt), (o) => this.onStoryFightEnd(o));
-  }
-
-  private onStoryFightEnd(outcome: MatchOutcome): void {
-    const run = this.run;
-    if (!run) return;
-    const won = outcome.winner === 0;
-    this.run = recordFight(run, { won, damageTaken: outcome.playerTeamDamage });
-    this.attempt = won ? 0 : this.attempt + 1;
-    const next = this.run;
-    if (next.status !== RunStatus.Fighting) return this.showStoryEnd(next);
-    this.showOverlay((p) => fightResultScreen(p, won, outcome.playerTeamDamage, next.continuesLeft,
-      () => (won ? this.showLadder() : this.playStoryFight()), () => this.showTitle()));
-  }
-
-  private showStoryEnd(run: StoryRun): void {
-    const won = run.status === RunStatus.Won;
-    const unlocked = won ? newlyUnlocked(run.category, this.save) : null;
-    if (won) recordLeagueWin(this.save, run.category);
-    const newBest = recordBest(this.save, run.category, run.fighterId, runScore(run));
-    if (won) this.deps.audio.play(Sfx.Victory);
-    const card = storyCard(run.category, run.fighterId, won, runScore(run).rank);
-    const info = { won, newBest, unlocked: unlocked?.name ?? null, card };
-    this.show((p) => storyEndScreen(p, run, info, () => this.showTitle()), ARENA_FOR_CATEGORY[run.category]);
   }
 
   // ---- rivalry battles ----

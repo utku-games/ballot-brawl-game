@@ -41,12 +41,21 @@ markers in `src/` or `scripts/`, no source file over 500 lines and no function o
   `src/daily/dailyChallenge.ts` (the build scripts load only import-free `src` modules). `GameApp` grew by a 3-line
   `inMatch` getter that the update flow reads.
 
+- Portal builds (`src/portal/`, `scripts/portal/`, see `docs/portals.md`): nothing has been uploaded or tested on a
+  real portal, so the SDK adapters follow the documented minimum only (the CrazyGames and Poki SDK calls are tested
+  against fakes). Poki's `commercialBreak()` midgame ads are not implemented, so the rewarded continue is the only
+  ad; a `requestAd` that never calls back leaves the "Ad playing" screen up with no way out. Google Fonts are dropped on
+  CrazyGames and Poki instead of bundling the Bungee font (OFL), so those builds use Arial Black. The PeerJS chunk is
+  still in the CrazyGames and Poki builds although online play is hidden there, and online play is not integrated with
+  CrazyGames' invite and room features. Share links stay hidden on itch.io because the game does not know its public
+  page address; a configurable share base URL would bring them back. Replays and Training count as gameplay for the
+  portal events. The portal build test builds all four targets in one test file (about a second each).
 - `src/game/saveData.ts:39` copies `best` from local storage without validating it: a non-object value or entries with
   a missing score or rank pass straight into the save, unlike `rivalriesWon` and `leaguesWon`, which are filtered. The
   key `ballot-brawl-save-v1` has no migration path for a future format change.
-- `src/game/gameApp.ts` is 468 lines after the Daily Challenge, shared replay, Training and Audio settings wiring (menu
-  navigation moved out to `ui/menuNavigator.ts`, the Audio settings to `audioSettingsFlow.ts`), the closest file to the 500-line limit; the next mode or menu added there will need a split first (the brawl and party setup, or the
-  story flow, could move into their own flow modules like `dailyFlow.ts`). `launchMatch` now takes six positional
+- `src/game/gameApp.ts` is 427 lines after the Story flow moved to `storyFlow.ts` (menu navigation lives in
+  `ui/menuNavigator.ts`, the Audio settings in `audioSettingsFlow.ts`), still the closest file to the 500-line limit;
+  the brawl and party setup could move into their own flow module next. `launchMatch` now takes six positional
   arguments; an options object would read better.
 - Training: the dummy is always the Pig (the Goat for a Pig player) in The Studio; there is no dummy or arena pick, no
   position reset short of Restart, and Training uses the CPU difficulty Normal for the dummy's CPU mode. The move list
@@ -127,7 +136,7 @@ markers in `src/` or `scripts/`, no source file over 500 lines and no function o
    optional subtitles for the announced special names.
 8. **Offline install** (done): add a service worker that caches the build and faces, so the home-screen app the manifest
    already describes starts without a connection and loads instantly on repeat visits.
-9. **Web portal distribution**: package builds for itch.io and ad-funded portals such as CrazyGames or Poki, with
+9. **Web portal distribution** (done): package builds for itch.io and ad-funded portals such as CrazyGames or Poki, with
    their SDK for rewarded ads (for example an extra Story life), to reach players beyond direct links.
 10. **CI and dependency upkeep**: a GitHub Actions workflow running typecheck, tests with coverage and the build on
     every pull request, plus a scheduled engine and `three` bump, to keep the 0.6.0 engine pin and the `sharp`
