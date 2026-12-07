@@ -5,6 +5,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.33.0] - 2026-12-07
+
 ### Added
 
 - Ads between matches on CrazyGames and Poki: before every local match except the first of a visit the game asks the
