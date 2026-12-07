@@ -1,5 +1,6 @@
 /**
- * Tests that the Reduced motion setting persists in the save and defaults for older saves.
+ * Tests that the Reduced motion setting persists in the save and defaults for older saves, and that a stored value
+ * that is not an object at all (null, a number, a list) loads as a fresh save instead of crashing.
  * A save written before the setting existed, or holding a corrupt value, loads as following the system.
  * Local storage is an in-memory stand-in on a stubbed window, since the save only needs getItem and setItem.
  */
@@ -53,5 +54,15 @@ describe('saved Reduced motion setting', () => {
     save.motion = MotionPreference.Reduced;
     storeSave(save);
     expect(loadSave().motion).toBe(MotionPreference.Reduced);
+  });
+});
+
+describe('a save that is not an object', () => {
+  it.each(['null', '42', '[1,2]', '"text"'])('loads %s as a fresh save', (stored) => {
+    localStorage.setItem(SAVE_KEY, stored);
+    const save = loadSave();
+    expect(save.best).toEqual({});
+    expect(save.rivalriesWon).toEqual([]);
+    expect(save.motion).toBe(MotionPreference.System);
   });
 });

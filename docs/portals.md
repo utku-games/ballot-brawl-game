@@ -14,7 +14,7 @@ npm run build:poki          # dist-portal/ballot-brawl-poki-<version>.zip
 Each command typechecks, runs the Vite build with `PORTAL_TARGET` set (output in `dist-portal/<target>/`), checks the
 output, zips it with `index.html` at the root and prints a size report: file count, unpacked and zipped size and the
 largest files. The build fails if the output is wrong (an absolute path, a service worker, a missing or foreign SDK,
-Google Fonts where they are dropped) or if a documented size limit is exceeded. `npm run build` (the web site) is
+Google Fonts, a missing bundled font) or if a documented size limit is exceeded. `npm run build` (the web site) is
 unchanged: root paths, the offline service worker, no SDK. `dist-portal/` is gitignored.
 
 ## What each target changes
@@ -25,10 +25,11 @@ unchanged: root paths, the offline service worker, no SDK. `dist-portal/` is git
 | Service worker (offline play) | yes | no | no | no |
 | Portal SDK script | none | none | CrazyGames SDK v3 | Poki SDK v2 |
 | Rewarded Story continue | no | no | yes | yes |
+| Ads between matches | no | no | yes (midgame) | yes (commercialBreak) |
 | Online play | yes | yes | hidden | hidden |
 | Share buttons and shared links | yes | hidden | hidden | hidden |
 | Credit source and licence links | links | links | plain text | plain text |
-| Google Fonts (Bungee) | yes | yes | dropped (Arial Black fallback) | dropped |
+| Bungee title font | bundled | bundled | bundled | bundled |
 | Arrow and space keys scroll the page | default | prevented | prevented | prevented |
 
 Reasons:
@@ -59,7 +60,14 @@ time, so other portals' adapters are not in the bundle.
   run. "No thanks" is listed first and is the larger button; the ad button shows a video icon and says what it gives.
   While the ad plays, gameplay is reported stopped, audio is muted and the screen has no controls. A finished ad gives
   one life and a retry of the same stage (damage taken so far still counts); a failed ad, no fill, an ad blocker or
-  "No thanks" end the run exactly like a normal loss.
+  "No thanks" end the run exactly like a normal loss, and so
+  does an ad that has not started 10 seconds after the request or not finished 90 seconds after it started.
+- Ads between matches: before every local match except the visit's first (Story, Rivalry, Daily, Brawl and Party;
+  not online, replays or Training), the game asks for a commercial break: Poki's `commercialBreak()`, CrazyGames'
+  `requestAd('midgame')`. None is asked within a minute of the last ad, so a rewarded continue is never followed
+  straight by a break; the portals apply their own frequency caps on top. The control-free ad screen covers the menu,
+  gameplay is reported stopped and audio muted, the same 10 s and 90 s deadlines apply, and a failed or skipped break
+  just starts the match (`src/game/breakGate.ts`).
 - Celebration: CrazyGames' `happytime` when a Story run is won. Poki has no equivalent.
 - Mute: CrazyGames' `settings.muteAudio` silences the game on top of the player's own volume settings.
 
@@ -93,7 +101,8 @@ Sources: <https://docs.crazygames.com/requirements/technical/>, <https://docs.cr
 - [x] `settings.muteAudio` respected.
 - [x] No links to a playable web version.
 - [ ] **owner**: ads only run after a Full Launch (Basic Launch disables them); test with the CrazyGames QA tool.
-- [ ] **owner**: confirm a callback always arrives for every `requestAd` (the game waits on the ad screen until one does).
+- [x] An ad that never calls back cannot strand the player: the request gives up after 10 s without a start or 90 s
+  after the start, with no reward (`src/portal/adTimeout.ts`).
 - [ ] **owner**: progress save through the SDK Data module is optional and not used (progress is in local storage).
 
 ### Poki
@@ -107,10 +116,10 @@ Sources: <https://developers.poki.com/guide/sdk-html5>, <https://developers.poki
 - [x] Audio muted and no input during the ad.
 - [x] Reward button rules: a standard choice at the same time, listed first and at least as large; not green; with a
   video icon (an SVG, as the project forbids emoji); one ad per reward; no reward when the ad does not show.
-- [x] No external requests: Google Fonts and online play are removed.
+- [x] No external requests: the font is bundled and online play is removed.
 - [x] No outgoing links.
 - [x] Arrow keys and space do not scroll the portal page.
-- [ ] **owner**: `commercialBreak()` (midgame ads before returning to gameplay) is not implemented yet.
+- [x] `commercialBreak()` before returning to gameplay: before every local match after the first.
 - [ ] **owner**: Poki asks for a 16:9 game area and static and animated thumbnails; check the layout in the Poki
   Inspector (<https://inspector.poki.dev/>).
 - [ ] **owner**: confirm the plain-text credits satisfy the licence attribution in Poki's review.

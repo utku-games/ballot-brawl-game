@@ -47,12 +47,12 @@ describe('build output per target', () => {
 });
 
 describe('buildProblems', () => {
-  it('catches a portal build with a worker, absolute paths, fonts and the wrong SDK', () => {
+  it('catches a portal build with a worker, absolute paths, web fonts, no bundled font and the wrong SDK', () => {
     const bad: BuildOutput = {
       files: ['index.html', 'sw.js'],
       indexHtml: '<link href="https://fonts.googleapis.com/x"><script src="https://game-cdn.poki.com/scripts/v2/poki-sdk.js"></script><script src="/assets/a.js">',
       scripts: ['navigator.serviceWorker.register("sw.js")'],
     };
-    expect(buildProblems('crazygames', bad)).toHaveLength(7);
+    expect(buildProblems('crazygames', bad)).toHaveLength(8);
   });
 });

@@ -1,6 +1,6 @@
 /**
  * Builds the arena scenery: the fighting floor sized from the shared arena bounds, a border, and themed set pieces
- * behind it (green benches with a seated crowd and a carved Speaker's chair, glowing ticker boards, or marble columns with picture frames).
+ * behind it (green benches with a seated crowd and a carved Speaker's chair, an exchange floor from tradingFloorSet.ts, or marble columns with picture frames).
  * Surfaces use the engine's material presets named in each arena's style (wood, polished marble, velvet, gold trim), with a procedural floor pattern; every arena shares one small material set, so it stays cheap on phones.
  * Each arena kind adds its own set pieces through a small builder function.
  */
@@ -11,6 +11,7 @@ import { BACK_Z, FLOOR_THICKNESS, WALL_HEIGHT, WALL_WIDTH, arenaMaterials, box, 
 import { addPanelling, addSconces, addSpeakerChair, addWindows } from './arenaDressing';
 import { seatsOnBenches, type BenchRow, type SeatGap } from './crowdLayout';
 import { buildCrowd } from './crowdView';
+import { buildTradingFloorSet, type ArenaAnimator } from './tradingFloorSet';
 
 const BORDER = 0.6;
 /** The Chamber: bench row height step, depth and front position, seat spacing, and the room's dressing. */
@@ -52,7 +53,7 @@ const BENCH_ROWS: readonly BenchRow[] = [0, 1, 2].map((row) => ({ top: BENCH_STE
 /** The Speaker's chair stands in the back row at the centre, so no one sits there. */
 const CHAIR_GAP: SeatGap = { row: 2, x0: -CHAIR_CLEARANCE, x1: CHAIR_CLEARANCE };
 
-function buildParliament(group: THREE.Group, _style: ArenaStyle, m: ArenaMaterials): void {
+function buildParliament(group: THREE.Group, _style: ArenaStyle, m: ArenaMaterials): ArenaAnimator | null {
   addPanelling(group, m, CHAMBER_PANEL_HEIGHT);
   addWindows(group, m, CHAMBER_WINDOWS);
   addSconces(group, m, CHAMBER_SCONCES);
@@ -61,19 +62,14 @@ function buildParliament(group: THREE.Group, _style: ArenaStyle, m: ArenaMateria
   group.add(buildCrowd(seatsOnBenches(BENCH_ROWS, ARENA_HALF_WIDTH, SEAT_SPACING, [CHAIR_GAP])));
   place(group, box(1.2, 0.9, 0.6, m.trim), -ARENA_HALF_WIDTH - 1.5, 0.45, 0);
   place(group, box(1.2, 0.9, 0.6, m.trim), ARENA_HALF_WIDTH + 1.5, 0.45, 0);
+  return null;
 }
 
-function buildTradingFloor(group: THREE.Group, style: ArenaStyle, m: ArenaMaterials): void {
-  for (let i = 0; i < PROP_COUNT; i += 1) {
-    const x = -ARENA_HALF_WIDTH + i * PROP_SPACING;
-    const color = i % 2 === 0 ? style.trim : style.accent;
-    place(group, box(1.8, 1, 0.1, m.glow(color)), x, 3 + (i % 2) * 1.2, BACK_Z - 0.6);
-  }
-  place(group, box(WALL_WIDTH, 0.35, 0.1, m.glow(style.trim)), 0, 1.4, BACK_Z - 0.6);
-  for (const side of [-1, 1]) place(group, box(1.6, 1, 1, m.edge), side * (ARENA_HALF_WIDTH + 1.8), 0.5, -1);
+function buildTradingFloor(group: THREE.Group, _style: ArenaStyle, m: ArenaMaterials): ArenaAnimator {
+  return buildTradingFloorSet(group, m);
 }
 
-function buildMuseum(group: THREE.Group, _style: ArenaStyle, m: ArenaMaterials): void {
+function buildMuseum(group: THREE.Group, _style: ArenaStyle, m: ArenaMaterials): ArenaAnimator | null {
   addPanelling(group, m, GALLERY_PANEL_HEIGHT);
   const column = new THREE.CylinderGeometry(0.35, 0.4, WALL_HEIGHT - 1, 12);
   for (let i = 0; i < PROP_COUNT; i += 1) {
@@ -87,10 +83,11 @@ function buildMuseum(group: THREE.Group, _style: ArenaStyle, m: ArenaMaterials):
       place(group, box(1.1, 1.5, 0.12, m.canvas), x + PROP_SPACING / 2, 3.2, BACK_Z - 0.66);
     }
   }
+  return null;
 }
 
 /** A talk-show set: a red carpet down the middle, glowing backdrop panels and stage lights on stands. */
-function buildStudio(group: THREE.Group, style: ArenaStyle, m: ArenaMaterials): void {
+function buildStudio(group: THREE.Group, style: ArenaStyle, m: ArenaMaterials): ArenaAnimator | null {
   place(group, box(CARPET_WIDTH, 0.02, ARENA_HALF_DEPTH * 2, m.accent), 0, 0.005, 0);
   for (let i = 0; i < PROP_COUNT; i += 1) {
     const x = -ARENA_HALF_WIDTH + i * PROP_SPACING;
@@ -100,10 +97,11 @@ function buildStudio(group: THREE.Group, style: ArenaStyle, m: ArenaMaterials): 
     place(group, box(0.12, 3, 0.12, m.dark), side * (ARENA_HALF_WIDTH + 1.4), 1.5, -2);
     place(group, box(0.7, 0.5, 0.5, m.glow(style.trim)), side * (ARENA_HALF_WIDTH + 1.4), 3.1, -2);
   }
+  return null;
 }
 
 /** An open platform: a thick slab with a painted edge line and a city skyline around and below it, and no walls. */
-function buildRooftop(group: THREE.Group, style: ArenaStyle, m: ArenaMaterials): void {
+function buildRooftop(group: THREE.Group, style: ArenaStyle, m: ArenaMaterials): ArenaAnimator | null {
   place(group, box(ARENA_HALF_WIDTH * 2, ROOF_SLAB, ARENA_HALF_DEPTH * 2, m.floor), 0, -ROOF_SLAB / 2, 0);
   for (const side of [-1, 1]) {
     place(group, box(ARENA_HALF_WIDTH * 2, 0.02, EDGE_LINE, m.edge), 0, 0.005, side * (ARENA_HALF_DEPTH - EDGE_LINE / 2));
@@ -117,9 +115,10 @@ function buildRooftop(group: THREE.Group, style: ArenaStyle, m: ArenaMaterials):
     place(group, box(BUILDING_WIDTH, BUILDING_HEIGHT, BUILDING_WIDTH, i % 2 === 0 ? m.wall : m.accent), x, top - BUILDING_HEIGHT / 2, z);
     place(group, box(BUILDING_WIDTH * 0.7, 0.3, 0.05, m.glow(style.trim)), x, top - 1.5, z + BUILDING_WIDTH / 2 + 0.03);
   }
+  return null;
 }
 
-const BUILDERS: Readonly<Record<ArenaKind, (group: THREE.Group, style: ArenaStyle, m: ArenaMaterials) => void>> = {
+const BUILDERS: Readonly<Record<ArenaKind, (group: THREE.Group, style: ArenaStyle, m: ArenaMaterials) => ArenaAnimator | null>> = {
   [ArenaKind.Parliament]: buildParliament,
   [ArenaKind.TradingFloor]: buildTradingFloor,
   [ArenaKind.Museum]: buildMuseum,
@@ -127,16 +126,23 @@ const BUILDERS: Readonly<Record<ArenaKind, (group: THREE.Group, style: ArenaStyl
   [ArenaKind.Rooftop]: buildRooftop,
 };
 
-export function buildArena(kind: ArenaKind): THREE.Group {
+/** A built arena: its scenery and the per-frame animation of its moving set pieces (a no-op for most arenas). */
+export interface ArenaScene {
+  readonly group: THREE.Group;
+  animate(time: number): void;
+}
+
+const STILL: ArenaAnimator = () => undefined;
+
+export function buildArena(kind: ArenaKind): ArenaScene {
   const group = new THREE.Group();
   const style = ARENA_STYLES[kind];
   const materials = arenaMaterials(style);
   if (!arenaHasRingOuts(kind)) buildFloor(group, materials);
-  BUILDERS[kind](group, style, materials);
-  return group;
+  return { group, animate: BUILDERS[kind](group, style, materials) ?? STILL };
 }
 
-/** Frees the arena's geometries, its shared materials and the floor pattern texture, each once. */
+/** Frees the arena's geometries, its materials and their textures (floor pattern and screen pictures), each once. */
 export function disposeArena(group: THREE.Group): void {
   const materials = new Set<THREE.Material>();
   group.traverse((o) => {
@@ -147,6 +153,7 @@ export function disposeArena(group: THREE.Group): void {
   });
   for (const material of materials) {
     (material as THREE.MeshStandardMaterial).map?.dispose();
+    (material as THREE.MeshStandardMaterial).emissiveMap?.dispose();
     material.dispose();
   }
 }

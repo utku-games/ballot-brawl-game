@@ -5,6 +5,40 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.33.0] - 2026-12-07
+
+### Added
+
+- Ads between matches on CrazyGames and Poki: before every local match except the first of a visit the game asks the
+  portal for a commercial break (Poki `commercialBreak()`, CrazyGames midgame ad), at most one a minute after any ad,
+  behind the control-free ad screen; online, replays and Training never get one. A failed or skipped break simply
+  starts the match. The web site and itch.io have no ads.
+
+### Changed
+
+- Maintenance: `vite` 8.4.1, `vitest` and `@vitest/coverage-v8` 5.1.2, `@types/node` 24.19.4. `three` stays on 0.186
+  until the engine accepts 0.187. Brawl and Party moved from `GameApp` into `src/game/brawlFlow.ts`.
+- The Trading Floor's set and screens are now tested (a recording fake canvas under jsdom checks the drawing, the
+  ticker and paper animation, the disposal, and that nothing but falling paper stands on the fighting floor), and the
+  coverage floors are raised to statements 73, branches 68, functions 69 and lines 75 percent.
+- The Trading Floor is rebuilt as a stock exchange: a big "Ballot Exchange" board with a candlestick chart, a
+  scrolling LED ticker of parody symbols across the wall, two side boards, a row of trading desks with chart monitors
+  and chairs, a gold bull and a bronze bear statue beside the floor, and paper slips drifting down and lying around the
+  edge. It is set dressing only; the fight is unchanged. Arenas now return an `ArenaScene` with a per-frame animation.
+
+### Fixed
+
+- Saved best Story scores are validated when the save loads (`src/game/saveBest.ts`): broken or old entries are
+  dropped instead of reaching the Story screens.
+- A save that is valid JSON but not an object (for example `null`) no longer stops the game before the title screen;
+  it loads as a fresh save.
+- A portal ad that never calls back no longer leaves the game stuck on the "Ad playing" screen: the request gives up
+  after 10 seconds without a start, or 90 seconds after the start, and the run ends like a declined ad
+  (`src/portal/adTimeout.ts`).
+- The Bungee title font is bundled with the game (`@fontsource/bungee`, SIL Open Font Licence) instead of loaded from
+  Google Fonts, so CrazyGames and Poki builds and offline play show it instead of Arial Black. The credits screen
+  names the font and its licence.
+
 ## [0.32.6] - 2026-12-07
 
 ### Fixed

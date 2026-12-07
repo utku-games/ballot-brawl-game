@@ -1,7 +1,7 @@
 {
   "name": "ballot-brawl",
   "private": true,
-  "version": "0.32.6",
+  "version": "0.33.0",
   "type": "module",
   "engines": {
     "node": ">=22.18.0"
@@ -22,18 +22,19 @@
     "deploy:preview": "bash scripts/deploy.sh --preview"
   },
   "dependencies": {
+    "@fontsource/bungee": "5.3.1",
     "@utku/engine": "github:utku-games/utku-engine#v0.17.1",
     "peerjs": "1.5.5",
     "three": "^0.186.1"
   },
   "devDependencies": {
-    "@types/node": "^24.19.2",
+    "@types/node": "^24.19.4",
     "@types/three": "^0.186.0",
-    "@vitest/coverage-v8": "^4.1.12",
+    "@vitest/coverage-v8": "^5.1.2",
     "jsdom": "^31.0.1",
     "sharp": "^0.35.6",
     "typescript": "^7.0.2",
-    "vite": "^8.3.2",
-    "vitest": "^4.1.11"
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
   }
 }

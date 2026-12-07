@@ -8,9 +8,9 @@ from a framing camera. This file is the contract between subsystems.
 | Layer | Folder | May import | Notes |
 |---|---|---|---|
 | Entry | `src/main.ts` | everything | wires the app into the page |
-| Game | `src/game/` | ui, view, input, audio, offline, portal, daily, story, fight, ai, roster, core | phase machine and match session; shared replays in `game/replay/` and Training in `game/training/` (pure) |
+| Game | `src/game/` | ui, view, input, audio, offline, portal, daily, story, fight, ai, roster, core | phase machine and match session; Brawl and Party menus in `game/brawlFlow.ts`; shared replays in `game/replay/` and Training in `game/training/` (pure) |
 | UI | `src/ui/` | input, portal (build target switches), daily, story, roster, core | DOM menus, HUD, touch controls |
-| View | `src/view/` | fight, roster, core | Three.js models, animation, camera, effects |
+| View | `src/view/` | fight, roster, core | Three.js models, animation, camera, effects; arenas build into an `ArenaScene` (scenery group plus a per-frame `animate`, used by The Trading Floor's ticker and paper slips) |
 | Input | `src/input/` | fight, core | keyboard, gamepad and touch to `FighterInput` |
 | Audio | `src/audio/` | core | `GameAudio` on `AudioMixer` (separate music and effects gain buses built from the engine's `MusicSequencer` and `playLayer`), the volume model `volumeModel.ts` (pure) |
 | Net | `src/net/` | fight, input, roster, view (arena kinds), core | online protocol, links and buffers (pure), build-time server settings `netConfig.ts` and `iceServers.ts`, link failures and connect deadlines `linkFailure.ts` (pure), the PeerJS adapter `peerLink.ts` and the `navigator.onLine` reader `onlineStatus.ts` |
@@ -160,8 +160,8 @@ engine `FixedStepClock`; frame data is counted in ticks.
 
 - `PORTAL_TARGET` (web, itch, crazygames, poki; set by `scripts/portal/buildPortal.ts`) picks the build target.
   `scripts/portal/portalPlugin.ts` turns it into the Vite base path (relative on portals), output folder, plugins (the
-  service worker only on the web site, the index.html rewrite of `portalHtml.ts` that drops Google Fonts and injects the
-  SDK script) and the `__PORTAL_TARGET__` and `__PORTAL_SERVICE_WORKER__` defines read by `portal/currentTarget.ts`.
+  service worker only on the web site, the index.html rewrite of `portalHtml.ts` that injects the SDK script; the Bungee
+  font is bundled from `@fontsource/bungee` on every target) and the `__PORTAL_TARGET__` and `__PORTAL_SERVICE_WORKER__` defines read by `portal/currentTarget.ts`.
   Those are inlined constants, so each bundle holds only its own SDK adapter and portal bundles no worker code.
 - `portal/portalAdapter.ts` is the interface between the game and a portal SDK (init, loading and gameplay events,
   happy time, rewarded ad, mute setting); `crazyGamesAdapter.ts` and `pokiAdapter.ts` are thin wrappers that never
@@ -170,7 +170,9 @@ engine `FixedStepClock`; frame data is counted in ticks.
   `GameApp.inPlay` (a session with no overlay) every frame.
 - Story (`game/storyFlow.ts`) asks after every fight `story/rewardedContinue.ts` (pure) whether to go on, offer the
   run's one rewarded continue (only where `TARGET.rewardedAds`) or end; the ad runs through `PortalSession`, which
-  mutes `GameAudio` while it plays. UI hides Online, share buttons and credit links per the target's switches.
+  mutes `GameAudio` while it plays. Every local match after the visit's first goes through `game/breakGate.ts`, which
+  asks `PortalSession.commercialBreak()` for an ad between matches (spaced at least a minute after any ad) behind the
+  control-free ad screen; online, replays and Training never get one. UI hides Online, share buttons and credit links per the target's switches.
 - `scripts/portal/buildChecks.ts` and `sizeReport.ts` (pure) check each build's output and size limits, and
   `zipArchive.ts` writes the upload zip. See `docs/portals.md`.
 

@@ -1,6 +1,6 @@
 /**
  * Checks a finished build's output against its target: index.html at the root, relative paths, no service worker,
- * the portal SDK script only where the target has one, and no Google Fonts where the target drops them.
+ * the portal SDK script only where the target has one, no Google Fonts and the bundled Bungee font present.
  * The build script refuses to zip a build with problems, and the build-output test runs the same checks per target.
  * The module is pure: callers pass the file list and the text of index.html and of the JavaScript bundles.
  */
@@ -11,6 +11,8 @@ import { sdkScriptTag } from './portalHtml.ts';
 /** An src or href attribute that starts at the domain root ("/x", not "//cdn" or "./x"). */
 const ROOT_PATH_ATTRIBUTE = /\b(?:src|href)="\/(?!\/)/;
 const GOOGLE_FONTS_HOST = 'fonts.googleapis.com';
+/** The bundled title font's woff2 file, as Vite names it (hashed, under assets/). */
+const BUNDLED_FONT_FILE = /(^|\/)bungee-latin-400-normal-[\w-]+\.woff2$/;
 /** Calls that only the service worker registration code makes. */
 const REGISTRATION_CALL = 'serviceWorker.register';
 /** Code only each SDK adapter contains: the SDK global it reads and a call only that SDK has. */
@@ -37,7 +39,8 @@ export function buildProblems(target: PortalTarget, output: Readonly<BuildOutput
   if (config.serviceWorker !== output.files.includes(SERVICE_WORKER_FILE)) problems.push(`${SERVICE_WORKER_FILE} is ${config.serviceWorker ? 'missing' : 'present'}`);
   if (!config.serviceWorker && code.includes(REGISTRATION_CALL)) problems.push('the bundle still registers a service worker');
   if (config.base !== ROOT_BASE && ROOT_PATH_ATTRIBUTE.test(output.indexHtml)) problems.push(`${INDEX_FILE} uses a root-absolute path`);
-  if (!config.webFonts && output.indexHtml.includes(GOOGLE_FONTS_HOST)) problems.push(`${INDEX_FILE} still loads Google Fonts`);
+  if (output.indexHtml.includes(GOOGLE_FONTS_HOST)) problems.push(`${INDEX_FILE} loads Google Fonts`);
+  if (!output.files.some((f) => BUNDLED_FONT_FILE.test(f))) problems.push('the bundled Bungee font is missing');
   for (const [url, markers] of Object.entries(ADAPTER_MARKERS)) {
     const wanted = config.sdkScript === url;
     if (output.indexHtml.includes(sdkScriptTag(url)) !== wanted) problems.push(`the SDK script ${url} is ${wanted ? 'missing' : 'present'}`);

@@ -15,10 +15,10 @@ const VENDOR_CHUNK = { name: 'vendor', test: /node_modules[\\/](three|@utku)[\\/
 /** three.js alone is about 700 kB minified, so the vendor chunk exceeds Vite's 500 kB warning; limit in kB. */
 const CHUNK_SIZE_WARNING_KB = 900;
 /**
- * Coverage floors in percent, set just below the totals measured on 2026-12-04 over every src and scripts module
- * (statements 70.56, branches 68.05, functions 68.1, lines 71.9); raise them as tests are added, never lower them.
+ * Coverage floors in percent, set just below the totals measured on 2026-12-07 over every src and scripts module
+ * (statements 74.19, branches 69.14, functions 70.22, lines 75.81); raise them as tests are added, never lower them.
  */
-const COVERAGE_THRESHOLDS = { statements: 70, branches: 67, functions: 67, lines: 71 };
+const COVERAGE_THRESHOLDS = { statements: 73, branches: 68, functions: 69, lines: 75 };
 /** Coverage counts every source module, not only the ones a test happens to load. */
 const COVERAGE_INCLUDE = ['src/**/*.ts', 'scripts/**/*.ts'];
 const COVERAGE_EXCLUDE = ['**/*.test.ts'];
