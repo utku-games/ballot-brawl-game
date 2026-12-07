@@ -38,6 +38,10 @@ markers in `src/` or `scripts/`, no source file over 500 lines and no function o
 
 ## Code and tests
 
+- Press buffer (`src/fight/pressBuffer.ts`, 2026-12-07): tested in the simulation and checked by hand with mouse
+  taps in a phone-sized frame; not yet felt on a real phone. CPU inputs go through the same buffer. A press buffered
+  on a fighter that is swapped away from in that 0.15 s window still fires for that fighter, now CPU controlled.
+
 - Offline (`src/offline/`, `scripts/sw/`): the service worker and its registration adapter have no automated tests in
   a real browser (the routing, cache cleanup, prompt and guard logic are unit tested; offline start, the offline
   Online message and the update banner were checked once by hand in headless Chromium, see `docs/offline.md`). The

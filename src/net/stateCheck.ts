@@ -5,14 +5,15 @@
  * Pure, and it throws NetProtocolError for the first problem it finds.
  */
 import { NetProtocolError } from '../core/errors';
-import { ActionKind, MatchPhase, type MatchState } from '../fight/fightTypes';
+import { ActionKind, BufferedPress, MatchPhase, type MatchState } from '../fight/fightTypes';
 
 type Fields = Record<string, unknown>;
 
 const ACTIONS: ReadonlySet<string> = new Set(Object.values(ActionKind));
+const PRESSES: ReadonlySet<unknown> = new Set<unknown>([null, ...Object.values(BufferedPress)]);
 const PHASES: ReadonlySet<string> = new Set(Object.values(MatchPhase));
 const TEAMS: ReadonlySet<unknown> = new Set([0, 1, 2, 3]);
-const FIGHTER_NUMBERS = ['x', 'z', 'facingX', 'facingZ', 'pushX', 'pushZ', 'health', 'guard', 'meter', 'specialCooldown', 'combo', 'invulnerable', 'damageTaken'] as const;
+const FIGHTER_NUMBERS = ['x', 'z', 'facingX', 'facingZ', 'pushX', 'pushZ', 'health', 'guard', 'meter', 'specialCooldown', 'bufferTicks', 'combo', 'invulnerable', 'damageTaken'] as const;
 const FLOOR_LISTS = ['projectiles', 'items', 'hazards'] as const;
 
 function fail(why: string): never {
@@ -33,6 +34,7 @@ function checkFighter(v: unknown, expectedId: string): void {
   if (f.fighterId !== expectedId) fail('unexpected fighter');
   if (typeof f.slotId !== 'string' || !TEAMS.has(f.team) || typeof f.ringedOut !== 'boolean') fail('fighter fields');
   for (const k of FIGHTER_NUMBERS) finite(f[k], k);
+  if (!PRESSES.has(f.bufferedPress)) fail('unknown buffered press');
   const action = object(f.action, 'action');
   if (typeof action.kind !== 'string' || !ACTIONS.has(action.kind)) fail('unknown action');
   finite(action.frame, 'action frame');
