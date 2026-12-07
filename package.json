@@ -25,11 +25,11 @@
     "@fontsource/bungee": "5.3.1",
     "@utku/engine": "github:utku-games/utku-engine#v0.17.1",
     "peerjs": "1.5.5",
-    "three": "^0.186.1"
+    "three": "^0.187.0"
   },
   "devDependencies": {
     "@types/node": "^24.19.4",
-    "@types/three": "^0.186.0",
+    "@types/three": "^0.187.0",
     "@vitest/coverage-v8": "^5.1.2",
     "jsdom": "^31.0.1",
     "sharp": "^0.35.6",
