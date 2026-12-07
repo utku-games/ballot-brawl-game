@@ -42,8 +42,7 @@ markers in `src/` or `scripts/`, no source file over 500 lines and no function o
 
 - Offline (`src/offline/`, `scripts/sw/`): the service worker and its registration adapter have no automated tests in
   a real browser (the routing, cache cleanup, prompt and guard logic are unit tested; offline start, the offline
-  Online message and the update banner were checked once by hand in headless Chromium, see `docs/offline.md`). The
-  Google Fonts stylesheet is cross-origin and not cached, so offline the menus fall back to Arial Black. The update
+  Online message and the update banner were checked once by hand in headless Chromium, see `docs/offline.md`). The update
   banner is reachable by mouse, touch and Tab but not by the gamepad menu navigation. A version found while a result
   screen is open waits until the player leaves it, since the session ends only then. The precache holds the PeerJS
   chunk even though online play cannot run offline, and `scripts/sw/precacheList.ts` repeats the FNV-1a hash of
@@ -53,8 +52,7 @@ markers in `src/` or `scripts/`, no source file over 500 lines and no function o
 - Portal builds (`src/portal/`, `scripts/portal/`, see `docs/portals.md`): nothing has been uploaded or tested on a
   real portal, so the SDK adapters follow the documented minimum only (the CrazyGames and Poki SDK calls are tested
   against fakes). Poki's `commercialBreak()` midgame ads are not implemented, so the rewarded continue is the only
-  ad; a `requestAd` that never calls back leaves the "Ad playing" screen up with no way out. Google Fonts are dropped on
-  CrazyGames and Poki instead of bundling the Bungee font (OFL), so those builds use Arial Black. The PeerJS chunk is
+  ad. The ad timeout (10 s to start, 90 s to finish) is tested with fake timers and fake adapters only. The PeerJS chunk is
   still in the CrazyGames and Poki builds although online play is hidden there, and online play is not integrated with
   CrazyGames' invite and room features. Share links stay hidden on itch.io because the game does not know its public
   page address; a configurable share base URL would bring them back. Replays and Training count as gameplay for the

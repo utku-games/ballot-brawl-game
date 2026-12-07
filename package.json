@@ -22,6 +22,7 @@
     "deploy:preview": "bash scripts/deploy.sh --preview"
   },
   "dependencies": {
+    "@fontsource/bungee": "5.3.1",
     "@utku/engine": "github:utku-games/utku-engine#v0.17.1",
     "peerjs": "1.5.5",
     "three": "^0.186.1"

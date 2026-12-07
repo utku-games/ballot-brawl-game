@@ -13,7 +13,7 @@ import {
 describe('target configs', () => {
   it('keeps the web site as it was', () => {
     expect(TARGET_CONFIGS[PortalTarget.Web]).toEqual({
-      base: ROOT_BASE, serviceWorker: true, webFonts: true, sdkScript: null, online: true, shareLinks: true,
+      base: ROOT_BASE, serviceWorker: true, sdkScript: null, online: true, shareLinks: true,
       outboundLinks: true, rewardedAds: false, preventPageScroll: false,
     });
   });
@@ -35,9 +35,9 @@ describe('target configs', () => {
 
   it('drops online play, fonts and outbound links where the portal forbids external requests or links', () => {
     for (const t of [PortalTarget.CrazyGames, PortalTarget.Poki]) {
-      expect(TARGET_CONFIGS[t]).toMatchObject({ online: false, webFonts: false, outboundLinks: false });
+      expect(TARGET_CONFIGS[t]).toMatchObject({ online: false, outboundLinks: false });
     }
-    expect(TARGET_CONFIGS[PortalTarget.Itch]).toMatchObject({ online: true, webFonts: true, outboundLinks: true });
+    expect(TARGET_CONFIGS[PortalTarget.Itch]).toMatchObject({ online: true, outboundLinks: true });
   });
 });
 

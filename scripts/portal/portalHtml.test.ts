@@ -1,6 +1,6 @@
 /**
- * Tests for the index.html rewrite per build target: the web site's page is untouched, portals without web fonts lose
- * both Google Fonts links, and CrazyGames and Poki get their SDK script in the head, before the game's module script.
+ * Tests for the index.html rewrite per build target: the web site's and itch.io's pages are untouched, the page loads
+ * no Google Fonts, and CrazyGames and Poki get their SDK script in the head, before the game's module script.
  * A page without a head cannot take an SDK script and is rejected.
  * The real index.html is used, so a change to it that breaks the rewrite fails here.
  */
@@ -14,12 +14,16 @@ const INDEX = readFileSync(join(import.meta.dirname, '..', '..', 'index.html'), 
 const FONTS = 'fonts.googleapis.com';
 
 describe('portalHtml', () => {
+  it('loads no web fonts', () => {
+    expect(INDEX).not.toContain(FONTS);
+  });
+
   it('leaves the web site and itch.io pages unchanged', () => {
     expect(portalHtml(INDEX, TARGET_CONFIGS[PortalTarget.Web])).toBe(INDEX);
     expect(portalHtml(INDEX, TARGET_CONFIGS[PortalTarget.Itch])).toBe(INDEX);
   });
 
-  it.each([[PortalTarget.CrazyGames, CRAZYGAMES_SDK_URL], [PortalTarget.Poki, POKI_SDK_URL]])('drops fonts and adds the SDK for %s', (target, url) => {
+  it.each([[PortalTarget.CrazyGames, CRAZYGAMES_SDK_URL], [PortalTarget.Poki, POKI_SDK_URL]])('adds the SDK for %s', (target, url) => {
     const html = portalHtml(INDEX, TARGET_CONFIGS[target]);
     expect(html).not.toContain(FONTS);
     const tag = html.indexOf(sdkScriptTag(url));

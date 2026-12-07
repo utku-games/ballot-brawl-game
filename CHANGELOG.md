@@ -12,6 +12,15 @@ All notable changes to this project are documented here. The format follows
   and chairs, a gold bull and a bronze bear statue beside the floor, and paper slips drifting down and lying around the
   edge. It is set dressing only; the fight is unchanged. Arenas now return an `ArenaScene` with a per-frame animation.
 
+### Fixed
+
+- A portal ad that never calls back no longer leaves the game stuck on the "Ad playing" screen: the request gives up
+  after 10 seconds without a start, or 90 seconds after the start, and the run ends like a declined ad
+  (`src/portal/adTimeout.ts`).
+- The Bungee title font is bundled with the game (`@fontsource/bungee`, SIL Open Font Licence) instead of loaded from
+  Google Fonts, so CrazyGames and Poki builds and offline play show it instead of Arial Black. The credits screen
+  names the font and its licence.
+
 ## [0.32.6] - 2026-12-07
 
 ### Fixed
