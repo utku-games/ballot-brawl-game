@@ -96,7 +96,8 @@ buttons back); Keyboard and Gamepad hide the on-screen buttons and show that dev
 
 Punch or Kick while moving toward the opponent performs a charge move, and while moving away an evasive one; each
 fighter's kit of these moves comes from their stats. Every fighter also has a named signature special on the Special
-button (one of seven mechanics), which recharges after use. **Training** shows any fighter's full move list with the
+button (one of seven mechanics), which recharges after use. A Punch, Kick or Special pressed just before your
+current move ends still counts: the game remembers it for 0.15 seconds. **Training** shows any fighter's full move list with the
 inputs for your controls; [docs/moves.md](docs/moves.md) has the kit and mechanic tables.
 
 Menus work with keyboard, gamepad and screen readers; see [docs/accessibility.md](docs/accessibility.md).

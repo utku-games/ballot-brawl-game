@@ -8,7 +8,7 @@ import type { MatchPlan } from '../matchPlan';
 import type { SlotControl } from './slotControl';
 
 /** Version of the replay link format; links of any other version are rejected as incompatible. */
-export const REPLAY_FORMAT_VERSION = 1;
+export const REPLAY_FORMAT_VERSION = 2;
 
 /** One control held for length consecutive ticks. */
 export interface ControlRun {

@@ -49,6 +49,8 @@ describe('state check', () => {
       broken((s) => { s.fighters[1].health = null; }),
       broken((s) => { s.fighters[0].action.kind = 'fly'; }),
       broken((s) => { s.fighters[0].team = 7; }),
+      broken((s) => { s.fighters[0].bufferTicks = 'soon'; }),
+      broken((s) => { s.fighters[1].bufferedPress = 'headbutt'; }),
       broken((s) => { s.phase = 'paused'; }),
       broken((s) => { s.winner = 5; }),
       broken((s) => { s.items = [{ x: 1 }]; }),

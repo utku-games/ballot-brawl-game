@@ -25,6 +25,13 @@ export interface FighterInput {
   defend: boolean;
 }
 
+/** An attack press remembered while the fighter could not act; the value is the FighterInput field it sets. */
+export enum BufferedPress {
+  Punch = 'punch',
+  Kick = 'kick',
+  Special = 'special',
+}
+
 export enum ActionKind {
   Idle = 'idle',
   Attack = 'attack',
@@ -85,6 +92,9 @@ export interface FighterState {
   meter: number;
   /** Ticks until the signature special can be used again; 0 when ready. */
   specialCooldown: number;
+  /** Attack press waiting for the fighter to be able to act, and the ticks it is still remembered (see pressBuffer.ts). */
+  bufferedPress: BufferedPress | null;
+  bufferTicks: number;
   action: FighterAction;
   /** Hits taken in the current combo (reset when stun ends). */
   combo: number;
