@@ -53,6 +53,8 @@ import { utcDateKey } from '../daily/dailyChallenge';
 import { rivalryMatchPlan, RivalrySide } from './rivalryPlan';
 import { loadSave, recordRivalryWin, storeSave } from './saveData';
 import { lockReason } from './unlocks';
+import { BreakGate } from './breakGate';
+import { adWaitScreen } from '../ui/screens/continueScreens';
 import { StoryFlow, type StoryPortal } from './storyFlow';
 
 /** Media query that is true on phones and tablets, where the keyboard hint is pointless. */
@@ -69,14 +71,19 @@ function resultCard(plan: Readonly<MatchPlan>, outcome: Readonly<MatchOutcome>, 
   return brawlCard(plan.teams.flatMap(ids), winners, party);
 }
 
+/** What the app needs from the portal: Story's part plus a commercial break before a match. */
+export interface AppPortal extends StoryPortal {
+  commercialBreak(): Promise<void>;
+}
+
 export interface AppDeps {
   container: HTMLElement;
   renderer: GameRenderer;
   hub: InputHub;
   audio: GameAudio;
   touch: TouchControls | null;
-  /** The portal integration Story asks for rewarded continues (PortalSession). */
-  portal: StoryPortal;
+  /** The portal integration: Story's rewarded continues and the breaks between local matches (PortalSession). */
+  portal: AppPortal;
 }
 
 export class GameApp {
@@ -99,6 +106,8 @@ export class GameApp {
   private readonly audioSettings: AudioSettingsFlow;
   /** Shows the touch buttons or a key legend during matches, per the Controls setting. */
   private readonly controls: ControlsPresenter;
+  /** Commercial breaks before local matches (none before the first). */
+  private readonly breaks = new BreakGate();
 
   constructor(private readonly deps: AppDeps) {
     this.backdrop = new MenuBackdrop(deps.renderer);
@@ -223,8 +232,15 @@ export class GameApp {
     this.controls.setInMatch(false, false);
   }
 
+  /** Starts a local match (every mode but online, replays and Training), after a commercial break where one is due. */
   private startMatch(plan: MatchPlan, onEnd: (o: MatchOutcome) => void): void {
-    this.launchMatch(plan, onEnd, null, () => this.showTitle(), null, null);
+    void this.breaks.run(() => void this.launchMatch(plan, onEnd, null, () => this.showTitle(), null, null), () => this.commercialBreak());
+  }
+
+  /** A commercial break behind the control-free ad screen, so no menu takes input until the match starts. */
+  private commercialBreak(): Promise<void> {
+    if (this.deps.portal.rewardedAds) this.showOverlay((p) => adWaitScreen(p));
+    return this.deps.portal.commercialBreak();
   }
 
   /** Starts a match session; replay is the recording to play back (null: played live), training its rules and pause handler (null: normal rules and pause menu). */
