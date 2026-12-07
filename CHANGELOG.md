@@ -5,6 +5,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- `docs/online-relay.md`: TURN values go in a local `.env.local`, because `npm run deploy` builds locally and uploads the result, so Vercel's Environment Variables are never read.
+
 ## [0.32.0] - 2026-12-04
 
 ### Added
