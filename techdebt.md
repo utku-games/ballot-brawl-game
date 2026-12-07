@@ -14,8 +14,9 @@ markers in `src/` or `scripts/`, no source file over 500 lines and no function o
 - The engine is pinned to `@utku/engine` `v0.17.1`, the newest tag (from `v0.6.0`; every release in between only
   added API, and v0.17.1 only docs). Dependabot cannot follow the `github:` pin, so `npm run engine:check` reports the gap and bumps stay
   manual (docs/development.md).
-- Behind the latest releases: `three` 0.186.1 (0.187.0), `@types/three` 0.186.0 (0.187.0), `vite` 8.3.8 (8.4.1),
-  `@types/node` 24.19.2 (24.19.4 in range, 26.6.11 latest).
+- Updated 2026-12-07: `vite` 8.4.1, `vitest` and `@vitest/coverage-v8` 5.1.2, `@types/node` 24.19.4. Still behind:
+  `three` and `@types/three` 0.186 (0.187.0 is out), blocked because the engine v0.17.1 requires `three` `^0.186.0`;
+  bump it in the engine first. `@types/node` stays on the 24 line (26 is the latest) to match the Node it targets.
 - `package.json` declares Node 22.18 or newer (native TypeScript for the scripts), but only Node 25.2.1 is tested
   (locally and in CI via `.nvmrc`). Node 25 is past its end of life; move `.nvmrc` to a supported line (24 LTS or 26)
   once the gates pass on it.
@@ -57,13 +58,13 @@ markers in `src/` or `scripts/`, no source file over 500 lines and no function o
   CrazyGames' invite and room features. Share links stay hidden on itch.io because the game does not know its public
   page address; a configurable share base URL would bring them back. Replays and Training count as gameplay for the
   portal events. The portal build test builds all four targets in one test file (about a second each).
-- `src/game/saveData.ts:39` copies `best` from local storage without validating it: a non-object value or entries with
-  a missing score or rank pass straight into the save, unlike `rivalriesWon` and `leaguesWon`, which are filtered. The
-  key `ballot-brawl-save-v1` has no migration path for a future format change.
-- `src/game/gameApp.ts` is 427 lines after the Story flow moved to `storyFlow.ts` (menu navigation lives in
-  `ui/menuNavigator.ts`, the Audio settings in `audioSettingsFlow.ts`), still the closest file to the 500-line limit;
-  the brawl and party setup could move into their own flow module next. `launchMatch` now takes six positional
-  arguments; an options object would read better.
+- The save key `ballot-brawl-save-v1` has no migration path for a future format change (saved best scores are
+  validated by `game/saveBest.ts` since 0.33.0).
+- `src/game/gameApp.ts` is 368 lines after Brawl and Party moved to `brawlFlow.ts` (Story is in `storyFlow.ts`, menu
+  navigation in `ui/menuNavigator.ts`, the Audio settings in `audioSettingsFlow.ts`). `launchMatch` takes six
+  positional arguments; an options object would read better. The rivalry screens could move out the same way.
+- The Trading Floor's screens are tested with a recording fake 2D canvas (`src/view/fakeCanvas.ts`), so the drawn
+  pixels themselves are checked only in the browser.
 - Training: the dummy is always the Pig (the Goat for a Pig player) in The Studio; there is no dummy or arena pick, no
   position reset short of Restart, and Training uses the CPU difficulty Normal for the dummy's CPU mode. The move list
   opens from the pause menu or the bar's Moves button (mouse and touch), not from a dedicated fight button, and it has
