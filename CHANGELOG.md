@@ -5,6 +5,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Engine pin `@utku/engine` v0.17.0 -> v0.17.1 (an engine docs release: its tech-debt file; no code change).
+
 ## [0.32.1] - 2026-12-07
 
 ### Fixed
