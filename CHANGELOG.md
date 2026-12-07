@@ -5,6 +5,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.32.3] - 2026-12-07
+
 ### Fixed
 
 - A Punch, Kick or Special pressed while the fighter is still busy (finishing a move, stunned, just swapped in) is no
