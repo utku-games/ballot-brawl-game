@@ -5,6 +5,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.32.6] - 2026-12-07
+
+### Fixed
+
+- README status and the itch.io page text said 57 fighters and four arenas; the game has 60 fighters (four
+  Story bosses and six Specials included) and five arenas, and the status line now lists every mode.
+
 ## [0.32.5] - 2026-12-07
 
 ### Added

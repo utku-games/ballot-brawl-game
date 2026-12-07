@@ -42,7 +42,7 @@ signature moves.
 
 No download, no account. Pick a fighter and go.
 
-**57 fighters, each with their own moves**
+**60 fighters, each with their own moves**
 Every fighter has a body type, a costume, a named signature special and a finisher in one of four styles: a heavy
 smash, a charging rush, a themed throw (apples, rockets, burgers, lightning bolts) or a ground-shaking quake. Fill
 the power meter by fighting and blocking, then cash it in.
@@ -76,6 +76,6 @@ in-game Credits screen lists every source and licence.
 
 A short first post for launch day:
 
-> **Ballot Brawl is out.** A free browser brawler where 57 politicians, tycoons and legends fight it out in teams of up
+> **Ballot Brawl is out.** A free browser brawler where 60 politicians, tycoons and legends fight it out in teams of up
 > to four. Story, Rivalry Battles, Party, a Daily Challenge and online play with friends. Works on phones too. Feedback
 > and rivalry ideas are welcome in the comments.
