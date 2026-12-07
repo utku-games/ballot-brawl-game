@@ -9,7 +9,8 @@ anyone depicted. There is no gore: knocked-out fighters just fall over.
 
 ## Status
 
-Playable: Story and Brawl modes, 57 fighters with their own body types and costumes, four arenas. See
+Playable: Story, Rivalry Battles, Daily Challenge, Training, Brawl, Party and Online (beta), 60 fighters with their
+own body types and costumes, five arenas. See
 [ROADMAP.md](ROADMAP.md).
 
 ## Modes
