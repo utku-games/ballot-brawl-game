@@ -5,6 +5,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.32.4] - 2026-12-07
+
 ### Fixed
 
 - Presses lost on fast screens: on displays faster than 60 Hz (120 Hz phones and laptops) the controls are read on
