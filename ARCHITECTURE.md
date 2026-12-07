@@ -10,7 +10,7 @@ from a framing camera. This file is the contract between subsystems.
 | Entry | `src/main.ts` | everything | wires the app into the page |
 | Game | `src/game/` | ui, view, input, audio, offline, portal, daily, story, fight, ai, roster, core | phase machine and match session; shared replays in `game/replay/` and Training in `game/training/` (pure) |
 | UI | `src/ui/` | input, portal (build target switches), daily, story, roster, core | DOM menus, HUD, touch controls |
-| View | `src/view/` | fight, roster, core | Three.js models, animation, camera, effects |
+| View | `src/view/` | fight, roster, core | Three.js models, animation, camera, effects; arenas build into an `ArenaScene` (scenery group plus a per-frame `animate`, used by The Trading Floor's ticker and paper slips) |
 | Input | `src/input/` | fight, core | keyboard, gamepad and touch to `FighterInput` |
 | Audio | `src/audio/` | core | `GameAudio` on `AudioMixer` (separate music and effects gain buses built from the engine's `MusicSequencer` and `playLayer`), the volume model `volumeModel.ts` (pure) |
 | Net | `src/net/` | fight, input, roster, view (arena kinds), core | online protocol, links and buffers (pure), build-time server settings `netConfig.ts` and `iceServers.ts`, link failures and connect deadlines `linkFailure.ts` (pure), the PeerJS adapter `peerLink.ts` and the `navigator.onLine` reader `onlineStatus.ts` |

@@ -117,6 +117,15 @@ npm run build
 
 CI, coverage floors and the engine bump procedure: [docs/development.md](docs/development.md).
 
+## Arenas
+
+The Chamber (parliament benches with a seated crowd), The Trading Floor (an exchange board with a candlestick chart,
+a scrolling ticker, trading desks, a gold bull and a bronze bear, and paper slips drifting down), The Grand Gallery,
+The Studio and The Rooftop (no walls, ring-outs). Arenas are view only: the floor size and rules are the same in all
+of them except The Rooftop's ring-outs. The scenery lives in `src/view/arenaModels.ts`; The Trading Floor's set is
+in `tradingFloorSet.ts`, its statues in `marketStatues.ts`, its fake market numbers in `marketData.ts` (pure,
+deterministic) and its screens in `marketTextures.ts` (canvas).
+
 ## Costumes
 
 Each roster entry has a `kit`: build, outfit, neckwear, headwear and hand prop, chosen from the catalogue in

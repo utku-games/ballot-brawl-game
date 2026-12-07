@@ -6,7 +6,6 @@
  * Floor rings take each team's colour and shape from the shared team markers; flashes, shake and zoom are scaled by the
  * match's motion effects (the Reduced motion setting).
  */
-import * as THREE from 'three';
 import type { MotionEffects } from '../core/motionEffects';
 import { teamMarker } from '../core/teamMarkers';
 import type { GameRenderer } from '@utku/engine';
@@ -17,7 +16,7 @@ import { creditFor, toneOf } from '../roster/credits';
 import { fighterById } from '../roster/roster';
 import { FinisherStyle } from '../roster/signatureTypes';
 import { ARENA_STYLES, type ArenaKind } from './arenaKinds';
-import { buildArena, disposeArena } from './arenaModels';
+import { buildArena, disposeArena, type ArenaScene } from './arenaModels';
 import { CameraRig } from './cameraRig';
 import type { ScreenInsets } from './screenInsets';
 import { faceTexture } from './faceTextures';
@@ -48,7 +47,7 @@ const FULL_LIGHT = 1;
 const TRAIL_EVERY = 3;
 
 export class MatchView {
-  private readonly arena: THREE.Group;
+  private readonly arena: ArenaScene;
   private readonly fighters = new Map<string, FighterView>();
   private readonly effects: HitEffects;
   private readonly camera: CameraRig;
@@ -62,7 +61,7 @@ export class MatchView {
   constructor(private readonly view: GameRenderer, state: Readonly<MatchState>, arena: ArenaKind, private readonly motion: Readonly<MotionEffects>) {
     useArenaEnvironment(view, ARENA_STYLES[arena].environment);
     this.arena = buildArena(arena);
-    view.scene.add(this.arena);
+    view.scene.add(this.arena.group);
     for (const f of state.fighters) {
       const def = fighterById(f.fighterId);
       const fv = new FighterView(def, toneOf(def.id), faceTexture(def.id), creditFor(def.id), teamMarker(f.team), f.profile.sizeScale);
@@ -110,6 +109,7 @@ export class MatchView {
     this.effects.update(dt);
     this.projectiles.update(prev.projectiles, cur.projectiles, alpha, time);
     this.extras.update(cur.items, cur.hazards, time);
+    this.arena.animate(time);
     this.time = time;
     this.view.render(dt);
   }
@@ -182,8 +182,8 @@ export class MatchView {
   }
 
   dispose(): void {
-    this.view.scene.remove(this.arena);
-    disposeArena(this.arena);
+    this.view.scene.remove(this.arena.group);
+    disposeArena(this.arena.group);
     for (const fv of this.fighters.values()) {
       this.view.scene.remove(fv.rig.root);
       fv.dispose();
