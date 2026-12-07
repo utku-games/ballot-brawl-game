@@ -43,8 +43,6 @@ export interface TargetConfig {
   readonly base: string;
   /** Builds and registers the offline service worker (sw.js). */
   readonly serviceWorker: boolean;
-  /** Keeps the Google Fonts stylesheet (Poki blocks external requests; portals get the fallback font). */
-  readonly webFonts: boolean;
   /** The portal SDK script injected into index.html at build time, or null for none. */
   readonly sdkScript: string | null;
   /** Offers Online play (PeerJS through a public signalling server). */
@@ -59,9 +57,9 @@ export interface TargetConfig {
   readonly preventPageScroll: boolean;
 }
 
-/** The direct web site: offline play, fonts, online, sharing and links, no SDK and no ads. */
+/** The direct web site: offline play, online, sharing and links, no SDK and no ads. */
 const WEB: TargetConfig = {
-  base: ROOT_BASE, serviceWorker: true, webFonts: true, sdkScript: null, online: true, shareLinks: true,
+  base: ROOT_BASE, serviceWorker: true, sdkScript: null, online: true, shareLinks: true,
   outboundLinks: true, rewardedAds: false, preventPageScroll: false,
 };
 
@@ -69,22 +67,22 @@ const WEB: TargetConfig = {
 const PORTAL_BASE = { base: RELATIVE_BASE, serviceWorker: false, preventPageScroll: true } as const;
 
 /**
- * Per target settings. itch.io allows external requests and links, so it keeps fonts, online play and credit links,
+ * Per target settings. itch.io allows external requests and links, so it keeps online play and credit links,
  * but share links would point at its iframe's CDN address, so they are hidden. CrazyGames forbids links to a playable
- * web version and Poki blocks every external request, so both drop fonts, online play (PeerJS's public server and
+ * web version and Poki blocks every external request, so both drop online play (PeerJS's public server and
  * room links) and outbound links, and both offer the rewarded continue through their SDK.
  */
 export const TARGET_CONFIGS: Readonly<Record<PortalTarget, TargetConfig>> = {
   [PortalTarget.Web]: WEB,
   [PortalTarget.Itch]: {
-    ...PORTAL_BASE, webFonts: true, sdkScript: null, online: true, shareLinks: false, outboundLinks: true, rewardedAds: false,
+    ...PORTAL_BASE, sdkScript: null, online: true, shareLinks: false, outboundLinks: true, rewardedAds: false,
   },
   [PortalTarget.CrazyGames]: {
-    ...PORTAL_BASE, webFonts: false, sdkScript: CRAZYGAMES_SDK_URL, online: false, shareLinks: false, outboundLinks: false,
+    ...PORTAL_BASE, sdkScript: CRAZYGAMES_SDK_URL, online: false, shareLinks: false, outboundLinks: false,
     rewardedAds: true,
   },
   [PortalTarget.Poki]: {
-    ...PORTAL_BASE, webFonts: false, sdkScript: POKI_SDK_URL, online: false, shareLinks: false, outboundLinks: false,
+    ...PORTAL_BASE, sdkScript: POKI_SDK_URL, online: false, shareLinks: false, outboundLinks: false,
     rewardedAds: true,
   },
 };

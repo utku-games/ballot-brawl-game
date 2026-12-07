@@ -144,6 +144,9 @@ licensed photo on Wikimedia Commons, and keeps that photo's licence (images from
 shared under the same CC BY-SA licence). Author, licence and source of every image are listed in
 `src/roster/credits.json` and on the in-game credits screen.
 
+The Bungee title font (by David Jonathan Ross) is bundled from `@fontsource/bungee` under the SIL Open Font
+Licence 1.1.
+
 To change a face, edit `scripts/faces/faceSources.json` (a Commons file name and an optional crop) and
 run `npm run faces`. Add `-- --analyze` on macOS to lift the subject from the background and find the face, eyes
 and mouth with the Vision framework (stored in `faceSources.json`, so later runs work anywhere). Non-free

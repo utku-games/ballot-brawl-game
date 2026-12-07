@@ -90,7 +90,8 @@ export function creditsScreen(parent: HTMLElement, onBack: () => void): Screen {
     make('span', '', ` by ${c.author}, `, info);
     link(info, c.license, c.licenseUrl);
   }
-  make('p', 'disclaimer', 'Code: MIT licence. Built on Three.js and the Utku engine.', root);
+  make('p', 'disclaimer', 'Code: MIT licence. Built on Three.js and the Utku engine. Title font: Bungee by David Jonathan Ross, '
+    + 'SIL Open Font Licence 1.1.', root);
   focusFirst(root);
   return { root };
 }

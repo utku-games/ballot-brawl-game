@@ -5,8 +5,9 @@
  * It is the only module that touches the page at startup, including reading and clearing a shared link's query, and it
  * starts the offline service worker's update flow (web site production builds only), told each frame whether a match runs.
  * It also starts the build target's portal session (no SDK on the web site), reports loading and tells it each frame
- * whether a match is in play.
+ * whether a match is in play. The Bungee title font is bundled from @fontsource/bungee (SIL Open Font Licence).
  */
+import '@fontsource/bungee/400.css';
 import { InputDevice } from './input/controlScheme';
 import { createGameRenderer } from '@utku/engine';
 import { AudioMixer, browserAudioContext } from './audio/audioMixer';
