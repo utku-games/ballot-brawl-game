@@ -9,6 +9,7 @@ import { DEFAULT_MOTION, parseMotion, type MotionPreference } from './motionSett
 import { DEFAULT_AUDIO, migrateAudio, type AudioSettings } from './audioSetting';
 import { browserStorage, readJson, writeJson } from '@utku/engine';
 import { Category } from '../roster/rosterTypes';
+import { parseBest } from './saveBest';
 import type { ScoreBreakdown } from '../story/scoring';
 
 const SAVE_KEY = 'ballot-brawl-save-v1';
@@ -47,12 +48,14 @@ const EMPTY_SAVE: Readonly<SaveData> = { best: {}, rivalriesWon: [], leaguesWon:
   motion: DEFAULT_MOTION };
 
 export function loadSave(): SaveData {
-  const data = readJson<SaveData>(browserStorage(), SAVE_KEY, EMPTY_SAVE);
+  const raw: unknown = readJson<unknown>(browserStorage(), SAVE_KEY, EMPTY_SAVE);
+  /** A save that is valid JSON but not an object (null, a number, a list) counts as no save at all. */
+  const data = typeof raw === 'object' && raw !== null && !Array.isArray(raw) ? (raw as Partial<SaveData>) : EMPTY_SAVE;
   const won = Array.isArray(data.rivalriesWon) ? data.rivalriesWon.filter((id) => typeof id === 'string') : [];
   const leagues = Array.isArray(data.leaguesWon) ? data.leaguesWon.filter((c) => STORY_CATEGORIES.has(c)) : [];
   const { audio, muted } = migrateAudio(data);
   return {
-    best: { ...(data.best ?? {}) }, rivalriesWon: won, leaguesWon: leagues, muted, audio,
+    best: parseBest(data.best), rivalriesWon: won, leaguesWon: leagues, muted, audio,
     controls: parseScheme(data.controls), motion: parseMotion(data.motion),
   };
 }

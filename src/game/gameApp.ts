@@ -1,6 +1,6 @@
 /**
- * The game's top-level state machine: title, rivalry battles, brawl and party setup and matches, pause and credits;
- * Story runs through StoryFlow, Audio settings through AudioSettingsFlow, online duels through OnlineFlow, the Daily
+ * The game's top-level state machine: title, rivalry battles, matches, pause and credits; Brawl and Party run through
+ * BrawlFlow, Story through StoryFlow, Audio settings through AudioSettingsFlow, online duels through OnlineFlow, the Daily
  * Challenge through DailyFlow, shared replays through ReplayFlow and Training (with the move list, also offered by the pause menu) through TrainingFlow.
  * It owns the current screen or match session, the menu backdrop and the save data, and routes each frame to whichever is active.
  * Menus are navigable by mouse, touch, keyboard and gamepad through the MenuNavigator; touch fight buttons appear only
@@ -18,18 +18,16 @@ import type { InputHub } from '../input/inputHub';
 import { Difficulty } from '../ai/aiProfile';
 import { RIVALRIES } from '../rivalry/rivalries';
 import type { Rivalry } from '../rivalry/rivalryTypes';
-import { BRAWL_ORDER, fighterById, fightersIn } from '../roster/roster';
-import { brawlCard, rivalryCard, type ShareCard } from '../share/shareCards';
+import { BRAWL_ORDER, fightersIn } from '../roster/roster';
+import { rivalryCard } from '../share/shareCards';
 import { ShareKind, type ShareTarget } from '../share/shareLink';
 import { MenuNavigator } from '../ui/menuNavigator';
 import { setReducedMotionClass } from '../ui/a11yStyles';
 import { motionEffects } from '../core/motionEffects';
 import { DEFAULT_MOTION, isReducedMotion, REDUCED_MOTION_QUERY, toggleMotion } from './motionSetting';
 import type { Screen } from '../ui/screenKit';
-import { brawlSetupScreen } from '../ui/screens/brawlSetupScreen';
-import { brawlResultScreen, creditsScreen, fullscreenHelpScreen, pauseScreen } from '../ui/screens/miscScreens';
+import { creditsScreen, fullscreenHelpScreen, pauseScreen } from '../ui/screens/miscScreens';
 import { enterFullscreen, isFullscreen, isInstalledApp } from '../ui/fullscreen';
-import { partySetupScreen } from '../ui/screens/partyScreens';
 import { trophiesScreen } from '../ui/screens/trophiesScreen';
 import { fighterPickScreen } from '../ui/screens/pickScreens';
 import { rivalryListScreen, rivalryResultScreen, rivalrySideScreen } from '../ui/screens/rivalryScreens';
@@ -37,7 +35,7 @@ import { titleScreen } from '../ui/screens/titleScreen';
 import type { TouchControls } from '../ui/touchControls';
 import { ArenaKind } from '../view/arenaKinds';
 import { MenuBackdrop } from '../view/menuBackdrop';
-import { defaultBrawl, defaultParty, RANDOM_FIGHTER, setFighter, toMatchPlan, type BrawlConfig } from './brawlConfig';
+import { BrawlFlow } from './brawlFlow';
 import type { MatchNet } from './matchNet';
 import { playerOneFighter, usesPlayerTwo, type MatchPlan } from './matchPlan';
 import type { MatchRules } from './matchRules';
@@ -64,13 +62,6 @@ const RIVALRY_SEED_RANGE = 1_000_000;
 /** What an online match sees while its pause menu is open: no buttons held, since the fight goes on. */
 const IDLE_FRAMES: Readonly<Record<PlayerId, ControlFrame>> = { [PlayerId.One]: EMPTY_FRAME, [PlayerId.Two]: EMPTY_FRAME };
 
-/** The share card for a finished Brawl or Party match, built from the plan's fighters and the winning side. */
-function resultCard(plan: Readonly<MatchPlan>, outcome: Readonly<MatchOutcome>, party: boolean): ShareCard {
-  const ids = (team: readonly { fighterId: string }[]): string[] => team.map((s) => s.fighterId);
-  const winners = outcome.winner === null ? [] : ids(plan.teams[outcome.winner]);
-  return brawlCard(plan.teams.flatMap(ids), winners, party);
-}
-
 /** What the app needs from the portal: Story's part plus a commercial break before a match. */
 export interface AppPortal extends StoryPortal {
   commercialBreak(): Promise<void>;
@@ -93,8 +84,7 @@ export class GameApp {
   private readonly backdrop: MenuBackdrop;
   private readonly save = loadSave();
   private readonly rng: Rng = createRng(Date.now());
-  private brawl: BrawlConfig = defaultBrawl(ArenaKind.Parliament);
-  private party: BrawlConfig = defaultParty(ArenaKind.Rooftop);
+  private readonly brawls: BrawlFlow;
   private rivalryDifficulty = Difficulty.Normal;
   /** Keyboard and gamepad control of the top menu screen. */
   private readonly nav: MenuNavigator;
@@ -137,6 +127,12 @@ export class GameApp {
       showTitle: () => this.showTitle(),
       play: (sfx) => this.deps.audio.play(sfx),
     }, this.save, this.rng, deps.portal);
+    this.brawls = new BrawlFlow({
+      show: (make, arena) => this.show(make, arena),
+      showOverlay: (make) => this.showOverlay(make),
+      startMatch: (plan, onEnd) => this.startMatch(plan, onEnd),
+      showTitle: () => this.showTitle(),
+    }, this.save, this.rng);
     this.replays = new ReplayFlow({
       container: deps.container,
       show: (make, arena) => this.show(make, arena),
@@ -166,8 +162,7 @@ export class GameApp {
     if (target.kind === ShareKind.Daily) return this.daily.open();
     if (target.kind === ShareKind.Replay) return this.replays.open(target.data);
     if (target.kind === ShareKind.Duel) {
-      this.brawl = setFighter(setFighter(defaultBrawl(this.brawl.arena), 0, 0, target.left), 1, 0, target.right);
-      return this.showBrawlSetup();
+      return this.brawls.openDuel(target.left, target.right);
     }
     const rivalry = RIVALRIES.find((r) => r.id === target.rivalryId);
     if (rivalry) this.showRivalrySides(rivalry);
@@ -287,8 +282,8 @@ export class GameApp {
       onRivalry: () => this.showRivalries(),
       onDaily: () => this.daily.open(),
       onTraining: () => this.training.open(),
-      onBrawl: () => this.showBrawlSetup(),
-      onParty: () => this.showPartySetup(),
+      onBrawl: () => this.brawls.openBrawl(),
+      onParty: () => this.brawls.openParty(),
       onOnline: () => this.online.open(null),
       onCredits: () => this.show((q) => creditsScreen(q, () => this.showTitle()), null),
       onTrophies: () => this.show((q) => trophiesScreen(q, this.save, () => this.showTitle()), ArenaKind.Museum),
@@ -361,64 +356,6 @@ export class GameApp {
     });
   }
 
-  // ---- brawl ----
-
-  private showBrawlSetup(): void {
-    this.show((p) => brawlSetupScreen(p, this.brawl, {
-      onChange: (c) => {
-        this.brawl = c;
-        this.showBrawlSetup();
-      },
-      onPickFighter: (team, index) => this.pickBrawlFighter(team, index),
-      onStart: () => this.startBrawl(toMatchPlan(this.brawl, this.rng)),
-      onBack: () => this.showTitle(),
-    }), this.brawl.arena);
-  }
-
-  private pickBrawlFighter(team: 0 | 1, index: number): void {
-    const fighters = BRAWL_ORDER.flatMap((c) => fightersIn(c));
-    this.show((p) => fighterPickScreen(p, { title: 'Choose a fighter', fighters, allowRandom: true, lockReason: (def) => lockReason(def, this.save) }, (id) => {
-      this.brawl = setFighter(this.brawl, team, index, id ?? RANDOM_FIGHTER);
-      this.showBrawlSetup();
-    }, () => this.showBrawlSetup()), this.brawl.arena);
-  }
-
-  private startBrawl(plan: MatchPlan): void {
-    this.startMatch(plan, (o) => {
-      const card = resultCard(plan, o, false);
-      const duel = plan.teams.every((t) => t.length === 1);
-      const team = o.winner === 0 ? 'LEFT TEAM WINS!' : 'RIGHT TEAM WINS!';
-      const title = o.winner === null ? 'DRAW!' : duel ? card.subtitle.toUpperCase() : team;
-      this.showOverlay((p) => brawlResultScreen(p, title, card, shareableReplay(o.replay), {
-        onAgain: () => this.startBrawl({ ...plan, seed: plan.seed + 1 }),
-        onSetup: () => this.showBrawlSetup(),
-        onMenu: () => this.showTitle(),
-      }));
-    });
-  }
-
-  // ---- party ----
-
-  private showPartySetup(): void {
-    this.show((p) => partySetupScreen(p, this.party, {
-      onChange: (c) => {
-        this.party = c;
-        this.showPartySetup();
-      },
-      onPickFighter: (side) => this.pickPartyFighter(side),
-      onStart: () => this.startParty(toMatchPlan(this.party, this.rng)),
-      onBack: () => this.showTitle(),
-    }), this.party.arena);
-  }
-
-  private pickPartyFighter(side: number): void {
-    const fighters = BRAWL_ORDER.flatMap((c) => fightersIn(c));
-    this.show((p) => fighterPickScreen(p, { title: 'Choose a fighter', fighters, allowRandom: true, lockReason: (def) => lockReason(def, this.save) }, (id) => {
-      this.party = setFighter(this.party, side, 0, id ?? RANDOM_FIGHTER);
-      this.showPartySetup();
-    }, () => this.showPartySetup()), this.party.arena);
-  }
-
   // ---- online ----
 
   private pickOnlineFighter(onPick: (fighterId: string) => void, onBack: () => void): void {
@@ -427,17 +364,5 @@ export class GameApp {
     this.show((p) => fighterPickScreen(p, { title: 'Choose your fighter', fighters, allowRandom: true, lockReason: (def) => lockReason(def, this.save) }, (id) => {
       onPick(id ?? open[Math.floor(this.rng() * open.length)].id);
     }, onBack), ArenaKind.Rooftop);
-  }
-
-  private startParty(plan: MatchPlan): void {
-    this.startMatch(plan, (o) => {
-      const winner = o.winner === null ? null : o.final.fighters.find((f) => f.team === o.winner);
-      const title = winner ? `${fighterById(winner.fighterId).name.toUpperCase()} WINS!` : 'DRAW!';
-      this.showOverlay((p) => brawlResultScreen(p, title, resultCard(plan, o, true), shareableReplay(o.replay), {
-        onAgain: () => this.startParty({ ...plan, seed: plan.seed + 1 }),
-        onSetup: () => this.showPartySetup(),
-        onMenu: () => this.showTitle(),
-      }));
-    });
   }
 }
