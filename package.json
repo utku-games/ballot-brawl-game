@@ -1,7 +1,7 @@
 {
   "name": "ballot-brawl",
   "private": true,
-  "version": "0.32.1",
+  "version": "0.32.2",
   "type": "module",
   "engines": {
     "node": ">=22.18.0"
@@ -22,7 +22,7 @@
     "deploy:preview": "bash scripts/deploy.sh --preview"
   },
   "dependencies": {
-    "@utku/engine": "github:utku-games/utku-engine#v0.17.0",
+    "@utku/engine": "github:utku-games/utku-engine#v0.17.1",
     "peerjs": "1.5.5",
     "three": "^0.186.1"
   },
