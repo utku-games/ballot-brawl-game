@@ -25,9 +25,6 @@ markers in `src/` or `scripts/`, no source file over 500 lines and no function o
 
 ## Docs that disagree with the code
 
-- `README.md` Status says 57 fighters and four arenas; the roster has 60 (18 politicians, 12 tycoons, 13 legends,
-  11 celebrities, 6 specials) and `src/view/arenaKinds.ts` has five arenas (Rooftop included). The same line lists
-  only Story and Brawl modes, not Rivalry Battles, Party or Online.
 - `ARCHITECTURE.md` layer table has no rows for `src/rivalry`, `src/share` or `src/dev`, so their allowed import
   directions are undocumented. The UI row omits the imports `src/ui/screens` makes from `src/net` and `src/game`. Its Modes section lists Story with three categories (Celebrities missing) and
   does not mention Rivalry Battles, Party or Online.
