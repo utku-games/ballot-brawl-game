@@ -38,6 +38,8 @@ engine `FixedStepClock`; frame data is counted in ticks.
   special, KO, time over, match end).
 - `stepMatch(state, inputs)` returns the next state; `inputs` has one `FighterInput` per fighter:
   a move vector, `punch`, `kick` and `special` presses and a held `defend`.
+- Controls polled on a rendered frame that runs no tick (displays above 60 Hz) are kept for the next tick
+  (`src/game/pendingFrames.ts`, the same merge the host uses for guest frames).
 - An attack press made while the fighter is busy (attacking, stunned) is kept in the fighter's state for
   `PRESS_BUFFER_TICKS` (0.15 s) and fires on the first tick it can act (`pressBuffer.ts`); being state, it stays
   deterministic for replays, online play and the state hash.
