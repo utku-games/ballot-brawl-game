@@ -4,9 +4,8 @@
  * The arena changes with the context (for example the chosen story category).
  */
 import type { GameRenderer } from '@utku/engine';
-import * as THREE from 'three';
 import { ARENA_STYLES, type ArenaKind } from './arenaKinds';
-import { buildArena, disposeArena } from './arenaModels';
+import { buildArena, disposeArena, type ArenaScene } from './arenaModels';
 import { useArenaEnvironment } from './renderLook';
 
 const ORBIT_RADIUS = 13;
@@ -16,7 +15,7 @@ const ORBIT_SWING = 0.6;
 const LOOK_HEIGHT = 1;
 
 export class MenuBackdrop {
-  private arena: THREE.Group | null = null;
+  private arena: ArenaScene | null = null;
   private kind: ArenaKind | null = null;
   private time = 0;
 
@@ -27,14 +26,14 @@ export class MenuBackdrop {
     this.hide();
     this.kind = kind;
     this.arena = buildArena(kind);
-    this.view.scene.add(this.arena);
+    this.view.scene.add(this.arena.group);
     useArenaEnvironment(this.view, ARENA_STYLES[kind].environment);
   }
 
   hide(): void {
     if (!this.arena) return;
-    this.view.scene.remove(this.arena);
-    disposeArena(this.arena);
+    this.view.scene.remove(this.arena.group);
+    disposeArena(this.arena.group);
     this.arena = null;
     this.kind = null;
   }
@@ -44,6 +43,7 @@ export class MenuBackdrop {
     const angle = Math.sin(this.time * ORBIT_RATE) * ORBIT_SWING;
     this.view.camera.position.set(Math.sin(angle) * ORBIT_RADIUS, ORBIT_HEIGHT, Math.cos(angle) * ORBIT_RADIUS);
     this.view.camera.lookAt(0, LOOK_HEIGHT, 0);
+    this.arena?.animate(this.time);
     this.view.render(dt);
   }
 }

@@ -100,7 +100,7 @@ function start(): void {
   const arena = ARENA_FOR_CATEGORY[category];
   applyRenderLook(view);
   useArenaEnvironment(view, ARENA_STYLES[arena].environment);
-  view.scene.add(buildArena(arena));
+  view.scene.add(buildArena(arena).group);
   const defs = fightersIn(category).slice(half * COLUMNS, (half + 1) * COLUMNS);
   const rigs = fightersIn(category).slice(half * COLUMNS, (half + 1) * COLUMNS).map((def, i) => {
     const rig = buildFighterRig(def, toneOf(def.id), faceTexture(def.id), creditFor(def.id), TEAM_COLOR);
