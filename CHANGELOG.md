@@ -12,6 +12,13 @@ All notable changes to this project are documented here. The format follows
   behind the control-free ad screen; online, replays and Training never get one. A failed or skipped break simply
   starts the match. The web site and itch.io have no ads.
 
+### Changed
+
+- The Trading Floor is rebuilt as a stock exchange: a big "Ballot Exchange" board with a candlestick chart, a
+  scrolling LED ticker of parody symbols across the wall, two side boards, a row of trading desks with chart monitors
+  and chairs, a gold bull and a bronze bear statue beside the floor, and paper slips drifting down and lying around the
+  edge. It is set dressing only; the fight is unchanged. Arenas now return an `ArenaScene` with a per-frame animation.
+
 ### Fixed
 
 - A portal ad that never calls back no longer leaves the game stuck on the "Ad playing" screen: the request gives up
