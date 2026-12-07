@@ -5,6 +5,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.32.5] - 2026-12-07
+
 ### Added
 
 - itch.io page kit in `docs/store/`: the description, tagline, tags and project settings to paste (`itch.md`), a
