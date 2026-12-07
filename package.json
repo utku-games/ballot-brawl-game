@@ -1,7 +1,7 @@
 {
   "name": "ballot-brawl",
   "private": true,
-  "version": "0.32.3",
+  "version": "0.32.4",
   "type": "module",
   "engines": {
     "node": ">=22.18.0"
