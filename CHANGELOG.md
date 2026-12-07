@@ -5,6 +5,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.32.4] - 2026-12-07
+
+### Fixed
+
+- Presses lost on fast screens: on displays faster than 60 Hz (120 Hz phones and laptops) the controls are read on
+  frames that run no simulation tick, and a Punch, Kick, Special, Taunt or Swap pressed on such a frame was dropped,
+  about half of all taps. Presses are now kept until the next tick (`src/game/pendingFrames.ts`). In a browser test,
+  a Special tapped during a punch fired 10 times out of 10, against 3 out of 5 before.
+
 ## [0.32.3] - 2026-12-07
 
 ### Fixed

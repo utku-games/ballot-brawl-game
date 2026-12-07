@@ -17,6 +17,7 @@ import { isAlive } from '../fight/matchQueries';
 import { createMatch } from '../fight/matchSetup';
 import { stepMatch } from '../fight/matchStep';
 import { PlayerId, type ControlFrame } from '../input/controlFrame';
+import { PendingFrames } from './pendingFrames';
 import { CaptionView } from '../ui/captionView';
 import { calloutFor } from './callouts';
 import { captionTexts, NO_CAPTIONS, pushCaption, tickCaptions, type CaptionQueue } from './subtitleQueue';
@@ -94,6 +95,8 @@ export class MatchSession {
   /** Records a local fight for sharing; null online and in a replay. */
   private readonly recorder: ReplayRecorder | null;
   private readonly live: LiveInputs;
+  /** Local controls kept between ticks: a display faster than the tick rate polls frames that run no tick. */
+  private readonly pending = new PendingFrames();
   private assignment: Map<PlayerId, string>;
   private time = 0;
   private slowmo = 0;
@@ -212,18 +215,21 @@ export class MatchSession {
     return away;
   }
 
-  private simulate(dt: number, frames: Readonly<Record<PlayerId, ControlFrame>>): number {
+  private simulate(dt: number, polled: Readonly<Record<PlayerId, ControlFrame>>): number {
     if (this.holdForAway(this.deps.net) && this.deps.net?.role === NetRole.Host) return 1;
     const scale = this.slowMotionScale();
     this.slowmo = Math.max(0, this.slowmo - dt);
     const plan = this.clock.advance(dt * scale);
     const net = this.deps.net;
     if (net?.role === NetRole.Guest) {
-      net.sendFrame(frames[PlayerId.One]);
+      net.sendFrame(polled[PlayerId.One]);
       for (const s of net.takeStates(plan.steps)) this.apply(s);
       return plan.alpha;
     }
-    const remote = net && plan.steps > 0 ? net.takeRemoteFrames() : NO_REMOTE_FRAMES;
+    this.pending.push(polled);
+    if (plan.steps === 0) return plan.alpha;
+    const frames = this.pending.take();
+    const remote = net ? net.takeRemoteFrames() : NO_REMOTE_FRAMES;
     for (let i = 0; i < plan.steps && this.state.phase === MatchPhase.Fighting; i += 1) {
       if (i === 0 && !net && !this.deps.replay) this.updateAssignments(frames);
       const inputs = this.inputsFor(frames, remote, i === 0);
