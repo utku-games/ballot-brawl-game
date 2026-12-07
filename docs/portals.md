@@ -132,7 +132,8 @@ The largest files are the three.js and engine vendor chunk (0.7 MB), the game (0
 
 ### itch.io
 
-1. Create the project at <https://itch.io/game/new>, Kind of project: HTML.
+1. Create the project at <https://itch.io/game/new>, Kind of project: HTML. The text, tags, settings, cover and screenshots
+   are ready in [store/itch.md](store/itch.md).
 2. Run `npm run build:itch` and upload `dist-portal/ballot-brawl-itch-<version>.zip`; tick "This file will be played
    in the browser".
 3. Set the viewport (for example 1280 x 720), enable "Mobile friendly" and the full-screen button, then save and view
