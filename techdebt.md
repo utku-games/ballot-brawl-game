@@ -11,8 +11,8 @@ markers in `src/` or `scripts/`, no source file over 500 lines and no function o
 - Resolved: `sharp` is 0.35.6 and `npm audit` (dev dependencies included) reports no vulnerabilities. The face
   pipeline re-rendered all 60 faces from the cached photos pixel for pixel the same; a full `npm run faces` run
   (network and the macOS Vision helper) has not been repeated.
-- The engine is pinned to `@utku/engine` `v0.17.0`, the newest tag (from `v0.6.0`; every release in between only
-  added API). Dependabot cannot follow the `github:` pin, so `npm run engine:check` reports the gap and bumps stay
+- The engine is pinned to `@utku/engine` `v0.17.1`, the newest tag (from `v0.6.0`; every release in between only
+  added API, and v0.17.1 only docs). Dependabot cannot follow the `github:` pin, so `npm run engine:check` reports the gap and bumps stay
   manual (docs/development.md).
 - Behind the latest releases: `three` 0.186.1 (0.187.0), `@types/three` 0.186.0 (0.187.0), `vite` 8.3.8 (8.4.1),
   `@types/node` 24.19.2 (24.19.4 in range, 26.6.11 latest).
@@ -111,7 +111,7 @@ markers in `src/` or `scripts/`, no source file over 500 lines and no function o
   from the engine's exported `MusicSequencer`, `playLayer` and `AUDIO_DEFAULTS`, because `SynthAudio` only has a master
   volume. An engine release with per-bus volumes (`setMusicVolume`, `setEffectsVolume`) would let the game drop that
   copy of the wiring; until then an engine change to the graph (bus gains, compressor, ambience) does not reach the
-  game. Engine v0.15.0 added `SynthAudio.setMix({ music, engine, sfx })` and the pin is now v0.17.0, so the mixer
+  game. Engine v0.15.0 added `SynthAudio.setMix({ music, engine, sfx })` and the pin is now v0.17.1, so the mixer
   could move onto `setMix` and drop its copy of the wiring (follow-up, not done). The mixer is tested on a fake audio context only and has not been listened to on a real device. Volumes are
   per browser, the Training and replay bars have no Audio button (the Training menu has none either), and subtitles
   cover only the finisher and special call-outs, not the other banners. `src/game/matchSession.ts` gating of captions
