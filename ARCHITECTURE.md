@@ -160,8 +160,8 @@ engine `FixedStepClock`; frame data is counted in ticks.
 
 - `PORTAL_TARGET` (web, itch, crazygames, poki; set by `scripts/portal/buildPortal.ts`) picks the build target.
   `scripts/portal/portalPlugin.ts` turns it into the Vite base path (relative on portals), output folder, plugins (the
-  service worker only on the web site, the index.html rewrite of `portalHtml.ts` that drops Google Fonts and injects the
-  SDK script) and the `__PORTAL_TARGET__` and `__PORTAL_SERVICE_WORKER__` defines read by `portal/currentTarget.ts`.
+  service worker only on the web site, the index.html rewrite of `portalHtml.ts` that injects the SDK script; the Bungee
+  font is bundled from `@fontsource/bungee` on every target) and the `__PORTAL_TARGET__` and `__PORTAL_SERVICE_WORKER__` defines read by `portal/currentTarget.ts`.
   Those are inlined constants, so each bundle holds only its own SDK adapter and portal bundles no worker code.
 - `portal/portalAdapter.ts` is the interface between the game and a portal SDK (init, loading and gameplay events,
   happy time, rewarded ad, mute setting); `crazyGamesAdapter.ts` and `pokiAdapter.ts` are thin wrappers that never

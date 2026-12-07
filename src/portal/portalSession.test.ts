@@ -4,7 +4,8 @@
  * Ads mute the game only while they play and report gameplay stopped, and a target without rewarded ads never asks.
  * The portal's own mute setting silences the game independently of ads.
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { BROWSER_TIMERS } from './adTimeout';
 import { AdResult, type PortalAdapter, type PortalMuteListener } from './portalAdapter';
 import { PortalSession } from './portalSession';
 
@@ -83,5 +84,38 @@ describe('PortalSession', () => {
     await s.rewardedAd();
     fake.muteListener?.(false);
     expect(mutes).toEqual([true, true, true, false]);
+  });
+});
+
+/** An adapter whose ad request never calls back, like an SDK that loses the request. */
+class SilentAdapter extends FakeAdapter {
+  override requestRewardedAd(): Promise<AdResult> {
+    this.calls.push('rewardedAd');
+    return new Promise(() => undefined);
+  }
+}
+
+describe('PortalSession ad timeout', () => {
+  it('ends an ad request that never calls back and lets play resume', async () => {
+    vi.useFakeTimers();
+    try {
+      const fake = new SilentAdapter(AdResult.Rewarded);
+      const mutes: boolean[] = [];
+      const s = new PortalSession(fake, true, (m) => mutes.push(m), BROWSER_TIMERS, { startMs: 50, playMs: 500 });
+      await s.start();
+      s.loaded();
+      const result = s.rewardedAd();
+      await vi.advanceTimersByTimeAsync(50);
+      await expect(result).resolves.toBe(AdResult.Unavailable);
+      expect(mutes.at(-1)).toBe(false);
+      s.frame(true);
+      expect(fake.calls.at(-1)).toBe('gameplayStart');
+      const again = s.rewardedAd();
+      await vi.advanceTimersByTimeAsync(50);
+      await expect(again).resolves.toBe(AdResult.Unavailable);
+      expect(fake.calls.filter((c) => c === 'rewardedAd')).toHaveLength(2);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

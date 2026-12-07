@@ -4,6 +4,7 @@
  * gameplay is reported stopped and the game is muted, and the portal's own mute setting is honoured as well.
  * It holds no DOM or SDK code itself, so tests drive it with a fake adapter.
  */
+import { AD_LIMITS, BROWSER_TIMERS, withAdTimeout, type AdLimits, type AdTimers } from './adTimeout';
 import { AdResult, type PortalAdapter } from './portalAdapter';
 import { INITIAL_LIFECYCLE, LifecycleEvent, PortalCall, stepLifecycle, type LifecycleState } from './portalLifecycle';
 
@@ -15,8 +16,17 @@ export class PortalSession {
   private adPlaying = false;
   private portalMuted = false;
 
-  /** rewardedAds: whether this target offers rewarded ads at all. */
-  constructor(private readonly adapter: PortalAdapter, readonly rewardedAds: boolean, private readonly mute: MuteSink) {}
+  /**
+   * rewardedAds: whether this target offers rewarded ads at all; timers and limits bound every ad request (the
+   * browser's timers and AD_LIMITS unless a test passes its own).
+   */
+  constructor(
+    private readonly adapter: PortalAdapter,
+    readonly rewardedAds: boolean,
+    private readonly mute: MuteSink,
+    private readonly timers: AdTimers = BROWSER_TIMERS,
+    private readonly limits: AdLimits = AD_LIMITS,
+  ) {}
 
   /** Initialises the SDK and reports that loading began; resolves once the game may start. */
   async start(): Promise<void> {
@@ -43,17 +53,19 @@ export class PortalSession {
     this.adapter.happyTime();
   }
 
-  /** Shows a rewarded ad with gameplay stopped and audio muted while it plays; Unavailable where the target has none. */
+  /**
+   * Shows a rewarded ad with gameplay stopped and audio muted while it plays; Unavailable where the target has none
+   * or when the ad does not start or finish in time (see adTimeout.ts).
+   */
   async rewardedAd(): Promise<AdResult> {
     if (!this.rewardedAds || this.state.adActive) return AdResult.Unavailable;
     this.dispatch(LifecycleEvent.AdRequested);
+    const onStart = (): void => {
+      this.adPlaying = true;
+      this.applyMute();
+    };
     try {
-      return await this.adapter.requestRewardedAd(() => {
-        this.adPlaying = true;
-        this.applyMute();
-      });
-    } catch {
-      return AdResult.Unavailable;
+      return await withAdTimeout((started) => this.adapter.requestRewardedAd(started), onStart, this.timers, this.limits);
     } finally {
       this.adPlaying = false;
       this.applyMute();
