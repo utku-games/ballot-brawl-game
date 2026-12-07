@@ -25,6 +25,7 @@ unchanged: root paths, the offline service worker, no SDK. `dist-portal/` is git
 | Service worker (offline play) | yes | no | no | no |
 | Portal SDK script | none | none | CrazyGames SDK v3 | Poki SDK v2 |
 | Rewarded Story continue | no | no | yes | yes |
+| Ads between matches | no | no | yes (midgame) | yes (commercialBreak) |
 | Online play | yes | yes | hidden | hidden |
 | Share buttons and shared links | yes | hidden | hidden | hidden |
 | Credit source and licence links | links | links | plain text | plain text |
@@ -61,6 +62,12 @@ time, so other portals' adapters are not in the bundle.
   one life and a retry of the same stage (damage taken so far still counts); a failed ad, no fill, an ad blocker or
   "No thanks" end the run exactly like a normal loss, and so
   does an ad that has not started 10 seconds after the request or not finished 90 seconds after it started.
+- Ads between matches: before every local match except the visit's first (Story, Rivalry, Daily, Brawl and Party;
+  not online, replays or Training), the game asks for a commercial break: Poki's `commercialBreak()`, CrazyGames'
+  `requestAd('midgame')`. None is asked within a minute of the last ad, so a rewarded continue is never followed
+  straight by a break; the portals apply their own frequency caps on top. The control-free ad screen covers the menu,
+  gameplay is reported stopped and audio muted, the same 10 s and 90 s deadlines apply, and a failed or skipped break
+  just starts the match (`src/game/breakGate.ts`).
 - Celebration: CrazyGames' `happytime` when a Story run is won. Poki has no equivalent.
 - Mute: CrazyGames' `settings.muteAudio` silences the game on top of the player's own volume settings.
 
@@ -112,7 +119,7 @@ Sources: <https://developers.poki.com/guide/sdk-html5>, <https://developers.poki
 - [x] No external requests: the font is bundled and online play is removed.
 - [x] No outgoing links.
 - [x] Arrow keys and space do not scroll the portal page.
-- [ ] **owner**: `commercialBreak()` (midgame ads before returning to gameplay) is not implemented yet.
+- [x] `commercialBreak()` before returning to gameplay: before every local match after the first.
 - [ ] **owner**: Poki asks for a 16:9 game area and static and animated thumbnails; check the layout in the Poki
   Inspector (<https://inspector.poki.dev/>).
 - [ ] **owner**: confirm the plain-text credits satisfy the licence attribution in Poki's review.

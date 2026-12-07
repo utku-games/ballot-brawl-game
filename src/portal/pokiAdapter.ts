@@ -1,7 +1,8 @@
 /**
  * The thin PortalAdapter over the Poki HTML5 SDK v2 (window.PokiSDK), injected by the Poki build only.
  * It follows https://developers.poki.com/guide/sdk-html5: init, gameLoadingFinished, gameplayStart/Stop and
- * rewardedBreak (its promise resolves true when the video was shown); Poki has no loading-start or celebration event.
+ * rewardedBreak (its promise resolves true when the video was shown) and commercialBreak (resolves when the break is
+ * over, whether or not an ad showed); Poki has no loading-start or celebration event.
  * A missing script or a failed init leaves the adapter inert: events are dropped and every ad is unavailable.
  */
 import { AdResult, type AdStartListener, type PortalAdapter } from './portalAdapter';
@@ -15,6 +16,7 @@ interface PokiSdk {
   gameplayStart(): void;
   gameplayStop(): void;
   rewardedBreak(beforeBreak?: () => void): Promise<boolean>;
+  commercialBreak(beforeBreak?: () => void): Promise<void>;
 }
 
 /** The SDK object the injected script defines, or null when it did not load. */
@@ -51,6 +53,15 @@ export class PokiAdapter implements PortalAdapter {
       return (await this.sdk.rewardedBreak(onStart)) ? AdResult.Rewarded : AdResult.Unavailable;
     } catch {
       return AdResult.Unavailable;
+    }
+  }
+
+  async requestBreak(onStart: AdStartListener): Promise<void> {
+    if (!this.sdk) return;
+    try {
+      await this.sdk.commercialBreak(onStart);
+    } catch (e: unknown) {
+      console.warn(INIT_FAILED_NOTE, e);
     }
   }
 

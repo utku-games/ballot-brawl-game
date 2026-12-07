@@ -5,6 +5,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Ads between matches on CrazyGames and Poki: before every local match except the first of a visit the game asks the
+  portal for a commercial break (Poki `commercialBreak()`, CrazyGames midgame ad), at most one a minute after any ad,
+  behind the control-free ad screen; online, replays and Training never get one. A failed or skipped break simply
+  starts the match. The web site and itch.io have no ads.
+
 ### Fixed
 
 - A portal ad that never calls back no longer leaves the game stuck on the "Ad playing" screen: the request gives up

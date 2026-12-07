@@ -51,8 +51,8 @@ markers in `src/` or `scripts/`, no source file over 500 lines and no function o
 
 - Portal builds (`src/portal/`, `scripts/portal/`, see `docs/portals.md`): nothing has been uploaded or tested on a
   real portal, so the SDK adapters follow the documented minimum only (the CrazyGames and Poki SDK calls are tested
-  against fakes). Poki's `commercialBreak()` midgame ads are not implemented, so the rewarded continue is the only
-  ad. The ad timeout (10 s to start, 90 s to finish) is tested with fake timers and fake adapters only. The PeerJS chunk is
+  against fakes). Breaks between matches (Poki `commercialBreak()`, CrazyGames `midgame`) are tested with fakes only
+  and wait for any ad to start up to 10 s behind the ad screen. The ad timeout (10 s to start, 90 s to finish) is tested with fake timers and fake adapters only. The PeerJS chunk is
   still in the CrazyGames and Poki builds although online play is hidden there, and online play is not integrated with
   CrazyGames' invite and room features. Share links stay hidden on itch.io because the game does not know its public
   page address; a configurable share base URL would bring them back. Replays and Training count as gameplay for the

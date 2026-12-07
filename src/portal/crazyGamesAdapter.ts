@@ -1,13 +1,16 @@
 /**
  * The thin PortalAdapter over the CrazyGames HTML5 SDK v3 (window.CrazyGames.SDK), injected by the CrazyGames build only.
  * It follows https://docs.crazygames.com/sdk/game/ (loadingStart/Stop, gameplayStart/Stop, happytime, the muteAudio
- * setting) and https://docs.crazygames.com/sdk/video-ads/ (requestAd 'rewarded' with adStarted, adFinished, adError).
+ * setting) and https://docs.crazygames.com/sdk/video-ads/ (requestAd 'rewarded' or 'midgame' with adStarted, adFinished,
+ * adError).
  * A missing script or a failed init leaves the adapter inert: events are dropped and every ad is unavailable.
  */
 import { AdResult, type AdStartListener, type PortalAdapter, type PortalMuteListener } from './portalAdapter';
 
 /** The ad type of a rewarded video in requestAd. */
 const REWARDED_AD = 'rewarded';
+/** The ad type of a break between matches. */
+const MIDGAME_AD = 'midgame';
 const INIT_FAILED_NOTE = 'CrazyGames SDK unavailable';
 
 /** The part of the CrazyGames settings object the game reads. */
@@ -59,11 +62,20 @@ export class CrazyGamesAdapter implements PortalAdapter {
   happyTime(): void { this.call((s) => s.game.happytime()); }
 
   requestRewardedAd(onStart: AdStartListener): Promise<AdResult> {
+    return this.requestAd(REWARDED_AD, onStart);
+  }
+
+  async requestBreak(onStart: AdStartListener): Promise<void> {
+    await this.requestAd(MIDGAME_AD, onStart);
+  }
+
+  /** Requests an ad of type; Rewarded when it finished, Unavailable on any error or without the SDK. */
+  private requestAd(type: string, onStart: AdStartListener): Promise<AdResult> {
     const sdk = this.sdk;
     if (!sdk) return Promise.resolve(AdResult.Unavailable);
     return new Promise((resolve) => {
       try {
-        sdk.ad.requestAd(REWARDED_AD, {
+        sdk.ad.requestAd(type, {
           adStarted: onStart,
           adFinished: () => resolve(AdResult.Rewarded),
           adError: () => resolve(AdResult.Unavailable),

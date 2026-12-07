@@ -170,7 +170,9 @@ engine `FixedStepClock`; frame data is counted in ticks.
   `GameApp.inPlay` (a session with no overlay) every frame.
 - Story (`game/storyFlow.ts`) asks after every fight `story/rewardedContinue.ts` (pure) whether to go on, offer the
   run's one rewarded continue (only where `TARGET.rewardedAds`) or end; the ad runs through `PortalSession`, which
-  mutes `GameAudio` while it plays. UI hides Online, share buttons and credit links per the target's switches.
+  mutes `GameAudio` while it plays. Every local match after the visit's first goes through `game/breakGate.ts`, which
+  asks `PortalSession.commercialBreak()` for an ad between matches (spaced at least a minute after any ad) behind the
+  control-free ad screen; online, replays and Training never get one. UI hides Online, share buttons and credit links per the target's switches.
 - `scripts/portal/buildChecks.ts` and `sizeReport.ts` (pure) check each build's output and size limits, and
   `zipArchive.ts` writes the upload zip. See `docs/portals.md`.
 

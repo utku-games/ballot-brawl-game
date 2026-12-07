@@ -25,6 +25,11 @@ class FakeAdapter implements PortalAdapter {
     onStart();
     return this.result instanceof Error ? Promise.reject(this.result) : Promise.resolve(this.result);
   }
+  requestBreak(onStart: () => void): Promise<void> {
+    this.calls.push('break');
+    onStart();
+    return Promise.resolve();
+  }
   watchMute(listener: PortalMuteListener): void { this.muteListener = listener; }
 }
 
@@ -101,7 +106,7 @@ describe('PortalSession ad timeout', () => {
     try {
       const fake = new SilentAdapter(AdResult.Rewarded);
       const mutes: boolean[] = [];
-      const s = new PortalSession(fake, true, (m) => mutes.push(m), BROWSER_TIMERS, { startMs: 50, playMs: 500 });
+      const s = new PortalSession(fake, true, (m) => mutes.push(m), { timers: BROWSER_TIMERS, limits: { startMs: 50, playMs: 500 }, now: () => 0, breakGapMs: 0 });
       await s.start();
       s.loaded();
       const result = s.rewardedAd();
@@ -117,5 +122,49 @@ describe('PortalSession ad timeout', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe('PortalSession commercial breaks', () => {
+  /** A session on a clock the test sets, with a one-minute gap between ads. */
+  function paced(rewardedAds = true): { s: PortalSession; fake: FakeAdapter; mutes: boolean[]; clock: { t: number } } {
+    const fake = new FakeAdapter(AdResult.Rewarded);
+    const mutes: boolean[] = [];
+    const clock = { t: 0 };
+    const pacing = { timers: BROWSER_TIMERS, limits: { startMs: 1000, playMs: 1000 }, now: () => clock.t, breakGapMs: 60_000 };
+    return { s: new PortalSession(fake, rewardedAds, (m) => mutes.push(m), pacing), fake, mutes, clock };
+  }
+
+  it('shows a break with gameplay stopped and audio muted while it plays', async () => {
+    const { s, fake, mutes } = paced();
+    await s.start();
+    s.loaded();
+    s.frame(true);
+    await s.commercialBreak();
+    expect(fake.calls.slice(-3)).toEqual(['gameplayStop', 'break', 'gameplayStart']);
+    expect(mutes).toEqual([true, false]);
+  });
+
+  it('skips a break within the gap after any ad, and shows one after it', async () => {
+    const { s, fake, clock } = paced();
+    await s.start();
+    s.loaded();
+    await s.rewardedAd();
+    clock.t = 59_999;
+    await s.commercialBreak();
+    expect(fake.calls).not.toContain('break');
+    clock.t = 60_000;
+    await s.commercialBreak();
+    expect(fake.calls.filter((c) => c === 'break')).toHaveLength(1);
+    clock.t = 90_000;
+    await s.commercialBreak();
+    expect(fake.calls.filter((c) => c === 'break')).toHaveLength(1);
+  });
+
+  it('never asks where the target has no ads', async () => {
+    const { s, fake } = paced(false);
+    await s.start();
+    await s.commercialBreak();
+    expect(fake.calls).not.toContain('break');
   });
 });

@@ -1,6 +1,6 @@
 /**
  * Tests for the thin SDK adapters against fake SDK globals: each forwards the documented calls, turns the SDK's ad
- * answers into AdResult, and never throws when the SDK script is missing or misbehaves.
+ * answers into AdResult, runs commercial breaks, and never throws when the SDK script is missing or misbehaves.
  * The fakes follow the documented minimum of CrazyGames SDK v3 and Poki SDK v2.
  * The adapters read window, so the tests give the Node test run a window object of their own.
  */
@@ -55,6 +55,17 @@ describe('CrazyGamesAdapter', () => {
     }
   });
 
+  it('runs a break as a midgame ad and always lets the game go on', async () => {
+    for (const mode of ['finish', 'error', 'throw'] as const) {
+      const sdk = crazySdk(mode);
+      setWindow({ CrazyGames: { SDK: sdk } });
+      const a = new CrazyGamesAdapter();
+      await a.init();
+      await expect(a.requestBreak(() => undefined)).resolves.toBeUndefined();
+      expect(sdk.ad.requestAd).toHaveBeenCalledWith('midgame', expect.any(Object));
+    }
+  });
+
   it('is inert without the SDK or after a failed init', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     setWindow({});
@@ -81,6 +92,10 @@ describe('PokiAdapter', () => {
         before?.();
         return shown instanceof Error ? Promise.reject(shown) : Promise.resolve(shown);
       }),
+      commercialBreak: vi.fn((before?: () => void) => {
+        before?.();
+        return shown instanceof Error ? Promise.reject(shown) : Promise.resolve();
+      }),
     };
   }
 
@@ -106,6 +121,20 @@ describe('PokiAdapter', () => {
     }
   });
 
+  it('runs a commercial break and survives a failing one', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    for (const shown of [true, new Error('x')]) {
+      const sdk = pokiSdk(shown);
+      setWindow({ PokiSDK: sdk });
+      const a = new PokiAdapter();
+      await a.init();
+      const started = vi.fn();
+      await expect(a.requestBreak(started)).resolves.toBeUndefined();
+      expect(sdk.commercialBreak).toHaveBeenCalledOnce();
+      expect(started).toHaveBeenCalledOnce();
+    }
+  });
+
   it('is inert without the SDK', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     setWindow({});
@@ -113,6 +142,7 @@ describe('PokiAdapter', () => {
     await a.init();
     a.gameplayStart();
     expect(await a.requestRewardedAd(() => undefined)).toBe(AdResult.Unavailable);
+    await expect(a.requestBreak(() => undefined)).resolves.toBeUndefined();
   });
 });
 
@@ -120,5 +150,8 @@ describe('NO_PORTAL', () => {
   it('never has an ad', async () => {
     await NO_PORTAL.init();
     expect(await NO_PORTAL.requestRewardedAd(() => undefined)).toBe(AdResult.Unavailable);
+    const started = vi.fn();
+    await NO_PORTAL.requestBreak(started);
+    expect(started).not.toHaveBeenCalled();
   });
 });
