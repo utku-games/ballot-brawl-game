@@ -21,8 +21,9 @@ warning and the build uses the defaults instead, so a typo never breaks the game
 These are not done by the code; each costs money or needs an account.
 
 1. Pick a TURN relay (below), note its URLs, username and credential.
-2. Set the variables in the hosting platform's build environment (Vercel: Project Settings, Environment Variables)
-   or in a local `.env.local` for testing. Never commit them: `.env` and `.env.*` are gitignored.
+2. Put the variables in a local `.env.local` at the repository root. `npm run deploy` builds on this machine and
+   uploads the finished files (`scripts/deploy.sh`), so Vercel's own Environment Variables are never read; the local
+   file is what reaches the build. Never commit it: `.env` and `.env.*` are gitignored.
 3. Redeploy, then test from two different networks (for example home Wi-Fi and a phone hotspot with Wi-Fi off).
    In Chrome, `chrome://webrtc-internals` shows whether the selected candidate pair is `relay`.
 
