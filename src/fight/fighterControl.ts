@@ -1,7 +1,7 @@
 /**
  * Per-fighter rules of one tick: action timers, guard regeneration, facing, starting attacks or defending, and walking.
  * A fighter can only act from Idle or Defend; attacks and taunts lock facing and movement until they finish, and Punch or Kick become the kit's charge or evasive move when the stick points toward or away from the opponent.
- * The SPECIAL button fires the Finisher when the meter is full (emptying it), otherwise the fighter's signature special when it has recharged; moves with a dash (charge moves, evasive moves, the Rush finisher) carry the fighter along its facing.
+ * Attack presses made while the fighter is busy are buffered briefly (pressBuffer.ts). The SPECIAL button fires the Finisher when the meter is full (emptying it), otherwise the fighter's signature special when it has recharged; moves with a dash (charge moves, evasive moves, the Rush finisher) carry the fighter along its facing.
  */
 import {
   BASE_WALK_SPEED, DEFEND_SPEED_SCALE, GETUP_INVULNERABLE_TICKS, GUARD_MAX, GUARD_REGEN_PER_TICK, METER_MAX,
@@ -11,6 +11,7 @@ import { ActionKind, type FightEvent, type FighterInput, type FighterState } fro
 import { nearestEnemy } from './matchQueries';
 import { AttackButton, attackFor, stickDirection } from './moveKits';
 import { isActiveFrame, isDashFrame, MoveKind, moveData, moveDuration, SPECIAL_COOLDOWN_TICKS } from './moves';
+import { holdPress, releasePress } from './pressBuffer';
 
 /** Facing changes only when the enemy is farther than this, so stacked bodies do not spin. */
 const FACING_MIN_DISTANCE = 0.05;
@@ -125,7 +126,9 @@ export function controlFighter(
 ): void {
   if (canAct(f)) {
     faceNearestEnemy(f, fighters);
-    chooseAction(f, input, events);
+    chooseAction(f, releasePress(f, input), events);
+  } else {
+    holdPress(f, input);
   }
   dash(f);
   rehit(f);

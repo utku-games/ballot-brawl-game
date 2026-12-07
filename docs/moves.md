@@ -21,7 +21,9 @@ still (or moving sideways), the plain punch or kick. Each fighter's kit comes fr
 ## Signature specials
 
 Every fighter also has a named signature special on the Special button (`src/roster/signatureSpecials.ts`), which
-recharges for 6 seconds after use. With a full meter the same button fires the Finisher instead. Specials use one of
+recharges for 6 seconds after use. With a full meter the same button fires the Finisher instead. A press made while
+the fighter is still busy (in a move or stunned) is remembered for 0.15 seconds (`PRESS_BUFFER_TICKS`) and fires as
+soon as the fighter can act, the same as Punch and Kick. Specials use one of
 seven mechanics (`src/fight/specialLibrary.ts`):
 
 | Mechanic | How it plays | For example |

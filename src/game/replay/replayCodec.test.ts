@@ -108,6 +108,17 @@ describe('replay codec', () => {
     for (let n = 0; n < text.length; n += 1) expect(failureOf(text.slice(0, n))).toBe(ReplayFailure.Corrupt);
   });
 
+  it('rejects links from before press buffering (format 1) as incompatible', () => {
+    expect(REPLAY_FORMAT_VERSION).toBe(2);
+    const old = withHeader((w, log) => {
+      w.varint(1);
+      writePlan(w, log.plan);
+      w.varint(log.ticks);
+      w.varint(log.finalHash);
+    });
+    expect(failureOf(old)).toBe(ReplayFailure.Incompatible);
+  });
+
   it('rejects another format version as incompatible', () => {
     const next = withHeader((w, log) => {
       w.varint(REPLAY_FORMAT_VERSION + 1);

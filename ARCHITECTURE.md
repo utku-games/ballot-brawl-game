@@ -38,6 +38,9 @@ engine `FixedStepClock`; frame data is counted in ticks.
   special, KO, time over, match end).
 - `stepMatch(state, inputs)` returns the next state; `inputs` has one `FighterInput` per fighter:
   a move vector, `punch`, `kick` and `special` presses and a held `defend`.
+- An attack press made while the fighter is busy (attacking, stunned) is kept in the fighter's state for
+  `PRESS_BUFFER_TICKS` (0.15 s) and fires on the first tick it can act (`pressBuffer.ts`); being state, it stays
+  deterministic for replays, online play and the state hash.
 - Defending takes no damage from any hit but drains the guard; an empty guard breaks and stuns.
 - The power meter fills from dealing, taking and blocking hits; when full, `special` performs the
   fighter's finisher, a slow heavy hit that deals far more damage (no gore, only a dramatic hit).

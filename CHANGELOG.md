@@ -5,6 +5,21 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.32.3] - 2026-12-07
+
+### Fixed
+
+- A Punch, Kick or Special pressed while the fighter is still busy (finishing a move, stunned, just swapped in) is no
+  longer lost: it is remembered for 0.15 seconds and fires as soon as the fighter can act. Taps on a lit SPECIAL
+  button used to be ignored this way, most often on phones.
+- Phones in landscape: the SPECIAL button label uses the compact size like the other buttons, and the title menu's
+  settings row spans both columns so the Credits button no longer stretches.
+
+### Changed
+
+- Replay link format version 2: links recorded before the press buffer would play out differently, so they are
+  rejected with the "made with another version" message.
+
 ## [0.32.2] - 2026-12-07
 
 ### Changed

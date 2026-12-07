@@ -77,6 +77,7 @@ export const MENU_CSS = `
   .screen { padding-top: max(8px, env(safe-area-inset-top)); padding-bottom: max(8px, env(safe-area-inset-bottom)); gap: 6px; }
   .screen h1 { font-size: 30px; text-shadow: 0 3px 0 #6a2a00; } .screen h2 { font-size: 22px; } .tagline { font-size: 13px; }
   .menu-col { display: grid; grid-template-columns: 1fr 1fr; width: min(620px, 100%); gap: 6px; }
+  .menu-col > .menu-row { grid-column: 1 / -1; }
   .menu-btn { font-size: 15px; padding: 7px 12px; } .controls-hint, .disclaimer { font-size: 10px; } }
 .controls-hint { font-size: 12px; color: ${THEME.inkSoft}; text-align: center; }
 `;

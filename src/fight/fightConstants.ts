@@ -76,3 +76,6 @@ export const SEPARATION_STRENGTH = 0.5;
 export const SPAWN_FRONT_X = 3;
 export const SPAWN_ROW_SPACING_X = 1.2;
 export const SPAWN_SPACING_Z = 1.6;
+
+/** Ticks an attack press is remembered while the fighter cannot act (0.15 s), so a tap just before a move ends counts. */
+export const PRESS_BUFFER_TICKS = 9;
