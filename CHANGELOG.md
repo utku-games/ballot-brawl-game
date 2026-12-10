@@ -5,6 +5,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.33.1] - 2026-12-10
+
 ### Changed
 
 - Engine v0.17.3 and `three` 0.187.0 (was engine v0.17.1 and `three` 0.186).
