@@ -11,17 +11,15 @@ markers in `src/` or `scripts/`, no source file over 500 lines and no function o
 - Resolved: `sharp` is 0.35.6 and `npm audit` (dev dependencies included) reports no vulnerabilities. The face
   pipeline re-rendered all 60 faces from the cached photos pixel for pixel the same; a full `npm run faces` run
   (network and the macOS Vision helper) has not been repeated.
-- The engine is pinned to `@utku/engine` `v0.17.1`, the newest tag (from `v0.6.0`; every release in between only
-  added API, and v0.17.1 only docs). Dependabot cannot follow the `github:` pin, so `npm run engine:check` reports the gap and bumps stay
-  manual (docs/development.md).
+- The engine is pinned to `@utku/engine` `v0.17.3`, the newest tag. `npm run engine:check` reports any gap; bumps
+  are manual (docs/development.md), as are all dependency updates since Dependabot was removed (2026-12-10).
 - Updated 2026-12-07: `vite` 8.4.1, `vitest` and `@vitest/coverage-v8` 5.1.2, `@types/node` 24.19.4. `three` and
   `@types/three` 0.187.0 with engine v0.17.3 since 2026-12-10. `@types/node` stays on the 24 line (26 is the latest) to match the Node it targets.
 - `package.json` declares Node 22.18 or newer (native TypeScript for the scripts), but only Node 25.2.1 is tested
   (locally and in CI via `.nvmrc`). Node 25 is past its end of life; move `.nvmrc` to a supported line (24 LTS or 26)
   once the gates pass on it.
-- CI needs the `ENGINE_READ_TOKEN` secret (Actions and Dependabot) to install the private engine; until the owner adds
-  it, every CI run fails at `npm ci`. Dependabot's npm updates also need it, or org access to the engine repository,
-  to resolve the lockfile.
+- CI needs the `ENGINE_READ_TOKEN` secret to install the private engine; on 2026-12-10 GitHub rejected the stored
+  token, so every CI run fails at `npm ci` until the owner saves a new one (docs/development.md).
 
 ## Docs that disagree with the code
 
