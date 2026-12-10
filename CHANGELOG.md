@@ -5,6 +5,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.33.2] - 2026-12-10
+
+### Removed
+
+- Dependabot (`.github/dependabot.yml`); dependency updates are manual, as described in `docs/development.md`.
+
 ## [0.33.1] - 2026-12-10
 
 ### Changed
