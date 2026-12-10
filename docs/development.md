@@ -1,7 +1,7 @@
 # Development upkeep
 
 How the repository checks itself and how its dependencies are kept current: the CI workflow, the coverage floors,
-Dependabot and the manual engine bump.
+manual dependency updates and the manual engine bump.
 
 ## Continuous integration
 
@@ -15,8 +15,7 @@ commit SHAs (the version is in a comment next to each) and the workflow token is
 The engine repository is private, so `npm ci` needs a token. Owner step, once:
 
 1. Create a fine-grained personal access token with **Contents: read** on `utku-games/utku-engine` only.
-2. Add it to this repository as the Actions secret `ENGINE_READ_TOKEN`, and also as a Dependabot secret of the same
-   name, so CI on Dependabot's pull requests can install the engine.
+2. Add it to this repository as the Actions secret `ENGINE_READ_TOKEN`.
 
 The token is passed to `npm ci` only, through per-step git settings that send every GitHub URL over HTTPS with it;
 pull requests from forks get no secrets and fail at that step.
@@ -30,9 +29,8 @@ are added, never lower them to get a pass.
 
 ## Dependency updates
 
-`.github/dependabot.yml` opens pull requests into `develop`: npm packages weekly (minor and patch updates grouped
-into one pull request, majors one by one; `three` and `@types/three` included), and the workflow's actions monthly.
-Dependabot cannot follow the engine's `github:` tag pin, so the engine is ignored there.
+Updates are manual; Dependabot is off. Run `npm outdated` and `npm audit`, update with `npm install <pkg>@<version>`,
+and run the same gates as an engine bump. `three` and `@types/three` move together with the engine's peer range.
 
 ## Bumping the engine
 
