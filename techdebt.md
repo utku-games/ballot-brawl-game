@@ -14,9 +14,8 @@ markers in `src/` or `scripts/`, no source file over 500 lines and no function o
 - The engine is pinned to `@utku/engine` `v0.17.1`, the newest tag (from `v0.6.0`; every release in between only
   added API, and v0.17.1 only docs). Dependabot cannot follow the `github:` pin, so `npm run engine:check` reports the gap and bumps stay
   manual (docs/development.md).
-- Updated 2026-12-07: `vite` 8.4.1, `vitest` and `@vitest/coverage-v8` 5.1.2, `@types/node` 24.19.4. Still behind:
-  `three` and `@types/three` 0.186 (0.187.0 is out), blocked because the engine v0.17.1 requires `three` `^0.186.0`;
-  bump it in the engine first. `@types/node` stays on the 24 line (26 is the latest) to match the Node it targets.
+- Updated 2026-12-07: `vite` 8.4.1, `vitest` and `@vitest/coverage-v8` 5.1.2, `@types/node` 24.19.4. `three` and
+  `@types/three` 0.187.0 with engine v0.17.3 since 2026-12-10. `@types/node` stays on the 24 line (26 is the latest) to match the Node it targets.
 - `package.json` declares Node 22.18 or newer (native TypeScript for the scripts), but only Node 25.2.1 is tested
   (locally and in CI via `.nvmrc`). Node 25 is past its end of life; move `.nvmrc` to a supported line (24 LTS or 26)
   once the gates pass on it.
