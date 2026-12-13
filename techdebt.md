@@ -1,6 +1,8 @@
 # Tech debt
 
-Open items, newest first. Recorded 2026-12-04 from a full read of the code, tests and build.
+Open items, newest first. Recorded 2026-12-04 from a full read of the code, tests and build;
+reviewed 2026-12-14 at 0.33.2 (`npm test` 144 files and 1227 tests, vendor chunk 763.37 kB, 215.14 kB gzip, no source
+file over 450 lines).
 
 Baseline on that date (version 0.22.1, Node 25.2.1): `npm run typecheck` is clean, `npm test` passes 66 files and
 379 tests, `vite build` succeeds (vendor chunk 756.77 kB, 213.99 kB gzip). No `TODO`, `FIXME`, `XXX` or `HACK`
@@ -109,7 +111,7 @@ markers in `src/` or `scripts/`, no source file over 500 lines and no function o
   from the engine's exported `MusicSequencer`, `playLayer` and `AUDIO_DEFAULTS`, because `SynthAudio` only has a master
   volume. An engine release with per-bus volumes (`setMusicVolume`, `setEffectsVolume`) would let the game drop that
   copy of the wiring; until then an engine change to the graph (bus gains, compressor, ambience) does not reach the
-  game. Engine v0.15.0 added `SynthAudio.setMix({ music, engine, sfx })` and the pin is now v0.17.1, so the mixer
+  game. Engine v0.15.0 added `SynthAudio.setMix({ music, engine, sfx })` and the pin is now v0.17.3, so the mixer
   could move onto `setMix` and drop its copy of the wiring (follow-up, not done). The mixer is tested on a fake audio context only and has not been listened to on a real device. Volumes are
   per browser, the Training and replay bars have no Audio button (the Training menu has none either), and subtitles
   cover only the finisher and special call-outs, not the other banners. `src/game/matchSession.ts` gating of captions
@@ -121,7 +123,7 @@ markers in `src/` or `scripts/`, no source file over 500 lines and no function o
 
 - CI runs on pull requests and by hand only (no push or scheduled runs); each portal build script repeats the
   typecheck, so a CI run typechecks four times.
-- `vite.config.ts` raises `chunkSizeWarningLimit` to 900 kB to silence the 756.77 kB vendor chunk; 20 modules import
+- `vite.config.ts` raises `chunkSizeWarningLimit` to 900 kB to silence the vendor chunk (763.37 kB at 0.33.2); 20 modules import
   `three` as a whole namespace (`import * as THREE`), so there is no headroom check on bundle growth.
 
 ## Improvement ideas
