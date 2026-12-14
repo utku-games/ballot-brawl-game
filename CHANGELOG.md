@@ -7,6 +7,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- CLAUDE.md points to the studio standards in utku-games/gaming-hq (visual bar, feedback loop, asset pipeline).
 - `techdebt.md` reviewed at 0.33.2: engine pin v0.17.3 in the audio mixer item and the vendor chunk re-measured.
 
 ## [0.33.2] - 2026-12-10
