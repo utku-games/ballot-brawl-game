@@ -1,6 +1,8 @@
 # Tech debt
 
-Open items, newest first. Recorded 2026-12-04 from a full read of the code, tests and build.
+Open items, newest first. Recorded 2026-12-04 from a full read of the code, tests and build;
+reviewed 2026-12-14 at 0.33.2 (`npm test` 144 files and 1227 tests, vendor chunk 763.37 kB, 215.14 kB gzip, no source
+file over 450 lines).
 
 Baseline on that date (version 0.22.1, Node 25.2.1): `npm run typecheck` is clean, `npm test` passes 66 files and
 379 tests, `vite build` succeeds (vendor chunk 756.77 kB, 213.99 kB gzip). No `TODO`, `FIXME`, `XXX` or `HACK`
@@ -11,10 +13,10 @@ markers in `src/` or `scripts/`, no source file over 500 lines and no function o
 - Resolved: `sharp` is 0.35.6 and `npm audit` (dev dependencies included) reports no vulnerabilities. The face
   pipeline re-rendered all 60 faces from the cached photos pixel for pixel the same; a full `npm run faces` run
   (network and the macOS Vision helper) has not been repeated.
-- The engine is pinned to `@utku/engine` `v0.17.3`, the newest tag. `npm run engine:check` reports any gap; bumps
+- The engine is pinned to `@utku/engine` `v0.19.0`, the newest tag. `npm run engine:check` reports any gap; bumps
   are manual (docs/development.md), as are all dependency updates since Dependabot was removed (2026-12-10).
 - Updated 2026-12-07: `vite` 8.4.1, `vitest` and `@vitest/coverage-v8` 5.1.2, `@types/node` 24.19.4. `three` and
-  `@types/three` 0.187.0 with engine v0.17.3 since 2026-12-10. `@types/node` stays on the 24 line (26 is the latest) to match the Node it targets.
+  `@types/three` 0.187.0 since 2026-12-10; engine v0.19.0 since 2026-12-15. `@types/node` stays on the 24 line (26 is the latest) to match the Node it targets.
 - `package.json` declares Node 22.18 or newer (native TypeScript for the scripts), but only Node 25.2.1 is tested
   (locally and in CI via `.nvmrc`). Node 25 is past its end of life; move `.nvmrc` to a supported line (24 LTS or 26)
   once the gates pass on it.
@@ -109,7 +111,7 @@ markers in `src/` or `scripts/`, no source file over 500 lines and no function o
   from the engine's exported `MusicSequencer`, `playLayer` and `AUDIO_DEFAULTS`, because `SynthAudio` only has a master
   volume. An engine release with per-bus volumes (`setMusicVolume`, `setEffectsVolume`) would let the game drop that
   copy of the wiring; until then an engine change to the graph (bus gains, compressor, ambience) does not reach the
-  game. Engine v0.15.0 added `SynthAudio.setMix({ music, engine, sfx })` and the pin is now v0.17.1, so the mixer
+  game. Engine v0.15.0 added `SynthAudio.setMix({ music, engine, sfx })` and the pin is now v0.19.0, so the mixer
   could move onto `setMix` and drop its copy of the wiring (follow-up, not done). The mixer is tested on a fake audio context only and has not been listened to on a real device. Volumes are
   per browser, the Training and replay bars have no Audio button (the Training menu has none either), and subtitles
   cover only the finisher and special call-outs, not the other banners. `src/game/matchSession.ts` gating of captions
@@ -117,11 +119,27 @@ markers in `src/` or `scripts/`, no source file over 500 lines and no function o
 - The menu DOM tests run in jsdom (a new dev dependency); under Node 25 its `localStorage` is shadowed by Node's own
   experimental one, so the save tests stub `window.localStorage` instead.
 
+## Visual quality
+
+The baseline review (2026-12-15, `docs/review/baseline/review.md`) scored Composition, Assets, Materials, Lighting,
+Atmosphere and Character and camera at 2 and Performance at 4, against the written bar only (no reference images yet;
+the owner adds them to `~/Desktop/gamescreenshots/ballot-brawl/`). Its top gaps:
+
+1. Fighter bodies are single-colour primitives; they need beveled vinyl toy bodies with costume detail (an assets gap).
+2. The Rooftop and Grand Gallery sets are boxes, gradients and flat walls; they need modelled props and a sunset
+   skyline (an assets gap).
+3. Head cards are unlit stickers with no paper border and mixed source styles (photo, painting, sketch, bust).
+4. Materials are flat colours with one sheen; no visible ambient occlusion, and dark suits merge into dark floors.
+5. Every shot has an empty foreground floor; each arena needs a foreground lip and floor dressing.
+
+Smaller items from the review: finisher callouts cover head cards, fighters can interpenetrate (Trading Floor), and
+the "READY?" intro text is low-contrast grey.
+
 ## Tooling
 
 - CI runs on pull requests and by hand only (no push or scheduled runs); each portal build script repeats the
   typecheck, so a CI run typechecks four times.
-- `vite.config.ts` raises `chunkSizeWarningLimit` to 900 kB to silence the 756.77 kB vendor chunk; 20 modules import
+- `vite.config.ts` raises `chunkSizeWarningLimit` to 900 kB to silence the vendor chunk (876.78 kB, 249.23 kB gzip with engine v0.19.0, which pulls in the glTF, EXR and HDR loaders unused); 20 modules import
   `three` as a whole namespace (`import * as THREE`), so there is no headroom check on bundle growth.
 
 ## Improvement ideas

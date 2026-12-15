@@ -5,6 +5,23 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.33.3] - 2026-12-15
+
+### Added
+
+- Art direction (`docs/art-direction.md`): the polished stylized toy-diorama look, the palette per arena, budgets,
+  camera rules, the four fixed review cameras and what "basic" looks like for this game.
+- Review capture script `scripts/review/capture.mjs`: drives the dev server in headless Chromium with a pinned clock
+  and random seed and saves the four review cameras plus a frame-rate sample.
+- Baseline screenshots and an independent baseline review in `docs/review/baseline/` (no look changes).
+
+### Changed
+
+- Engine v0.19.0 (was v0.17.3). Only the pin moves: the game uses none of the new modules yet, so nothing looks or
+  plays differently. The download grows by about 34 kB gzip, because the engine's entry now imports the glTF, EXR and HDR loaders.
+- CLAUDE.md points to the studio standards in utku-games/gaming-hq (visual bar, feedback loop, asset pipeline).
+- `techdebt.md` reviewed at 0.33.2: engine pin v0.17.3 in the audio mixer item and the vendor chunk re-measured.
+
 ## [0.33.2] - 2026-12-10
 
 ### Removed
