@@ -119,6 +119,22 @@ markers in `src/` or `scripts/`, no source file over 500 lines and no function o
 - The menu DOM tests run in jsdom (a new dev dependency); under Node 25 its `localStorage` is shadowed by Node's own
   experimental one, so the save tests stub `window.localStorage` instead.
 
+## Visual quality
+
+The baseline review (2026-12-15, `docs/review/baseline/review.md`) scored Composition, Assets, Materials, Lighting,
+Atmosphere and Character and camera at 2 and Performance at 4, against the written bar only (no reference images yet;
+the owner adds them to `~/Desktop/gamescreenshots/ballot-brawl/`). Its top gaps:
+
+1. Fighter bodies are single-colour primitives; they need beveled vinyl toy bodies with costume detail (an assets gap).
+2. The Rooftop and Grand Gallery sets are boxes, gradients and flat walls; they need modelled props and a sunset
+   skyline (an assets gap).
+3. Head cards are unlit stickers with no paper border and mixed source styles (photo, painting, sketch, bust).
+4. Materials are flat colours with one sheen; no visible ambient occlusion, and dark suits merge into dark floors.
+5. Every shot has an empty foreground floor; each arena needs a foreground lip and floor dressing.
+
+Smaller items from the review: finisher callouts cover head cards, fighters can interpenetrate (Trading Floor), and
+the "READY?" intro text is low-contrast grey.
+
 ## Tooling
 
 - CI runs on pull requests and by hand only (no push or scheduled runs); each portal build script repeats the

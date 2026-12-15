@@ -5,8 +5,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Studio standards
 
 This game follows utku-games/gaming-hq: STANDARDS.md (visual bar, screenshot feedback loop, quality gate) and
-PIPELINE.md (assets as GLB/glTF from the shared store, licences, placeholders). Its art direction belongs in
-docs/art-direction.md (not written yet). Visual work runs the feedback loop before it counts as done.
+PIPELINE.md (assets as GLB/glTF from the shared store, licences, placeholders). Its art direction is
+docs/art-direction.md; review screenshots come from `scripts/review/capture.mjs`. Visual work runs the feedback loop before it counts as done.
 
 ## Commands
 
