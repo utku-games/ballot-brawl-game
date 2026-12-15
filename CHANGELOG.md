@@ -5,6 +5,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.33.3] - 2026-12-15
+
 ### Added
 
 - Art direction (`docs/art-direction.md`): the polished stylized toy-diorama look, the palette per arena, budgets,
