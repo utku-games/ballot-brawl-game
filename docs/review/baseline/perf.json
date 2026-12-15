@@ -1,0 +1,18 @@
+{
+  "chamber-intro": {
+    "fps": 120,
+    "sampleSeconds": 3
+  },
+  "trading-exchange": {
+    "fps": 97,
+    "sampleSeconds": 3
+  },
+  "rooftop-team": {
+    "fps": 70,
+    "sampleSeconds": 3
+  },
+  "lineup-legends": {
+    "fps": 70,
+    "sampleSeconds": 3
+  }
+}

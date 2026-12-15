@@ -119,6 +119,8 @@ CI, coverage floors and the engine bump procedure: [docs/development.md](docs/de
 
 ## Arenas
 
+The target look, palette, budgets and review cameras are in [docs/art-direction.md](docs/art-direction.md).
+
 The Chamber (parliament benches with a seated crowd), The Trading Floor (an exchange board with a candlestick chart,
 a scrolling ticker, trading desks, a gold bull and a bronze bear, and paper slips drifting down), The Grand Gallery,
 The Studio and The Rooftop (no walls, ring-outs). Arenas are view only: the floor size and rules are the same in all

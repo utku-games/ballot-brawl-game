@@ -5,6 +5,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Art direction (`docs/art-direction.md`): the polished stylized toy-diorama look, the palette per arena, budgets,
+  camera rules, the four fixed review cameras and what "basic" looks like for this game.
+- Review capture script `scripts/review/capture.mjs`: drives the dev server in headless Chromium with a pinned clock
+  and random seed and saves the four review cameras plus a frame-rate sample.
+- Baseline screenshots and an independent baseline review in `docs/review/baseline/` (no look changes).
+
 ### Changed
 
 - CLAUDE.md points to the studio standards in utku-games/gaming-hq (visual bar, feedback loop, asset pipeline).
