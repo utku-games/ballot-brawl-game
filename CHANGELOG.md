@@ -15,6 +15,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- Engine v0.19.0 (was v0.17.3). Only the pin moves: the game uses none of the new modules yet, so nothing looks or
+  plays differently. The download grows by about 34 kB gzip, because the engine's entry now imports the glTF, EXR and HDR loaders.
 - CLAUDE.md points to the studio standards in utku-games/gaming-hq (visual bar, feedback loop, asset pipeline).
 - `techdebt.md` reviewed at 0.33.2: engine pin v0.17.3 in the audio mixer item and the vendor chunk re-measured.
 
