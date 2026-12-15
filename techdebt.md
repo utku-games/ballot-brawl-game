@@ -13,10 +13,10 @@ markers in `src/` or `scripts/`, no source file over 500 lines and no function o
 - Resolved: `sharp` is 0.35.6 and `npm audit` (dev dependencies included) reports no vulnerabilities. The face
   pipeline re-rendered all 60 faces from the cached photos pixel for pixel the same; a full `npm run faces` run
   (network and the macOS Vision helper) has not been repeated.
-- The engine is pinned to `@utku/engine` `v0.17.3`, the newest tag. `npm run engine:check` reports any gap; bumps
+- The engine is pinned to `@utku/engine` `v0.19.0`, the newest tag. `npm run engine:check` reports any gap; bumps
   are manual (docs/development.md), as are all dependency updates since Dependabot was removed (2026-12-10).
 - Updated 2026-12-07: `vite` 8.4.1, `vitest` and `@vitest/coverage-v8` 5.1.2, `@types/node` 24.19.4. `three` and
-  `@types/three` 0.187.0 with engine v0.17.3 since 2026-12-10. `@types/node` stays on the 24 line (26 is the latest) to match the Node it targets.
+  `@types/three` 0.187.0 since 2026-12-10; engine v0.19.0 since 2026-12-15. `@types/node` stays on the 24 line (26 is the latest) to match the Node it targets.
 - `package.json` declares Node 22.18 or newer (native TypeScript for the scripts), but only Node 25.2.1 is tested
   (locally and in CI via `.nvmrc`). Node 25 is past its end of life; move `.nvmrc` to a supported line (24 LTS or 26)
   once the gates pass on it.
@@ -111,7 +111,7 @@ markers in `src/` or `scripts/`, no source file over 500 lines and no function o
   from the engine's exported `MusicSequencer`, `playLayer` and `AUDIO_DEFAULTS`, because `SynthAudio` only has a master
   volume. An engine release with per-bus volumes (`setMusicVolume`, `setEffectsVolume`) would let the game drop that
   copy of the wiring; until then an engine change to the graph (bus gains, compressor, ambience) does not reach the
-  game. Engine v0.15.0 added `SynthAudio.setMix({ music, engine, sfx })` and the pin is now v0.17.3, so the mixer
+  game. Engine v0.15.0 added `SynthAudio.setMix({ music, engine, sfx })` and the pin is now v0.19.0, so the mixer
   could move onto `setMix` and drop its copy of the wiring (follow-up, not done). The mixer is tested on a fake audio context only and has not been listened to on a real device. Volumes are
   per browser, the Training and replay bars have no Audio button (the Training menu has none either), and subtitles
   cover only the finisher and special call-outs, not the other banners. `src/game/matchSession.ts` gating of captions
@@ -139,7 +139,7 @@ the "READY?" intro text is low-contrast grey.
 
 - CI runs on pull requests and by hand only (no push or scheduled runs); each portal build script repeats the
   typecheck, so a CI run typechecks four times.
-- `vite.config.ts` raises `chunkSizeWarningLimit` to 900 kB to silence the vendor chunk (763.37 kB at 0.33.2); 20 modules import
+- `vite.config.ts` raises `chunkSizeWarningLimit` to 900 kB to silence the vendor chunk (876.78 kB, 249.23 kB gzip with engine v0.19.0, which pulls in the glTF, EXR and HDR loaders unused); 20 modules import
   `three` as a whole namespace (`import * as THREE`), so there is no headroom check on bundle growth.
 
 ## Improvement ideas
