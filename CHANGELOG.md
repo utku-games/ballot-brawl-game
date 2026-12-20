@@ -5,6 +5,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Art direction (`docs/art-direction.md`) rewritten against the owner's references: the 3D brawl and its gameplay stay,
+  and the look moves from a toy diorama to an arcade fighter presentation (outlined, banded-shaded figures, painted
+  layered stages with reacting spectators, the classic fighting-game HUD and callouts, a lower front camera).
+
 ## [0.33.3] - 2026-12-15
 
 ### Added
