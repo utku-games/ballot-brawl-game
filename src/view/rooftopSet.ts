@@ -1,0 +1,111 @@
+/**
+ * The Rooftop's set: the open fighting slab with its safety-yellow edge, a worn concrete surface with a painted helipad,
+ * lower neighbouring roofs dressed with rooftop plant from the asset store, and a painted sunset skyline in two layers.
+ * The neighbouring roofs sit well below and away from the slab, so fighters knocked off still fall clear of them.
+ * buildRooftopSet adds the pieces to the arena group; nothing here animates.
+ */
+import * as THREE from 'three';
+import { ARENA_HALF_DEPTH, ARENA_HALF_WIDTH } from '../core/arena';
+import type { ArenaStyle } from './arenaKinds';
+import { box, place, type ArenaMaterials } from './arenaKit';
+import type { WearSpec } from './floorWear';
+import type { SkylineSpec } from './skylinePaint';
+import { floorWearOverlay, skylineCard, type SkylineBand } from './stagePaint';
+import { placeStoreProps, type PropPlacement } from './stageProps';
+
+const HALF = 2;
+/** Depth of the platform slab and the width of its painted edge line, meters. */
+const ROOF_SLAB = 1.6;
+const EDGE_LINE = 0.18;
+/** Neighbouring roofs: tops below the slab, gap to the slab, reach outwards and the building depth below them. */
+const BACK_ROOF_TOP = -5;
+const SIDE_ROOF_TOP = -3.5;
+const ROOF_GAP = 3.5;
+const BACK_ROOF_DEPTH = 16;
+const SIDE_ROOF_WIDTH = 14;
+const SIDE_ROOF_FRONT = 4;
+const BUILDING_DROP = 40;
+const PARAPET = 0.45;
+const BACK_FRONT_Z = -ARENA_HALF_DEPTH - ROOF_GAP;
+const SIDE_INNER_X = ARENA_HALF_WIDTH + ROOF_GAP;
+const ROOF_SPAN_X = SIDE_INNER_X + SIDE_ROOF_WIDTH;
+
+/** Worn concrete on the slab: grime at the edges, skid scuffs, a yellow apron line and a helipad ring and H. */
+const SLAB_WEAR: WearSpec = {
+  widthM: ARENA_HALF_WIDTH * HALF, depthM: ARENA_HALF_DEPTH * HALF, pxPerM: 64, seed: 41,
+  grime: 0x1c1a22, grimeStrength: 0.55, scuffs: 0x101014, paint: 0xffc84a,
+  markings: [
+    { kind: 'rect', inset: 0.55, width: 0.12 },
+    { kind: 'circle', radius: 2.6, width: 0.22 },
+    { kind: 'letterH', size: 2.2, width: 0.3 },
+  ],
+};
+
+/** The near layer of the backdrop: dusky violet towers with a warm sunset rim and a few lit windows. */
+const MID_SKYLINE: SkylineSpec = {
+  width: 1024, height: 256, seed: 7, body: 0x2c2440, rim: 0xd9805a, window: 0xffd27a, litShare: 0.22,
+  minHeight: 0.45, maxHeight: 0.95, minWidth: 30, maxWidth: 78, roofShare: 0.55,
+};
+const MID_BAND: SkylineBand = { radius: 50, bottom: -22, top: 18, arc: Math.PI * 1.4, repeats: 3 };
+
+/** The far layer: taller, hazier towers that the sunset fog almost swallows. */
+const FAR_SKYLINE: SkylineSpec = {
+  width: 1024, height: 256, seed: 19, body: 0x6c5a88, rim: 0xc9909a, window: 0xffe3a8, litShare: 0.06,
+  minHeight: 0.35, maxHeight: 1, minWidth: 24, maxWidth: 60, roofShare: 0.3,
+};
+const FAR_BAND: SkylineBand = { radius: 74, bottom: -16, top: 32, arc: Math.PI * 1.6, repeats: 2 };
+
+/** Rooftop plant on the neighbouring roofs, facing the fight; railings line the back roof's front edge. */
+const RAILING_LENGTH = 4;
+const RAILING_COUNT = 7;
+function plantPlacements(): PropPlacement[] {
+  const back = BACK_ROOF_TOP;
+  const side = SIDE_ROOF_TOP;
+  const props: PropPlacement[] = [
+    { id: 'brawl-roof-tank', x: -7.5, y: back, z: -14, turn: 0.3 },
+    { id: 'brawl-roof-ac', x: -2.5, y: back, z: -10.5, turn: 0 },
+    { id: 'brawl-roof-ac', x: 1, y: back, z: -11, turn: 0 },
+    { id: 'brawl-roof-vent', x: 5, y: back, z: -10, turn: -0.4 },
+    { id: 'brawl-roof-mast', x: 9.5, y: back, z: -15, turn: 0 },
+    { id: 'brawl-roof-ac', x: -SIDE_INNER_X - 4, y: side, z: -3, turn: Math.PI / HALF },
+    { id: 'brawl-roof-vent', x: SIDE_INNER_X + 3, y: side, z: -1, turn: 0.2 },
+    { id: 'brawl-roof-tank', x: SIDE_INNER_X + 6, y: side, z: -9, turn: -0.5 },
+    { id: 'brawl-roof-mast', x: -SIDE_INNER_X - 7, y: side, z: -11, turn: 0 },
+  ];
+  for (let i = 0; i < RAILING_COUNT; i += 1) {
+    const x = (i - (RAILING_COUNT - 1) / HALF) * RAILING_LENGTH;
+    props.push({ id: 'brawl-roof-railing', x, y: back, z: BACK_FRONT_Z - PARAPET, turn: 0 });
+  }
+  return props;
+}
+
+function addSlab(group: THREE.Group, m: ArenaMaterials): void {
+  place(group, box(ARENA_HALF_WIDTH * HALF, ROOF_SLAB, ARENA_HALF_DEPTH * HALF, m.floor), 0, -ROOF_SLAB / HALF, 0);
+  for (const side of [-1, 1]) {
+    place(group, box(ARENA_HALF_WIDTH * HALF, 0.02, EDGE_LINE, m.edge), 0, 0.005, side * (ARENA_HALF_DEPTH - EDGE_LINE / HALF));
+    place(group, box(EDGE_LINE, 0.02, ARENA_HALF_DEPTH * HALF, m.edge), side * (ARENA_HALF_WIDTH - EDGE_LINE / HALF), 0.005, 0);
+  }
+  group.add(floorWearOverlay(SLAB_WEAR, 0));
+}
+
+/** A neighbouring building seen from above: its roof, a parapet round it and its walls dropping out of sight. */
+function addBuilding(group: THREE.Group, m: ArenaMaterials, x0: number, x1: number, z0: number, z1: number, top: number): void {
+  const w = x1 - x0;
+  const d = z1 - z0;
+  const cx = (x0 + x1) / HALF;
+  const cz = (z0 + z1) / HALF;
+  place(group, box(w, BUILDING_DROP, d, m.wall), cx, top - BUILDING_DROP / HALF, cz);
+  place(group, box(w - 0.2, 0.06, d - 0.2, m.accent), cx, top + 0.03, cz);
+  place(group, box(w, PARAPET, 0.25, m.accent), cx, top + PARAPET / HALF, z1 - 0.125);
+  place(group, box(w, 0.08, 0.3, m.trim), cx, top + PARAPET + 0.04, z1 - 0.15);
+}
+
+/** Adds the Rooftop's set to group. */
+export function buildRooftopSet(group: THREE.Group, _style: ArenaStyle, m: ArenaMaterials): void {
+  addSlab(group, m);
+  addBuilding(group, m, -ROOF_SPAN_X, ROOF_SPAN_X, BACK_FRONT_Z - BACK_ROOF_DEPTH, BACK_FRONT_Z, BACK_ROOF_TOP);
+  addBuilding(group, m, -ROOF_SPAN_X, -SIDE_INNER_X, BACK_FRONT_Z + 0.01, SIDE_ROOF_FRONT, SIDE_ROOF_TOP);
+  addBuilding(group, m, SIDE_INNER_X, ROOF_SPAN_X, BACK_FRONT_Z + 0.01, SIDE_ROOF_FRONT, SIDE_ROOF_TOP);
+  group.add(skylineCard(FAR_SKYLINE, FAR_BAND), skylineCard(MID_SKYLINE, MID_BAND));
+  placeStoreProps(group, plantPlacements(), null);
+}

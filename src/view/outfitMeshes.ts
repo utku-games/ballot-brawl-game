@@ -9,16 +9,19 @@ import { RigBuildError } from '../core/errors';
 import { Build, Headwear, Neckwear, Outfit, Prop } from '../roster/lookTypes';
 import type { FighterLook } from '../roster/rosterTypes';
 import { Anchor, ColorSlot, Shape, type Paint, type PartSpec } from './partSpec';
-import { bandsForPaint } from './surfaceLooks';
+import { bandsForPaint, type ToonBands } from './surfaceLooks';
 import { createFighterMaterial, type FighterMaterial } from './toonMaterials';
 
 /** Trousers are the main colour darkened by this factor. */
 export const PANTS_DARKEN = 0.7;
 const SEGMENTS = 14;
+const WHITE = 0xffffff;
 const RATIO_STEPS = 100;
 
 export class MaterialSet {
   private readonly byColor = new Map<string, FighterMaterial>();
+  private readonly bandsByMaterial = new Map<FighterMaterial, Readonly<ToonBands>>();
+  private readonly painted = new Map<string, FighterMaterial>();
   private readonly slots: Readonly<Record<Exclude<ColorSlot, ColorSlot.Fixed>, number>>;
 
   constructor(look: Readonly<FighterLook>, tone: number) {
@@ -40,6 +43,31 @@ export class MaterialSet {
     if (!m) {
       m = createFighterMaterial(color, bands);
       this.byColor.set(key, m);
+      this.bandsByMaterial.set(m, bands);
+    }
+    return m;
+  }
+
+  /** True for a costume material this set made (not a merged, vertex-painted one). */
+  owns(material: THREE.Material): boolean {
+    return this.bandsByMaterial.has(material as FighterMaterial);
+  }
+
+  /** The bands a material of this set was made with. */
+  bandsOf(material: FighterMaterial): Readonly<ToonBands> {
+    const bands = this.bandsByMaterial.get(material);
+    if (!bands) throw new RigBuildError('Material does not belong to this fighter');
+    return bands;
+  }
+
+  /** A white material for merged meshes that carry their colours per vertex, one per band setting. */
+  vertexPainted(bands: Readonly<ToonBands>): FighterMaterial {
+    const key = `${bands.steps}:${bands.shadowLevel}`;
+    let m = this.painted.get(key);
+    if (!m) {
+      m = createFighterMaterial(WHITE, bands);
+      m.vertexColors = true;
+      this.painted.set(key, m);
     }
     return m;
   }
@@ -49,12 +77,14 @@ export class MaterialSet {
   }
 
   all(): FighterMaterial[] {
-    return [...this.byColor.values()];
+    return [...this.byColor.values(), ...this.painted.values()];
   }
 
   dispose(): void {
-    for (const m of this.byColor.values()) m.dispose();
+    for (const m of this.all()) m.dispose();
     this.byColor.clear();
+    this.painted.clear();
+    this.bandsByMaterial.clear();
   }
 }
 

@@ -31,18 +31,18 @@ export const ARENA_GRADE: ColorGrade = {
 export const BLOOM_THRESHOLD = 1.6;
 
 /** A faint white edge light so dark suits stand out against the dark arena backdrops. */
-export const FIGHTER_RIM: RimLight = { color: 0xffffff, strength: 0.35, power: 3 };
+export const FIGHTER_RIM: RimLight = { color: 0xffffff, strength: 0.55, power: 3 };
 
 /** Pushes shadow lookups off the surface so hard toon bands show no speckled acne where light grazes a body. */
 export const SHADOW_NORMAL_BIAS = 0.12;
 
 /**
- * Even, dark ink round every figure and set piece, drawn from depth: about two pixels, a deep plum rather than black so
+ * Even, dark ink round every figure and set piece, drawn from depth: about three and a half pixels, a deep plum rather than black so
  * it sits with the saturated palette, and fading out with distance so back walls and skylines stay painted, not inked.
  */
 export const ARCADE_OUTLINES: Outlines = {
   color: 0x1a1220,
-  thickness: 2.2,
+  thickness: 3.4,
   threshold: 0.2,
   opacity: 0.95,
   fadeDistance: 45,

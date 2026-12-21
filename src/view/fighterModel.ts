@@ -3,7 +3,8 @@
  * and the photo sticker head.
  * It returns the pivots the animator drives (hips, torso, shoulders, head), the head card, the dizzy stars and the
  * fighter's own materials, which all flash on hits.
- * Costume shapes come from the pure part lists; hands and neck use the photo's measured skin tone.
+ * Costume shapes come from the pure part lists; hands and neck use the photo's measured skin tone, and the parts are then
+ * merged into a few meshes (fighterMerge.ts) so each fighter costs a handful of draw calls.
  */
 import * as THREE from 'three';
 import type { FaceCredit } from '../roster/credits';
@@ -15,6 +16,7 @@ import { HEAD_CARD_SIZE, HEAD_GRID, HeadCard } from './headCard';
 import { headwearHeight, headwearParts } from './headwearParts';
 import { neckwearParts } from './neckwearParts';
 import { outfitLayout } from './outfitParts';
+import { mergeBody, mergeOnPivot } from './fighterMerge';
 import { attachParts, MaterialSet } from './outfitMeshes';
 import { Anchor, ColorSlot, type Paint } from './partSpec';
 import { skirtFold } from './poseLogic';
@@ -43,6 +45,8 @@ export interface FighterRig {
   skirtRadius: number;
   materials: MaterialSet;
   flashMaterials: FighterMaterial[];
+  /** Merged geometry only this fighter uses, freed with it. */
+  ownGeometry: THREE.BufferGeometry[];
   ringMaterial: THREE.MeshBasicMaterial;
   markerMaterial: THREE.MeshBasicMaterial;
 }
@@ -171,9 +175,12 @@ export function buildFighterRig(def: FighterDef, tone: number, face: THREE.Textu
   const skirtRadius = Math.max(0, ...parts.filter((p) => p.anchor === Anchor.Body).map((p) => p.size[0] / 2));
   const { head, card, stars } = buildHead(kit, torso, face, credit);
   const markerHeight = headPivotHeight(dims) + HEAD_CARD_SIZE + headwearHeight(def.look.headwear);
+  const marks = buildRingAndMarker(root, teamColor, ringShape, markerHeight);
+  const merges = [mergeBody(root, new Set([head, marks.ring, marks.marker]), kit.materials), mergeOnPivot(head, kit.materials), mergeOnPivot(card.mesh, kit.materials)];
   return {
     root, body, torso, head, card, stars, armL: left.shoulder, armR: right.shoulder, grip: right.grip, legL, legR,
-    ...buildRingAndMarker(root, teamColor, ringShape, markerHeight), skirt, skirtRadius, materials: kit.materials, flashMaterials: kit.materials.all(),
+    ...marks, skirt, skirtRadius, materials: kit.materials, flashMaterials: kit.materials.all(),
+    ownGeometry: merges.flatMap((m) => m.geometries),
   };
 }
 

@@ -6,6 +6,7 @@
  * Floor rings take each team's colour and shape from the shared team markers; flashes, shake and zoom are scaled by the
  * match's motion effects (the Reduced motion setting).
  */
+import * as THREE from 'three';
 import type { MotionEffects } from '../core/motionEffects';
 import { teamMarker } from '../core/teamMarkers';
 import type { GameRenderer } from '@utku/engine';
@@ -27,7 +28,11 @@ import { ProjectileView } from './projectileView';
 import { ExtrasView } from './extrasView';
 import { HAZARD_SOURCE } from '../fight/hazards';
 import { useArenaEnvironment } from './renderLook';
+import { spreadCards } from './cardSpread';
 
+/** Scratch vectors for the head-card spread. */
+const screenRight = new THREE.Vector3();
+const headPoint = new THREE.Vector3();
 const HIT_HEIGHT = 1.4;
 const FLOOR_HEIGHT = 0.1;
 /** Hit reactions by move family, so directional moves land like the punch or kick they grew from. */
@@ -99,12 +104,21 @@ export class MatchView {
     for (const [slot, fv] of this.fighters) fv.setMarker(markers.get(slot) ?? null);
   }
 
+  /** Nudges stacked head cards apart across the screen so a clinch still shows two faces. */
+  private spreadHeads(cameraQuat: THREE.Quaternion): void {
+    const views = [...this.fighters.values()];
+    screenRight.set(1, 0, 0).applyQuaternion(cameraQuat);
+    const across = views.map((v) => v.rig.head.getWorldPosition(headPoint).dot(screenRight));
+    spreadCards(across).forEach((dx, i) => views[i].setCardNudge(dx));
+  }
+
   render(prev: Readonly<MatchState>, cur: Readonly<MatchState>, alpha: number, time: number, dt: number): void {
     const living = cur.fighters.filter(isAlive);
     const framed = cur.phase === MatchPhase.Over || living.length === 0 ? cur.fighters : living;
     this.camera.update(framed, dt, this.firstFrame);
     const cameraQuat = this.view.camera.quaternion;
     cur.fighters.forEach((f, i) => this.fighters.get(f.slotId)?.update(prev.fighters[i] ?? f, f, alpha, time, dt, cameraQuat));
+    this.spreadHeads(cameraQuat);
     this.firstFrame = false;
     this.effects.update(dt);
     this.projectiles.update(prev.projectiles, cur.projectiles, alpha, time);

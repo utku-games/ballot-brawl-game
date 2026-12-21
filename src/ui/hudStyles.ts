@@ -12,6 +12,10 @@ export const POWER_PANEL_MAX_PX = 48;
 const CAPTION_GAP_PX = 12;
 /** Height of a caption from the bottom safe area: above the power panel, so captions never cover it. */
 export const CAPTION_BOTTOM_PX = POWER_PANEL_MAX_PX + CAPTION_GAP_PX;
+/** Special-move callouts: dark outline and drop, and the light and deep ends of their gold gradient (art direction). */
+const CALLOUT_INK = '#6a3a10';
+const CALLOUT_TOP = '#fff3b0';
+const CALLOUT_LOW = '#f08a1a';
 
 export const HUD_CSS = `
 .hud { position: fixed; inset: 0; pointer-events: none; font-family: ${THEME.bodyFont}; color: ${THEME.ink};
@@ -48,7 +52,10 @@ export const HUD_CSS = `
 .hud-ready.on { visibility: visible; animation: hud-pulse 0.6s ease-in-out infinite alternate; }
 .hud-banner { position: absolute; left: 0; right: 0; top: 34%; text-align: center; font-family: ${THEME.font};
   font-size: clamp(36px, 10vw, 110px); color: ${THEME.ink}; text-shadow: 0 6px 0 #000, 0 0 30px ${THEME.gold}; opacity: 0; }
-.hud-banner.small { font-size: clamp(22px, 5.5vw, 56px); color: ${THEME.gold}; }
+.hud-banner.small { top: 15%; font-size: clamp(22px, 5.5vw, 56px); color: transparent; -webkit-text-stroke: 3px ${CALLOUT_INK};
+  background: linear-gradient(180deg, ${CALLOUT_TOP} 0%, ${THEME.gold} 55%, ${CALLOUT_LOW} 100%); -webkit-background-clip: text; background-clip: text;
+  text-shadow: none; filter: drop-shadow(0 5px 0 ${CALLOUT_INK}); }
+.hud-banner.small.show { animation: hud-callout 1.4s ease-out forwards; }
 .hud-banner.show { animation: hud-banner 1.4s ease-out forwards; }
 .hud-banner.hold { opacity: 1; animation: none; }
 .hud-captions { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(max(10px, env(safe-area-inset-bottom)) + ${CAPTION_BOTTOM_PX}px);
@@ -60,6 +67,7 @@ export const HUD_CSS = `
   .hud-face { width: 22px; height: 22px; } .hud-name { font-size: 10px; } .hud-bar { height: 6px; } .hud-timer { font-size: 24px; }
   .hud-power { width: clamp(140px, 24vw, 260px); } .hud-ready { font-size: 11px; } }
 @keyframes hud-banner { 0% { opacity: 0; transform: scale(2.2); } 15% { opacity: 1; transform: scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: scale(0.9); } }
+@keyframes hud-callout { 0% { opacity: 0; transform: scale(2.2); } 12% { opacity: 1; transform: scale(0.9); } 20% { transform: scale(1.06); } 28% { transform: scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: scale(0.95); } }
 @keyframes hud-caption-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @keyframes hud-pulse { from { opacity: 0.55; } to { opacity: 1; } }
 `;

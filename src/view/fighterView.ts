@@ -76,6 +76,11 @@ export class FighterView {
     if (color !== null) this.rig.markerMaterial.color.setHex(color);
   }
 
+  /** Shifts the head card sideways across the screen (meters), to keep it from stacking on a neighbour's. */
+  setCardNudge(dx: number): void {
+    this.rig.card.mesh.position.x = dx;
+  }
+
   /** Sends the fighter flying from a big knockout, starting now. */
   launch(time: number): void {
     this.launchStart = time;
@@ -208,5 +213,6 @@ export class FighterView {
     this.showHeld(null);
     this.rig.card.dispose();
     this.rig.materials.dispose();
+    for (const g of this.rig.ownGeometry) g.dispose();
   }
 }

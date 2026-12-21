@@ -1,6 +1,6 @@
 /**
  * Builds the arena scenery: the fighting floor sized from the shared arena bounds, a border, and themed set pieces
- * behind it (green benches with a seated crowd and a carved Speaker's chair, an exchange floor from tradingFloorSet.ts, or marble columns with picture frames).
+ * behind it (green benches with a seated crowd and a carved Speaker's chair, an exchange floor from tradingFloorSet.ts, a rooftop from rooftopSet.ts, or marble columns with picture frames).
  * Surfaces use the engine's material presets named in each arena's style (wood, polished marble, velvet, gold trim), with a procedural floor pattern; every arena shares one small material set, so it stays cheap on phones.
  * Each arena kind adds its own set pieces through a small builder function.
  */
@@ -11,7 +11,9 @@ import { BACK_Z, FLOOR_THICKNESS, WALL_HEIGHT, WALL_WIDTH, arenaMaterials, box, 
 import { addPanelling, addSconces, addSpeakerChair, addWindows } from './arenaDressing';
 import { seatsOnBenches, type BenchRow, type SeatGap } from './crowdLayout';
 import { buildCrowd } from './crowdView';
+import { buildRooftopSet } from './rooftopSet';
 import { buildTradingFloorSet, type ArenaAnimator } from './tradingFloorSet';
+import { DISPOSED_FLAG, OWN_MATERIAL_FLAG, SHARED_FLAG } from './stageProps';
 
 const BORDER = 0.6;
 /** The Chamber: bench row height step, depth and front position, seat spacing, and the room's dressing. */
@@ -29,16 +31,6 @@ const PROP_COUNT = 7;
 const PROP_SPACING = (ARENA_HALF_WIDTH * 2) / (PROP_COUNT - 1);
 /** Width of the Studio's red carpet, meters. */
 const CARPET_WIDTH = 2.4;
-/** The Rooftop: depth of the platform slab, width of its painted edge line, and the skyline far below and behind. */
-const ROOF_SLAB = 1.6;
-const EDGE_LINE = 0.18;
-const SKYLINE_COUNT = 14;
-const SKYLINE_RADIUS = 26;
-const SKYLINE_SPREAD = Math.PI * 1.2;
-const SKYLINE_MIN_TOP = -10;
-const SKYLINE_TOP_RANGE = 14;
-const BUILDING_WIDTH = 4;
-const BUILDING_HEIGHT = 40;
 
 function buildFloor(group: THREE.Group, m: ArenaMaterials): void {
   place(group, box(ARENA_HALF_WIDTH * 2 + BORDER * 2, FLOOR_THICKNESS, ARENA_HALF_DEPTH * 2 + BORDER * 2, m.edge), 0, -FLOOR_THICKNESS / 2 - 0.01, 0);
@@ -100,21 +92,9 @@ function buildStudio(group: THREE.Group, style: ArenaStyle, m: ArenaMaterials): 
   return null;
 }
 
-/** An open platform: a thick slab with a painted edge line and a city skyline around and below it, and no walls. */
+/** An open platform with neighbouring roofs below and a painted skyline (rooftopSet.ts), and no walls. */
 function buildRooftop(group: THREE.Group, style: ArenaStyle, m: ArenaMaterials): ArenaAnimator | null {
-  place(group, box(ARENA_HALF_WIDTH * 2, ROOF_SLAB, ARENA_HALF_DEPTH * 2, m.floor), 0, -ROOF_SLAB / 2, 0);
-  for (const side of [-1, 1]) {
-    place(group, box(ARENA_HALF_WIDTH * 2, 0.02, EDGE_LINE, m.edge), 0, 0.005, side * (ARENA_HALF_DEPTH - EDGE_LINE / 2));
-    place(group, box(EDGE_LINE, 0.02, ARENA_HALF_DEPTH * 2, m.edge), side * (ARENA_HALF_WIDTH - EDGE_LINE / 2), 0.005, 0);
-  }
-  for (let i = 0; i < SKYLINE_COUNT; i += 1) {
-    const angle = Math.PI + (i / (SKYLINE_COUNT - 1) - 0.5) * SKYLINE_SPREAD;
-    const top = SKYLINE_MIN_TOP + ((i * 7) % SKYLINE_COUNT) / SKYLINE_COUNT * SKYLINE_TOP_RANGE;
-    const x = Math.sin(angle) * SKYLINE_RADIUS;
-    const z = Math.cos(angle) * SKYLINE_RADIUS;
-    place(group, box(BUILDING_WIDTH, BUILDING_HEIGHT, BUILDING_WIDTH, i % 2 === 0 ? m.wall : m.accent), x, top - BUILDING_HEIGHT / 2, z);
-    place(group, box(BUILDING_WIDTH * 0.7, 0.3, 0.05, m.glow(style.trim)), x, top - 1.5, z + BUILDING_WIDTH / 2 + 0.03);
-  }
+  buildRooftopSet(group, style, m);
   return null;
 }
 
@@ -142,15 +122,23 @@ export function buildArena(kind: ArenaKind): ArenaScene {
   return { group, animate: BUILDERS[kind](group, style, materials) ?? STILL };
 }
 
-/** Frees the arena's geometries, its materials and their textures (floor pattern and screen pictures), each once. */
+/**
+ * Frees the arena's geometries, its materials and their textures (floor pattern and screen pictures), each once.
+ * Store props share their geometry and materials with the store library, so only the materials the arena made for them go.
+ */
 export function disposeArena(group: THREE.Group): void {
+  group.userData[DISPOSED_FLAG] = true;
   const materials = new Set<THREE.Material>();
-  group.traverse((o) => {
+  const visit = (o: THREE.Object3D, shared: boolean): void => {
+    const inStore = shared || o.userData[SHARED_FLAG] === true;
     if (o instanceof THREE.Mesh) {
-      o.geometry.dispose();
-      materials.add(o.material as THREE.Material);
+      const material = o.material as THREE.Material;
+      if (!inStore) o.geometry.dispose();
+      if (!inStore || material.userData[OWN_MATERIAL_FLAG] === true) materials.add(material);
     }
-  });
+    for (const child of o.children) visit(child, inStore);
+  };
+  visit(group, false);
   for (const material of materials) {
     (material as THREE.MeshStandardMaterial).map?.dispose();
     (material as THREE.MeshStandardMaterial).emissiveMap?.dispose();
