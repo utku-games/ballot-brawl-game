@@ -1,0 +1,78 @@
+/**
+ * The four fixed review cameras of docs/art-direction.md as data: which page each one boots and the steps that reach its frame.
+ * A step waits, clicks a menu button by its label, or walks toward the rival while punching; every value is fixed so runs repeat.
+ * Pure data and lookups with no DOM access; scripts/review/reviewPage.ts plays the steps in the browser.
+ */
+
+/** Which program the review page boots: the full game or the development lineup scene. */
+export enum ShotEntry {
+  Game = 'game',
+  Lineup = 'lineup',
+}
+
+export enum StepKind {
+  Wait = 'wait',
+  Click = 'click',
+  Pressure = 'pressure',
+}
+
+/** One scripted action; `Click` matches the button label exactly unless `partial` is set. */
+export type ShotStep =
+  | { readonly kind: StepKind.Wait; readonly ms: number }
+  | { readonly kind: StepKind.Click; readonly label: string; readonly partial: boolean }
+  | { readonly kind: StepKind.Pressure; readonly punches: number };
+
+export interface ReviewShot {
+  readonly entry: ShotEntry;
+  readonly steps: readonly ShotStep[];
+}
+
+/** Time for the game (or lineup) to load before the first click, in milliseconds. */
+export const LOAD_MS = 2500;
+/** Gap between two punches while pressuring the rival, in milliseconds. */
+export const PUNCH_GAP_MS = 150;
+/** Label of the button that starts a fight; it carries an icon, so it matches by containment. */
+export const START_BUTTON = 'START BRAWL';
+
+const wait = (ms: number): ShotStep => ({ kind: StepKind.Wait, ms });
+const click = (label: string): ShotStep => ({ kind: StepKind.Click, label, partial: false });
+const start: ShotStep = { kind: StepKind.Click, label: START_BUTTON, partial: true };
+const pressure = (punches: number): ShotStep => ({ kind: StepKind.Pressure, punches });
+
+/** A fight from a duel link: load, pick the setup buttons, start, settle for `settleMs`, then optional punches. */
+function fight(setup: readonly string[], settleMs: number, punches: number): ReviewShot {
+  const steps = [wait(LOAD_MS), ...setup.map(click), start, wait(settleMs)];
+  return { entry: ShotEntry.Game, steps: punches > 0 ? [...steps, pressure(punches)] : steps };
+}
+
+/** The cameras by id; the duel link and lineup query sit in scripts/review/review.json next to each id. */
+export const REVIEW_SHOTS: Readonly<Record<string, ReviewShot>> = {
+  'chamber-intro': fight(['The Chamber'], 1200, 0),
+  'trading-exchange': fight(['The Trading Floor'], 3500, 10),
+  'rooftop-team': fight(['2v2', 'The Rooftop'], 4000, 3),
+  'lineup-legends': { entry: ShotEntry.Lineup, steps: [wait(LOAD_MS)] },
+};
+
+export class UnknownShotError extends Error {
+  constructor(readonly shot: string | null) {
+    super(`unknown review shot ${shot ?? '(none)'}; known: ${Object.keys(REVIEW_SHOTS).join(', ')}`);
+    this.name = 'UnknownShotError';
+  }
+}
+
+/** The camera named by `id`; throws UnknownShotError for a missing or unknown id. */
+export function shotFor(id: string | null): ReviewShot {
+  const shot = id === null ? undefined : REVIEW_SHOTS[id];
+  if (!shot) throw new UnknownShotError(id);
+  return shot;
+}
+
+/** How long the steps take by the clock (waits plus punch gaps), in milliseconds. */
+export function stepsDuration(steps: readonly ShotStep[]): number {
+  let total = 0;
+  for (const step of steps) {
+    if (step.kind === StepKind.Wait) total += step.ms;
+    else if (step.kind === StepKind.Pressure) total += step.punches * PUNCH_GAP_MS;
+  }
+  return total;
+}

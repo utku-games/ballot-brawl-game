@@ -131,7 +131,7 @@ Each arena keeps one palette across floor, walls, trim, sky and fog (`src/view/a
 | Arena backdrop (crowd, skyline cards) | 1K atlas per arena | 512 |
 | Total download (web build) | under 5 MB (2.6 MB on 2026-12-15) | same |
 
-Automated browsers use the machine's GPU but share it with other work, so the fps in `perf.json` is indicative only;
+Automated browsers use the machine's GPU but share it with other work, so the fps in `metrics.json` is indicative only;
 judge performance on a real device with the FPS counter (F3).
 
 ## Camera rules
@@ -146,8 +146,8 @@ judge performance on a real device with the FPS counter (F3).
 
 ## Fixed review cameras
 
-Four cameras, captured at 1280 by 720 in headless Chromium from the dev server by `scripts/review/capture.mjs`.
-Each one opens a share link (or the lineup page), pins the page clock and random seed so CPU picks and AI choices
+Four cameras, captured at 1280 by 720 in headless Chromium by the engine's `utku-review` from the plan
+`scripts/review/review.json`. Its page (`scripts/review/review.html`) boots the game for a share link, or the lineup scene, pins the page clock and random seed so CPU picks and AI choices
 repeat, and drives the same clicks and key presses every run. Fights are timed in wall-clock milliseconds, so a
 mid-fight frame can land a few ticks apart between runs.
 
@@ -158,15 +158,18 @@ mid-fight frame can land a few ticks apart between runs.
 | `rooftop-team` | `?duel=albert-einstein~nikola-tesla` | 2v2, The Rooftop | 4 s after Start, then 3 punches walking forward |
 | `lineup-legends` | `lineup.html?category=legends&pose=idle` | the first six Legends in idle | after load |
 
-Run it with the dev server up:
+Each camera also has a `-fps` run that plays 5 s after reaching the same frame and measures the frame rate. Every shot
+reports the draw calls and triangles per frame over all passes, counted at the WebGL calls. The command starts its own
+dev server and needs no window:
 
 ```bash
-npm run dev -- --port 5185
-node scripts/review/capture.mjs docs/review/<pass>/round-N
+npx playwright-core install chromium        # once
+npm run review -- --out docs/review/<pass>/round-N
+npm run review -- --out .review/try --shots rooftop-team,rooftop-team-fps
 ```
 
-Screenshots, `perf.json` and the reviewer's scores of each pass are kept in `docs/review/<pass>/`. The starting
-point is `docs/review/baseline/`.
+Screenshots, `metrics.json` and the reviewer's scores of each pass are kept in `docs/review/<pass>/`. The baseline for
+the arcade look is `docs/review/baseline-arcade/` (2026-12-21); `docs/review/baseline/` is the earlier diorama look.
 
 ## What "basic" looks like here (avoid it)
 
