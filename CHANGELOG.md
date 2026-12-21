@@ -5,7 +5,24 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Stage props from the asset store: `store-assets.json` pins utku-assets v0.11.0 (rooftop AC unit, water tank, vent,
+  mast and railing; trading desk with three monitors and an office chair), and `npm run assets:fetch` copies them into
+  `public/utku_assets/`. The deploy script fetches them before building.
+- The Rooftop: lower neighbouring roofs dressed with the store props, a painted helipad and a sunset skyline painted in
+  two layers that the fog fades, in place of the grey box buildings.
+- Worn floors with painted lines on the Rooftop and the Trading Floor (edge grime, skid scuffs, chipped paint).
+- `docs/review/look-pass-1/review.md` (round-1 review medians) and round-2 shots in `docs/review/look-pass-2/`.
+
 ### Changed
+
+- Each fighter's parts are merged into one or two skinned meshes driven by the same pivots, so every fight shot is
+  under the 300 phone draw-call budget.
+- The Trading Floor's desks and chairs are the modelled store pieces, with the live candle charts on their screens.
+- Thicker ink outlines (about 3.5 px), a stronger rim light and near-black costumes lifted so outlines and bands read.
+- Head cards that stand close on screen are nudged apart; special callouts sit in a fixed upper band with a bolder
+  gradient letter.
 
 - Drawn-fighter look: ink outlines, three-band toon shading on fighters and crowd, a paper-white sticker border and
   rim on head cards, and a lower, closer match camera; review shots in `docs/review/look-pass-1/`.
