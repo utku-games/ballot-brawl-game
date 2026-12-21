@@ -5,11 +5,21 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `npm run review`: the engine's `utku-review` takes the four fixed review cameras headless from the plan
+  `scripts/review/review.json`, with the same pinned clock, seed, clicks and punches as before, plus a frame-rate run per
+  camera and per-frame draw calls and triangles. A new arcade baseline is in `docs/review/baseline-arcade/`.
+
 ### Changed
 
 - Art direction (`docs/art-direction.md`) rewritten against the owner's references: the 3D brawl and its gameplay stay,
   and the look moves from a toy diorama to an arcade fighter presentation (outlined, banded-shaded figures, painted
   layered stages with reacting spectators, the classic fighting-game HUD and callouts, a lower front camera).
+
+### Removed
+
+- `scripts/review/capture.mjs`, replaced by `npm run review`.
 
 ## [0.33.3] - 2026-12-15
 
