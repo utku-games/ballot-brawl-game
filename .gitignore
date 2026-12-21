@@ -10,3 +10,4 @@ scripts/faces/cache/
 .env.*
 !.env.example
 coverage
+public/utku_assets/

@@ -16,6 +16,7 @@ npm run build                # tsc --noEmit, then vite build
 npm test                     # all vitest tests
 npx vitest run src/fight     # one subsystem
 npm run faces                # download, licence-check and crop the face photos (needs network)
+npm run assets:fetch         # stage props from utku-assets at the tag in store-assets.json, into public/utku_assets
 npm run review -- --out <dir> # review cameras headless (utku-review), see docs/art-direction.md
 npm run deploy:preview       # build and publish a Vercel preview (after `npx vercel login`)
 ```

@@ -20,7 +20,8 @@
     "engine:check": "node scripts/engine/checkEngine.ts",
     "review": "utku-review scripts/review/review.json",
     "deploy": "bash scripts/deploy.sh",
-    "deploy:preview": "bash scripts/deploy.sh --preview"
+    "deploy:preview": "bash scripts/deploy.sh --preview",
+    "assets:fetch": "node scripts/assets/fetchStore.ts"
   },
   "dependencies": {
     "@fontsource/bungee": "5.3.1",

@@ -1,6 +1,7 @@
 /**
  * The Trading Floor's set: a big exchange board with a candlestick chart, a scrolling LED ticker across the back wall,
- * two side boards with ticker lists, a row of trading desks with monitors and chairs, gold bull and bronze bear statues
+ * two side boards with ticker lists, a row of modelled trading desks with monitors and chairs from the asset store
+ * (simple boxes where the store cannot load), a worn floor with painted lines, gold bull and bronze bear statues
  * beside the floor, and paper slips that drift down over the room and lie scattered around its edge.
  * Everything stands outside the fighting floor except the falling slips, which are small, thin and never collide.
  * buildTradingFloorSet adds the pieces to the arena group and returns the per-frame animation (ticker and slips).
@@ -12,6 +13,9 @@ import { BACK_Z, WALL_WIDTH, box, place, type ArenaMaterials } from './arenaKit'
 import { candleSeries, slipPose, tickerEntries, type SlipVolume } from './marketData';
 import { aspectOf, boardTexture, listTexture, monitorTexture, tickerTexture } from './marketTextures';
 import { addBear, addBull } from './marketStatues';
+import type { WearSpec } from './floorWear';
+import { floorWearOverlay } from './stagePaint';
+import { placeStoreProps, storePropsAvailable, swapMaterial, type PropPlacement } from './stageProps';
 
 const HALF = 2;
 /** Front face of the back wall (the wall box is 0.5 m deep, centred 1 m behind BACK_Z). */
@@ -49,6 +53,20 @@ const MONITOR_OFFSETS: readonly number[] = [-0.9, 0, 0.9];
 const MONITOR_CANDLES = 20;
 const CHAIR_Z = DESK_Z + 0.75;
 const CHAIR_COLOR = 0x1a1d24;
+/** Store models for the desks and chairs, the material their screens use, and where the six desks stand. */
+const STORE_DESK = 'brawl-trading-desk';
+const STORE_CHAIR = 'brawl-trading-chair';
+const SCREEN_MATERIAL = 'screen';
+const STORE_DESK_XS: readonly number[] = [-11, -6.6, -2.2, 2.2, 6.6, 11];
+/** Chairs sit a little off the desk's middle and slightly turned, as if just pushed back. */
+const CHAIR_OFFSET_X = 0.35;
+const CHAIR_TURN = 0.35;
+/** The exchange floor's wear: grime toward the edges, skid scuffs, a gold apron line and a green trading-pit ring. */
+const EXCHANGE_WEAR: WearSpec = {
+  widthM: ARENA_HALF_WIDTH * HALF, depthM: ARENA_HALF_DEPTH * HALF, pxPerM: 64, seed: 23,
+  grime: 0x07080c, grimeStrength: 0.45, scuffs: 0x000000, paint: 0xe8b23a,
+  markings: [{ kind: 'rect', inset: 0.45, width: 0.1 }, { kind: 'circle', radius: 2.2, width: 0.12 }],
+};
 /** Statues stand beside the floor, a little back from its middle, facing the fight. */
 const STATUE_X = ARENA_HALF_WIDTH + 2.2;
 const STATUE_Z = -1.6;
@@ -156,12 +174,28 @@ function addFallingSlips(group: THREE.Group, slip: THREE.BufferGeometry, paper: 
   return slips;
 }
 
+/** Modelled desks and chairs from the asset store; each desk's three screens show one of its own charts. */
+function addStoreDesks(group: THREE.Group): void {
+  const placements: PropPlacement[] = STORE_DESK_XS.flatMap((x) => [
+    { id: STORE_DESK, x, y: 0, z: DESK_Z, turn: 0 },
+    { id: STORE_CHAIR, x: x + CHAIR_OFFSET_X, y: 0, z: CHAIR_Z, turn: Math.PI + CHAIR_TURN },
+  ]);
+  placeStoreProps(group, placements, (id, root, index) => {
+    if (id !== STORE_DESK) return;
+    swapMaterial(root, SCREEN_MATERIAL, screenMaterial(monitorTexture(candleSeries(MONITOR_SEED_BASE + index, MONITOR_CANDLES))));
+  });
+}
+
 /** Adds the Trading Floor's set to group and returns its animation. */
 export function buildTradingFloorSet(group: THREE.Group, m: ArenaMaterials): ArenaAnimator {
   addBoards(group, m);
   const ticker = addTicker(group, m);
-  const chair = createSurfaceMaterial('fabric', { color: CHAIR_COLOR });
-  DESK_XS.forEach((x, i) => addDesk(group, m, x, MONITOR_SEED_BASE + i * MONITOR_OFFSETS.length, chair));
+  group.add(floorWearOverlay(EXCHANGE_WEAR, 0));
+  if (storePropsAvailable()) addStoreDesks(group);
+  else {
+    const chair = createSurfaceMaterial('fabric', { color: CHAIR_COLOR });
+    DESK_XS.forEach((x, i) => addDesk(group, m, x, MONITOR_SEED_BASE + i * MONITOR_OFFSETS.length, chair));
+  }
   addBull(group, -STATUE_X, STATUE_Z);
   addBear(group, STATUE_X, STATUE_Z);
   const slip = new THREE.PlaneGeometry(SLIP_WIDTH, SLIP_HEIGHT);
