@@ -1,18 +1,26 @@
 /**
- * Tests which surface preset a fighter part gets: skin for the skin slot, glossy vinyl for every other slot and fixed colour.
- * The rule is shared by the costume builder, so a change here changes every fighter.
+ * Tests which toon bands a fighter part gets: the soft skin bands for the skin slot, costume bands for everything else.
+ * The rule is shared by the costume builder and the crowd, so a change here changes every figure.
  * Pure mapping; no Three.js.
  */
 import { describe, expect, it } from 'vitest';
 import { ColorSlot } from './partSpec';
-import { FIGHTER_SURFACE, SKIN_SURFACE, surfaceForPaint } from './surfaceLooks';
+import { bandsForPaint, COSTUME_BANDS, SKIN_BANDS } from './surfaceLooks';
 
-describe('surfaceForPaint', () => {
-  it('uses skin only for the skin slot', () => {
-    expect(surfaceForPaint(ColorSlot.Skin)).toBe(SKIN_SURFACE);
+describe('bandsForPaint', () => {
+  it('uses skin bands only for the skin slot', () => {
+    expect(bandsForPaint(ColorSlot.Skin)).toBe(SKIN_BANDS);
     for (const slot of [ColorSlot.Main, ColorSlot.MainDark, ColorSlot.Accent, ColorSlot.Hair, ColorSlot.Fixed]) {
-      expect(surfaceForPaint(slot)).toBe(FIGHTER_SURFACE);
+      expect(bandsForPaint(slot)).toBe(COSTUME_BANDS);
     }
-    expect(surfaceForPaint(0xffd700)).toBe(FIGHTER_SURFACE);
+    expect(bandsForPaint(0xffd700)).toBe(COSTUME_BANDS);
+  });
+
+  it('keeps few bands and a lighter shadow on skin than on costume', () => {
+    for (const b of [COSTUME_BANDS, SKIN_BANDS]) {
+      expect(b.steps).toBeGreaterThanOrEqual(2);
+      expect(b.steps).toBeLessThanOrEqual(3);
+    }
+    expect(SKIN_BANDS.shadowLevel).toBeGreaterThan(COSTUME_BANDS.shadowLevel);
   });
 });

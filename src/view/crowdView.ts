@@ -1,12 +1,12 @@
 /**
- * Draws a seated crowd as two instanced meshes, glossy vinyl bodies and skin-toned heads, in the same toy style as the fighters.
+ * Draws a seated crowd as two instanced meshes, toon-banded bodies and skin-toned heads, in the same drawn style as the fighters.
  * Each seat's suit colour, skin tone and lean come from crowdLayout.ts; the whole crowd costs two draw calls however large it is.
  * The returned group owns its geometries and materials; disposeArena frees them with the rest of the arena.
  */
 import * as THREE from 'three';
-import { createSurfaceMaterial } from '@utku/engine';
 import type { Seat } from './crowdLayout';
-import { FIGHTER_SURFACE, SKIN_SURFACE } from './surfaceLooks';
+import { COSTUME_BANDS, SKIN_BANDS } from './surfaceLooks';
+import { createFighterMaterial } from './toonMaterials';
 
 const BODY_RADIUS = 0.17;
 const BODY_LENGTH = 0.3;
@@ -36,8 +36,8 @@ export function buildCrowd(seats: readonly Seat[]): THREE.Group {
   const group = new THREE.Group();
   group.name = 'crowd';
   if (seats.length === 0) return group;
-  const bodies = instanced(new THREE.CapsuleGeometry(BODY_RADIUS, BODY_LENGTH, CAP_SEGMENTS, RADIAL_SEGMENTS), createSurfaceMaterial(FIGHTER_SURFACE, { color: WHITE }), seats.length, 'crowd_bodies');
-  const heads = instanced(new THREE.SphereGeometry(HEAD_RADIUS, HEAD_SEGMENTS, HEAD_SEGMENTS), createSurfaceMaterial(SKIN_SURFACE, { color: WHITE }), seats.length, 'crowd_heads');
+  const bodies = instanced(new THREE.CapsuleGeometry(BODY_RADIUS, BODY_LENGTH, CAP_SEGMENTS, RADIAL_SEGMENTS), createFighterMaterial(WHITE, COSTUME_BANDS), seats.length, 'crowd_bodies');
+  const heads = instanced(new THREE.SphereGeometry(HEAD_RADIUS, HEAD_SEGMENTS, HEAD_SEGMENTS), createFighterMaterial(WHITE, SKIN_BANDS), seats.length, 'crowd_heads');
   const matrix = new THREE.Matrix4();
   const lean = new THREE.Quaternion();
   const axis = new THREE.Vector3(0, 0, 1);

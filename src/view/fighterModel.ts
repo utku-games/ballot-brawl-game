@@ -20,6 +20,7 @@ import { Anchor, ColorSlot, type Paint } from './partSpec';
 import { skirtFold } from './poseLogic';
 import { handY, propParts } from './propParts';
 import { headFrame } from './silhouette';
+import type { FighterMaterial } from './toonMaterials';
 
 export interface FighterRig {
   root: THREE.Group;
@@ -41,7 +42,7 @@ export interface FighterRig {
   /** Hem radius of the widest skirt, 0 without one. */
   skirtRadius: number;
   materials: MaterialSet;
-  flashMaterials: THREE.MeshStandardMaterial[];
+  flashMaterials: FighterMaterial[];
   ringMaterial: THREE.MeshBasicMaterial;
   markerMaterial: THREE.MeshBasicMaterial;
 }

@@ -5,6 +5,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Drawn-fighter look: ink outlines, three-band toon shading on fighters and crowd, a paper-white sticker border and
+  rim on head cards, and a lower, closer match camera; review shots in `docs/review/look-pass-1/`.
+
 ### Added
 
 - `docs/review/baseline-arcade/review.md`: blind baseline review against the owner's references, medians of three reviewers.

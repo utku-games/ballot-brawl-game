@@ -1,0 +1,109 @@
+{
+  "viewport": [
+    1280,
+    720
+  ],
+  "gpu": "metal",
+  "shots": [
+    {
+      "counters": {
+        "drawCalls": 297,
+        "triangles": 134493,
+        "frames": 30
+      },
+      "errors": [],
+      "name": "chamber-intro",
+      "file": "chamber-intro.jpg",
+      "query": "shot=chamber-intro&duel=boris-johnson%7Ekeir-starmer"
+    },
+    {
+      "counters": {
+        "drawCalls": 323,
+        "triangles": 47157,
+        "frames": 30
+      },
+      "errors": [],
+      "name": "trading-exchange",
+      "file": "trading-exchange.jpg",
+      "query": "shot=trading-exchange&duel=cristiano-ronaldo%7Elionel-messi"
+    },
+    {
+      "counters": {
+        "drawCalls": 319,
+        "triangles": 85437,
+        "frames": 30
+      },
+      "errors": [],
+      "name": "rooftop-team",
+      "file": "rooftop-team.jpg",
+      "query": "shot=rooftop-team&duel=albert-einstein%7Enikola-tesla"
+    },
+    {
+      "counters": {
+        "drawCalls": 599,
+        "triangles": 163237,
+        "frames": 30
+      },
+      "errors": [],
+      "name": "lineup-legends",
+      "file": "lineup-legends.jpg",
+      "query": "shot=lineup-legends&category=legends&pose=idle"
+    },
+    {
+      "fps": 120,
+      "p95Ms": 9.1,
+      "frames": 481,
+      "counters": {
+        "drawCalls": 279,
+        "triangles": 132261,
+        "frames": 30
+      },
+      "errors": [],
+      "name": "chamber-intro-fps",
+      "file": "chamber-intro-fps.jpg",
+      "query": "shot=chamber-intro&duel=boris-johnson%7Ekeir-starmer&mode=fps"
+    },
+    {
+      "fps": 120,
+      "p95Ms": 9.2,
+      "frames": 481,
+      "counters": {
+        "drawCalls": 323,
+        "triangles": 47886,
+        "frames": 30
+      },
+      "errors": [],
+      "name": "trading-exchange-fps",
+      "file": "trading-exchange-fps.jpg",
+      "query": "shot=trading-exchange&duel=cristiano-ronaldo%7Elionel-messi&mode=fps"
+    },
+    {
+      "fps": 120,
+      "p95Ms": 9.1,
+      "frames": 481,
+      "counters": {
+        "drawCalls": 317,
+        "triangles": 85589,
+        "frames": 30
+      },
+      "errors": [],
+      "name": "rooftop-team-fps",
+      "file": "rooftop-team-fps.jpg",
+      "query": "shot=rooftop-team&duel=albert-einstein%7Enikola-tesla&mode=fps"
+    },
+    {
+      "fps": 120,
+      "p95Ms": 9.1,
+      "frames": 481,
+      "counters": {
+        "drawCalls": 599,
+        "triangles": 163237,
+        "frames": 30
+      },
+      "errors": [],
+      "name": "lineup-legends-fps",
+      "file": "lineup-legends-fps.jpg",
+      "query": "shot=lineup-legends&category=legends&pose=idle&mode=fps"
+    }
+  ]
+}
