@@ -30,8 +30,9 @@ export interface Framing {
 }
 
 /** Empty space kept around the fighters, meters. */
-export const FRAME_MARGIN = 1.8;
-export const MIN_DISTANCE = 8;
+export const FRAME_MARGIN = 1.3;
+/** Closest the camera comes, meters: a 1v1 at close range then fills about half the screen height. */
+export const MIN_DISTANCE = 6;
 export const MAX_DISTANCE = 22;
 /** Depth spread counts less than width because the camera looks down at the floor. */
 const DEPTH_WEIGHT = 0.9;

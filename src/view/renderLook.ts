@@ -1,12 +1,11 @@
 /**
- * The game's render look on top of the engine defaults: arena-sized soft shadows, a gentle colour grade, a higher bloom
- * threshold and a fighter rim light.
+ * The game's render look on top of the engine defaults: arena-sized soft shadows, ink outlines, a gentle colour grade,
+ * a higher bloom threshold and a fighter rim light.
  * useArenaEnvironment points the sun at the arena centre after each environment change, so the light comes from the
  * arena's own sunDirection and fighters cast shadows. Every value is a named constant, so the look is tuned in one place.
  */
-import type { ColorGrade, GameRenderer, RenderEnvironment, RimLight } from '@utku/engine';
+import type { ColorGrade, GameRenderer, Outlines, RenderEnvironment, RimLight, RimLightMaterial } from '@utku/engine';
 import { NEUTRAL_GRADE, addRimLight } from '@utku/engine';
-import type * as THREE from 'three';
 import { ARENA_HALF_WIDTH } from '../core/arena';
 
 const ARENA_CENTER = { x: 0, y: 0, z: 0 };
@@ -34,9 +33,25 @@ export const BLOOM_THRESHOLD = 1.6;
 /** A faint white edge light so dark suits stand out against the dark arena backdrops. */
 export const FIGHTER_RIM: RimLight = { color: 0xffffff, strength: 0.35, power: 3 };
 
-/** Applies the shadow and colour settings; call once after creating the renderer. */
+/** Pushes shadow lookups off the surface so hard toon bands show no speckled acne where light grazes a body. */
+export const SHADOW_NORMAL_BIAS = 0.12;
+
+/**
+ * Even, dark ink round every figure and set piece, drawn from depth: about two pixels, a deep plum rather than black so
+ * it sits with the saturated palette, and fading out with distance so back walls and skylines stay painted, not inked.
+ */
+export const ARCADE_OUTLINES: Outlines = {
+  color: 0x1a1220,
+  thickness: 2.2,
+  threshold: 0.2,
+  opacity: 0.95,
+  fadeDistance: 45,
+};
+
+/** Applies the shadow, outline and colour settings; call once after creating the renderer. */
 export function applyRenderLook(view: GameRenderer): void {
-  view.setShadows({ softness: SHADOW_SOFTNESS, halfExtent: SHADOW_HALF_EXTENT });
+  view.setShadows({ softness: SHADOW_SOFTNESS, halfExtent: SHADOW_HALF_EXTENT, normalBias: SHADOW_NORMAL_BIAS });
+  view.setOutlines(ARCADE_OUTLINES);
   view.setColorGrade(ARENA_GRADE);
   view.setBloom({ threshold: BLOOM_THRESHOLD });
 }
@@ -48,6 +63,6 @@ export function useArenaEnvironment(view: GameRenderer, environment: RenderEnvir
 }
 
 /** Adds the fighter rim light to one material (idempotent per material). */
-export function addFighterRim(material: THREE.MeshStandardMaterial): void {
+export function addFighterRim(material: RimLightMaterial): void {
   addRimLight(material, FIGHTER_RIM);
 }

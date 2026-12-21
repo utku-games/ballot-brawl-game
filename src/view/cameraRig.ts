@@ -1,6 +1,7 @@
 /**
  * Moves the engine's perspective camera to the framing target with smoothing, plus screen shake and finisher zoom.
- * The camera always looks at the floor from the front and above at a fixed pitch, which keeps every fighter's face visible.
+ * The camera looks at the fight from the front and a little above (about 17 degrees down), so fighters read in profile
+ * against the painted stage while every face stays visible.
  * Shake and zoom are short decaying offsets triggered by the match view on big hits, and the view is turned slightly so
  * the fighters sit in the part of the screen the HUD and touch buttons leave uncovered.
  */
@@ -9,8 +10,10 @@ import { dampValue } from '@utku/engine';
 import { fovForAspect, frameFighters } from './cameraFraming';
 import { NO_INSETS, type ScreenInsets } from './screenInsets';
 
-const PITCH = 0.42;
-const LOOK_HEIGHT = 1.1;
+/** Camera pitch below horizontal, radians (about 17 degrees; the art direction asks for 15 to 25). */
+const PITCH = 0.3;
+/** Height of the look-at point, meters: about chest height, so heads sit in the upper middle of the frame. */
+const LOOK_HEIGHT = 1.3;
 const FOLLOW_RATE = 4;
 const SHAKE_DECAY = 7;
 const SHAKE_FREQ = 47;
