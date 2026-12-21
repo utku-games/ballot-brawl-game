@@ -7,6 +7,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- `docs/review/baseline-arcade/review.md`: blind baseline review against the owner's references, medians of three reviewers.
+
+### Added
+
 - `npm run review`: the engine's `utku-review` takes the four fixed review cameras headless from the plan
   `scripts/review/review.json`, with the same pinned clock, seed, clicks and punches as before, plus a frame-rate run per
   camera and per-frame draw calls and triangles. A new arcade baseline is in `docs/review/baseline-arcade/`.
