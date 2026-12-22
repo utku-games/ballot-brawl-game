@@ -7,6 +7,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Look pass 4 review: blind-review medians 3/3/3/3/2/3/5 in `docs/review/look-pass-4/review.md`.
 - Spectators from the asset store's `brawl-spectator-kit` (utku-assets v0.16.0): varied seated and standing people with
   faces, hair or hats, calm or cheering, an idle bob and reactions to hits and knockouts; traders on the Trading Floor
   and onlookers on the Rooftop's neighbouring roofs. Without the store files the capsule crowd stays.
