@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RigBuildError } from '../core/errors';
-import { liftDark } from './inkFloor';
+import { holdBright, liftDark } from './inkFloor';
 import type { MaterialSet } from './outfitMeshes';
 import type { ToonBands } from './surfaceLooks';
 import type { FighterMaterial } from './toonMaterials';
@@ -57,7 +57,7 @@ function paintedGeometry(part: Part, space: THREE.Matrix4): THREE.BufferGeometry
   if (source.index) g.setIndex(source.index.clone());
   g.applyMatrix4(space);
   const c = part.material.color;
-  const [r, gr, b] = liftDark([c.r, c.g, c.b]);
+  const [r, gr, b] = holdBright(liftDark([c.r, c.g, c.b]));
   const count = g.getAttribute('position').count;
   const colors = new Float32Array(count * RGB);
   for (let i = 0; i < count; i += 1) colors.set([r, gr, b], i * RGB);

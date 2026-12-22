@@ -8,7 +8,7 @@ import { ActionKind } from '../fight/fightTypes';
 import { MoveKind, MOVES } from '../fight/moves';
 import { FinisherStyle, Gesture } from '../roster/signatureTypes';
 import { ARENA_HALF_WIDTH } from '../core/arena';
-import { DUEL_MARGIN, DUEL_PITCH, FRAME_MARGIN, fovForAspect, pitchFor, TEAM_PITCH, frameFighters, MAX_DISTANCE, MIN_DISTANCE, TALL_FOV_DEGREES, WIDE_FOV_DEGREES } from './cameraFraming';
+import { DUEL_MARGIN, DUEL_PITCH, FRAME_MARGIN, fovForAspect, pitchFor, TEAM_PITCH, frameFighters, MAX_DISTANCE, MIN_DISTANCE, TALL_FOV_DEGREES, TEAM_MIN_SPREAD, WIDE_FOV_DEGREES } from './cameraFraming';
 import { NO_INSETS } from './screenInsets';
 import { RESTING_SPRING, kickSpring, stepSpring } from './headSpring';
 import { gesturePose } from './gesturePoses';
@@ -65,6 +65,15 @@ describe('head spring', () => {
 });
 
 describe('frameFighters', () => {
+  it('frames a huddled team fight at least the minimum spread wide', () => {
+    const fov = (WIDE_FOV_DEGREES * Math.PI) / 180;
+    const huddle = [{ x: 0, z: 0 }, { x: 0.4, z: 0.2 }, { x: -0.3, z: 0.1 }, { x: 0.2, z: -0.2 }];
+    const spread = [{ x: -TEAM_MIN_SPREAD / 2, z: 0 }, { x: TEAM_MIN_SPREAD / 2, z: 0 }, { x: 0, z: 0.1 }];
+    const near = frameFighters({ points: huddle, aspect: 16 / 9, fovY: fov, insets: NO_INSETS }).distance;
+    const wide = frameFighters({ points: spread, aspect: 16 / 9, fovY: fov, insets: NO_INSETS }).distance;
+    expect(near).toBeCloseTo(wide, 5);
+  });
+
   const fov = Math.PI / 4;
   it('centres on the fighters and clamps the distance', () => {
     const f = frameFighters({ points: [{ x: -2, z: 0 }, { x: 4, z: 0 }], aspect: 16 / 9, fovY: fov, insets: NO_INSETS });

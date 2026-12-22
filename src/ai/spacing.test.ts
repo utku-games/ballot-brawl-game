@@ -1,12 +1,13 @@
 /**
  * Tests for the CPU spacing steers on real match states from the fight test kit, with no mocks.
  * A 1v1 fighter drifts into its rival's depth lane and teammates closer than the spacing push apart, harder when closer.
- * Far teammates and the other side are ignored, and the combined steer is the sum of both.
+ * Far teammates and the other side are ignored, and the combined steer is the sum of both. In team fights teammates
+ * hold opposite depth lanes, in the same order on both sides.
  */
 import { describe, expect, it } from 'vitest';
 import { createMatch } from '../fight/matchSetup';
 import { duel, entries, NO_EXTRAS } from '../fight/testFight';
-import { ALLY_SPACING, allyPush, lanePull, spacingSteer } from './spacing';
+import { ALLY_SPACING, TEAM_LANE_HALF, allyPush, lanePull, spacingSteer, teamLane } from './spacing';
 
 function teamFight(): ReturnType<typeof createMatch> {
   const state = createMatch({ teams: [entries(2), entries(2)], ...NO_EXTRAS });
@@ -31,6 +32,25 @@ describe('lanePull', () => {
   it('is zero when already in the same lane', () => {
     const state = duel(4);
     expect(lanePull(state, state.fighters[0], state.fighters[1]).z).toBe(0);
+  });
+});
+
+describe('teamLane', () => {
+  it('spreads teammates over front and back lanes, in the same order on both sides', () => {
+    const state = teamFight();
+    const [a, b, c, d] = state.fighters;
+    expect(Math.abs(teamLane(state.fighters, a) - teamLane(state.fighters, b))).toBeCloseTo(TEAM_LANE_HALF * 2);
+    expect(teamLane(state.fighters, a)).toBe(teamLane(state.fighters, c));
+    expect(teamLane(state.fighters, b)).toBe(teamLane(state.fighters, d));
+  });
+
+  it('pulls a team fighter toward its own lane rather than its target', () => {
+    const state = teamFight();
+    const [a, , c] = state.fighters;
+    a.z = 0;
+    c.z = 4;
+    const lane = teamLane(state.fighters, a);
+    expect(Math.sign(lanePull(state, a, c).z)).toBe(Math.sign(lane));
   });
 });
 

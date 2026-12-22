@@ -13,6 +13,7 @@ import { seatsOnBenches, type BenchRow, type SeatGap } from './crowdLayout';
 import { buildCrowd, CROWD_KEY } from './crowdView';
 import type { KitCrowd } from './crowdKitView';
 import { buildGallerySet } from './gallerySet';
+import { addNearLayer } from './nearLayer';
 import { buildRooftopSet } from './rooftopSet';
 import { buildTradingFloorSet, type ArenaAnimator } from './tradingFloorSet';
 import { DISPOSED_FLAG, OWN_MATERIAL_FLAG, SHARED_FLAG } from './stageProps';
@@ -27,6 +28,14 @@ const CHAIR_CLEARANCE = 1.3;
 const CHAMBER_PANEL_HEIGHT = 2.4;
 const CHAMBER_WINDOWS: readonly number[] = [-9, -4.5, 4.5, 9];
 const CHAMBER_SCONCES: readonly number[] = [-11.3, -6.8, -2.3, 2.3, 6.8, 11.3];
+/** Bench backrests: height above the seat and thickness; the brass rail along each bench front. */
+const BACKREST_HEIGHT = 0.45;
+const BACKREST_DEPTH = 0.12;
+const BENCH_RAIL = 0.05;
+/** Pilasters on the Chamber's upper wall, between the windows, and their width. */
+const CHAMBER_PILASTERS: readonly number[] = [-11.3, -6.8, -2.3, 2.3, 6.8, 11.3];
+const PILASTER_WIDTH = 0.45;
+const PILASTER_BOTTOM = CHAMBER_PANEL_HEIGHT;
 const PROP_COUNT = 7;
 const PROP_SPACING = (ARENA_HALF_WIDTH * 2) / (PROP_COUNT - 1);
 /** Width of the Studio's red carpet, meters. */
@@ -49,7 +58,16 @@ function buildParliament(group: THREE.Group, _style: ArenaStyle, m: ArenaMateria
   addPanelling(group, m, CHAMBER_PANEL_HEIGHT);
   addWindows(group, m, CHAMBER_WINDOWS);
   addSconces(group, m, CHAMBER_SCONCES);
-  for (const row of BENCH_ROWS) place(group, box(ARENA_HALF_WIDTH * 2 + 2, row.top, BENCH_DEPTH, m.accent), 0, row.top / 2, row.z);
+  const benchWidth = ARENA_HALF_WIDTH * 2 + 2;
+  for (const row of BENCH_ROWS) {
+    place(group, box(benchWidth, row.top, BENCH_DEPTH, m.accent), 0, row.top / 2, row.z);
+    place(group, box(benchWidth, BACKREST_HEIGHT, BACKREST_DEPTH, m.panel), 0, row.top + BACKREST_HEIGHT / 2, row.z - BENCH_DEPTH / 2 + BACKREST_DEPTH / 2);
+    place(group, box(benchWidth, BENCH_RAIL, BENCH_RAIL, m.trim), 0, row.top - BENCH_RAIL, row.z + BENCH_DEPTH / 2);
+  }
+  const pilasterHeight = WALL_HEIGHT - 1 - PILASTER_BOTTOM;
+  for (const x of CHAMBER_PILASTERS) {
+    place(group, box(PILASTER_WIDTH, pilasterHeight, 0.18, m.edge), x, PILASTER_BOTTOM + pilasterHeight / 2 - FLOOR_THICKNESS, BACK_Z - 0.7);
+  }
   addSpeakerChair(group, m, 0, BACK_Z - 0.2);
   group.add(buildCrowd(seatsOnBenches(BENCH_ROWS, ARENA_HALF_WIDTH, SEAT_SPACING, [CHAIR_GAP])));
   place(group, box(1.2, 0.9, 0.6, m.trim), -ARENA_HALF_WIDTH - 1.5, 0.45, 0);
@@ -115,6 +133,7 @@ export function buildArena(kind: ArenaKind): ArenaScene {
   const materials = arenaMaterials(style);
   if (!arenaHasRingOuts(kind)) buildFloor(group, materials);
   const animateSet = BUILDERS[kind](group, style, materials) ?? STILL;
+  addNearLayer(group, kind, materials);
   const crowdGroups: THREE.Object3D[] = [];
   group.traverse((o) => { if (o.name === CROWD_KEY) crowdGroups.push(o); });
   return {

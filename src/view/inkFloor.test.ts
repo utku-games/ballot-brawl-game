@@ -4,7 +4,7 @@
  * Pure arithmetic, no Three.js.
  */
 import { describe, expect, it } from 'vitest';
-import { INK_FLOOR, liftDark, luminance, type Rgb } from './inkFloor';
+import { INK_FLOOR, PAPER_CEILING, holdBright, liftDark, luminance, type Rgb } from './inkFloor';
 
 describe('liftDark', () => {
   it('raises pure black to the floor luminance', () => {
@@ -23,5 +23,19 @@ describe('liftDark', () => {
 
   it('never pushes a channel past 1', () => {
     for (const c of liftDark([0, 0, 0], 2)) expect(c).toBeLessThanOrEqual(1);
+  });
+});
+
+describe('holdBright', () => {
+  it('holds white at the paper ceiling and keeps its hue', () => {
+    expect(luminance(holdBright([1, 1, 1]))).toBeCloseTo(PAPER_CEILING, 6);
+    const [r, g, b] = holdBright([1, 0.95, 0.9]);
+    expect(r).toBeGreaterThan(g);
+    expect(g).toBeGreaterThan(b);
+  });
+
+  it('leaves mid colours unchanged', () => {
+    const red: Rgb = [0.6, 0.05, 0.05];
+    expect(holdBright(red)).toEqual(red);
   });
 });

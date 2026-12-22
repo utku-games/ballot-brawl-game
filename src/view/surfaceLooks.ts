@@ -11,8 +11,8 @@ export interface ToonBands {
   shadowLevel: number;
 }
 
-/** The one ramp of every fighter surface: three hard bands, the shadow light enough that skin never turns muddy. */
-export const FIGHTER_BANDS: Readonly<ToonBands> = { steps: 3, shadowLevel: 0.56 };
+/** The one ramp of every fighter surface: three hard bands with a clear step between them, the shadow still light enough that skin never turns muddy. */
+export const FIGHTER_BANDS: Readonly<ToonBands> = { steps: 3, shadowLevel: 0.52 };
 /** Crowd bodies: three crisp bands with a fairly dark shadow side. */
 export const COSTUME_BANDS: Readonly<ToonBands> = { steps: 3, shadowLevel: 0.5 };
 /** Crowd heads: lighter shade so skin stays clean. */

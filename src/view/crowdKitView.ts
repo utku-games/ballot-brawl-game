@@ -1,6 +1,7 @@
 /**
  * Draws a crowd from the spectator kit with one instanced mesh per kit node and paint role, so dozens of varied people cost about a dozen draw calls.
- * Each spectator is coloured from their seat (jacket, trousers or hat, skin, hair) and wears a body, head and hair style chosen by their look.
+ * Each spectator is coloured from their seat (jacket, trousers or hat, skin, hair), wears a body, head and hair style chosen by their look,
+ * turns a little toward a neighbour or the fight, and carries the fighters' ink outline (an instanced hull per layer; faces and shoes have none).
  * Every frame they move by crowdMotion.ts: an idle bob on their own phase, and bouncing or jumping while the crowd is excited.
  */
 import * as THREE from 'three';
@@ -10,6 +11,7 @@ import { HairStyle } from './spectatorLooks';
 import { SpectatorNode, SpectatorRole, type SpectatorKit } from './spectatorKit';
 import { COSTUME_BANDS } from './surfaceLooks';
 import { createFighterMaterial } from './toonMaterials';
+import { addInstancedHull } from './inkHull';
 
 const WHITE = 0xffffff;
 /** Eyes, mouths and shoes. */
@@ -54,6 +56,7 @@ export class KitCrowd {
   private last = 0;
   private readonly matrix = new THREE.Matrix4();
   private readonly lean = new THREE.Quaternion();
+  private readonly turn = new THREE.Quaternion();
   private readonly scale = new THREE.Vector3();
   private readonly position = new THREE.Vector3();
   private readonly up = new THREE.Vector3();
@@ -82,6 +85,7 @@ export class KitCrowd {
     });
     this.layers.push({ mesh, seats: list, onHead: node === SpectatorNode.Head || node in HAIR_NODE_SET });
     this.group.add(mesh);
+    if (!shade) addInstancedHull(mesh);
   }
 
   /** Raises the crowd's excitement (a hit about 0.3, a knockout 1). */
@@ -95,20 +99,22 @@ export class KitCrowd {
     this.excitement = nextExcitement(this.excitement, dt, this.boost);
     this.boost = 0;
     const axis = new THREE.Vector3(0, 0, 1);
+    const vertical = new THREE.Vector3(0, 1, 0);
     for (const layer of this.layers) {
       layer.seats.forEach((index, i) => {
         const seat = this.seats[index];
         const pose = spectatorPose(seat, time, this.excitement);
         this.lean.setFromAxisAngle(axis, seat.lean);
+        this.turn.setFromAxisAngle(vertical, seat.look.turn).multiply(this.lean);
         this.position.set(pose.x, pose.y, pose.z);
         if (layer.onHead) {
-          this.up.set(0, pose.neck, 0).applyQuaternion(this.lean);
+          this.up.set(0, pose.neck, 0).applyQuaternion(this.turn);
           this.position.add(this.up);
           this.scale.setScalar(1);
         } else {
           this.scale.set(seat.look.build, seat.look.height, seat.look.build);
         }
-        layer.mesh.setMatrixAt(i, this.matrix.compose(this.position, this.lean, this.scale));
+        layer.mesh.setMatrixAt(i, this.matrix.compose(this.position, this.turn, this.scale));
       });
       layer.mesh.instanceMatrix.needsUpdate = true;
     }
