@@ -70,12 +70,19 @@ describe('fighter rigs', () => {
     }
   });
 
-  it('puts the marker above the head top', () => {
+  it('lays the marker flat on the floor in front of the fighter, clear of the ring', () => {
     for (const f of ROSTER) {
       const rig = rigFor(f.id);
-      const head = new THREE.Box3().setFromObject(rig.head);
-      expect(rig.marker.position.y, f.id).toBeGreaterThan(head.max.y);
+      const ring = new THREE.Box3().setFromObject(rig.ring);
+      expect(rig.marker.position.y, f.id).toBeLessThan(0.1);
+      expect(rig.marker.position.z, f.id).toBeGreaterThan(ring.max.z);
     }
+  });
+
+  it('puts a soft contact shadow under every fighter', () => {
+    const rig = rigFor('donald-trump');
+    expect(rig.shadow.position.y).toBeLessThan(rig.ring.position.y);
+    expect((rig.shadow.material as THREE.MeshBasicMaterial).depthWrite).toBe(false);
   });
 
   it('never shares flash materials between two fighters wearing the same colours', () => {

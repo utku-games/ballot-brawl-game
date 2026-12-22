@@ -31,9 +31,9 @@ export const STANDING_POSE: Readonly<Pose> = {
 
 /**
  * The fighting stance a fighter holds between moves: lead fist up, rear fist guarding, feet staggered and the body
- * leaning into the fight, so a still frame reads as a fighter ready to strike rather than someone standing in a queue.
+ * wide and leaning into the fight with the back held up, so a still frame reads as a fighter ready to strike rather than someone standing in a queue.
  */
 export const FIGHT_STANCE: Readonly<Pose> = {
-  ...STANDING_POSE, armL: 1.05, armR: 0.75, legL: 0.32, legR: -0.26, lean: 0.14,
+  ...STANDING_POSE, armL: 1.05, armR: 0.75, legL: 0.44, legR: -0.38, lean: 0.08,
 };
 

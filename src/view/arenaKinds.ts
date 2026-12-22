@@ -55,13 +55,14 @@ export const ARENA_FOR_CATEGORY: Readonly<Record<Category, ArenaKind>> = {
 
 /**
  * Depth haze in each arena's fog colour, lighter than its back wall: the match camera sits about 8 m from the fight and
- * 16 m from the back wall, so haze starting at 8 m leaves the fighters clear and lifts the back wall and crowd by about
- * a quarter, which separates the layers. The open Rooftop hazes its skyline over a longer range.
+ * 16 m from the back wall, so haze starting at 8 m leaves the fighters clear and lifts the back wall by about half and
+ * the crowd by about a fifth, which separates the layers. The open Rooftop hazes its skyline over a longer range, thin
+ * enough that the painted sunset still reads.
  */
 export const ARENA_FOG_NEAR = 8;
-export const ARENA_FOG_FAR = 34;
-export const ROOFTOP_FOG_NEAR = 14;
-export const ROOFTOP_FOG_FAR = 72;
+export const ARENA_FOG_FAR = 24;
+export const ROOFTOP_FOG_NEAR = 18;
+export const ROOFTOP_FOG_FAR = 110;
 
 export const ARENA_ORDER: readonly ArenaKind[] = [ArenaKind.Parliament, ArenaKind.TradingFloor, ArenaKind.Museum, ArenaKind.Studio, ArenaKind.Rooftop];
 

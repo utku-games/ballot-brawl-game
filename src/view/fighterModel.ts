@@ -11,7 +11,7 @@ import type { FaceCredit } from '../roster/credits';
 import type { FighterDef } from '../roster/rosterTypes';
 import { TeamShape } from '../core/teamMarkers';
 import { bodyGeometry, partGeometry, ringGeometry, type BodyPart } from './bobbleheadParts';
-import { bodyDims, headPivotHeight, NECK_HEIGHT, torsoPivotHeight, type BodyDims } from './buildShapes';
+import { bodyDims, NECK_HEIGHT, torsoPivotHeight, type BodyDims } from './buildShapes';
 import { HEAD_CARD_SIZE, HEAD_GRID, HeadCard } from './headCard';
 import { headwearHeight, headwearParts } from './headwearParts';
 import { neckwearParts } from './neckwearParts';
@@ -42,7 +42,10 @@ export interface FighterRig {
   legL: THREE.Group;
   legR: THREE.Group;
   ring: THREE.Mesh;
+  /** The player marker: a flat arrowhead on the floor in front of the fighter, kept on the camera side. */
   marker: THREE.Mesh;
+  /** Soft contact shadow disc on the floor. */
+  shadow: THREE.Mesh;
   /** Hip-height group holding skirts, folded flat when the fighter lies down. */
   skirt: THREE.Group;
   /** Hem radius of the widest skirt, 0 without one. */
@@ -55,9 +58,13 @@ export interface FighterRig {
   markerMaterial: THREE.MeshBasicMaterial;
 }
 
-const RING_OPACITY = 0.85;
+const RING_OPACITY = 0.6;
 const RING_HEIGHT = 0.01;
-const MARKER_GAP = 0.35;
+/** The player marker lies on the floor this far in front of the fighter (toward the camera), meters. */
+export const MARKER_FRONT = 0.78;
+/** The marker and the shadow sit just above the ring and the floor, so they never z-fight. */
+const MARKER_LIFT = 0.02;
+const SHADOW_LIFT = 0.005;
 const SHOULDER_DROP = 0.1;
 const HIP_GAP = 0.02;
 const SHOE_LIFT = 0.05;
@@ -157,17 +164,21 @@ function buildArm(kit: Readonly<Kit>, torso: THREE.Group, side: number, sleeves:
   return { shoulder, grip };
 }
 
-function buildRingAndMarker(root: THREE.Group, teamColor: number, ringShape: TeamShape, height: number): Pick<FighterRig, 'ring' | 'marker' | 'ringMaterial' | 'markerMaterial'> {
+function buildRingAndMarker(root: THREE.Group, teamColor: number, ringShape: TeamShape): Pick<FighterRig, 'ring' | 'marker' | 'ringMaterial' | 'markerMaterial' | 'shadow'> {
+  const shadow = new THREE.Mesh(partGeometry('shadow'), new THREE.MeshBasicMaterial({ color: 0x000000, vertexColors: true, transparent: true, depthWrite: false }));
+  shadow.position.y = SHADOW_LIFT;
+  shadow.renderOrder = -1;
+  root.add(shadow);
   const ringMaterial = new THREE.MeshBasicMaterial({ color: teamColor, transparent: true, opacity: RING_OPACITY });
   const ring = new THREE.Mesh(ringGeometry(ringShape), ringMaterial);
   ring.position.y = RING_HEIGHT;
   root.add(ring);
   const markerMaterial = new THREE.MeshBasicMaterial({ color: teamColor });
   const marker = new THREE.Mesh(partGeometry('marker'), markerMaterial);
-  marker.position.y = height + MARKER_GAP;
+  marker.position.set(0, MARKER_LIFT, MARKER_FRONT);
   marker.visible = false;
   root.add(marker);
-  return { ring, marker, ringMaterial, markerMaterial };
+  return { ring, marker, ringMaterial, markerMaterial, shadow };
 }
 
 /** Ring shape when a caller names none (the dev lineup scene and model tests). */
@@ -201,9 +212,8 @@ export function buildFighterRig(def: FighterDef, tone: number, face: THREE.Textu
   attachParts(parts, anchors, kit.materials);
   const skirtRadius = Math.max(0, ...parts.filter((p) => p.anchor === Anchor.Body).map((p) => p.size[0] / 2));
   const { head, card, stars } = buildHead(kit, torso, face, credit);
-  const markerHeight = headPivotHeight(dims) + HEAD_CARD_SIZE + headwearHeight(def.look.headwear);
-  const marks = buildRingAndMarker(root, teamColor, ringShape, markerHeight);
-  const merged = mergeBody(root, new Set([marks.ring, marks.marker]), kit.materials);
+  const marks = buildRingAndMarker(root, teamColor, ringShape);
+  const merged = mergeBody(root, new Set([marks.ring, marks.marker, marks.shadow]), kit.materials);
   for (const m of merged.meshes) if (m instanceof THREE.SkinnedMesh) addInkHull(m);
   return {
     root, body, torso, head, card, stars, armL: left.shoulder, armR: right.shoulder, grip: right.grip, legL, legR,

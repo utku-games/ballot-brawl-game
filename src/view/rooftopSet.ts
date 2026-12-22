@@ -47,7 +47,7 @@ const SLAB_WEAR: WearSpec = {
 
 /** The near layer of the backdrop: dusky violet towers with a warm sunset rim and a few lit windows. */
 const MID_SKYLINE: SkylineSpec = {
-  width: 1024, height: 256, seed: 7, body: 0x2c2440, rim: 0x6a3e52, window: 0xffd27a, litShare: 0.22,
+  width: 1024, height: 256, seed: 7, body: 0x2c2440, rim: 0x6a3e52, window: 0xffd27a, litShare: 0.34,
   minHeight: 0.25, maxHeight: 0.8, minWidth: 30, maxWidth: 78, roofShare: 0.55,
 };
 const MID_BAND: SkylineBand = { radius: 50, bottom: -22, top: 4, arc: Math.PI * 1.4, repeats: 3 };

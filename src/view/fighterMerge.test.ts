@@ -13,8 +13,8 @@ import { buildFighterRig, type FighterRig } from './fighterModel';
 const TEAM = 0x3a8dff;
 /** Painted body meshes per fighter after the merge: every surface shares one toon ramp, so one. */
 const BODY_MESHES = 1;
-/** Meshes a whole fighter may draw: body, ink hull, head card, floor ring and the hidden marker and stars. */
-const MAX_FIGHTER_MESHES = 8;
+/** Meshes a whole fighter may draw: body, ink hull, head card, floor ring, contact shadow and the hidden marker and stars. */
+const MAX_FIGHTER_MESHES = 9;
 const RAISE = Math.PI / 2;
 
 function rigFor(id: string): FighterRig {

@@ -14,7 +14,7 @@ const RADIAL_SEGMENTS = 10;
 const HAND_SCALE = 1.5;
 
 export type BodyPart = 'limb' | 'leg' | 'torso' | 'neck' | 'hand' | 'shoe';
-export type SharedPart = 'star' | 'marker';
+export type SharedPart = 'star' | 'marker' | 'shadow';
 
 function buildBody(d: Readonly<BodyDims>): Record<BodyPart, THREE.BufferGeometry> {
   const limb = new THREE.CapsuleGeometry(d.limbRadius, d.armLength - d.limbRadius * 2, CAPSULE_SEGMENTS, RADIAL_SEGMENTS);
@@ -46,12 +46,37 @@ export function bodyGeometry(build: Build, dims: Readonly<BodyDims>, name: BodyP
   return set[name];
 }
 
+/** The player marker: a small flat arrowhead lying on the floor in front of the ring, pointing at the fighter, meters. */
+const MARKER_RADIUS = 0.1;
+const MARKER_LENGTH = 0.2;
+/** Height kept of the arrowhead's thickness, so it lies flat. */
+const MARKER_FLATTEN = 0.3;
+/** The soft contact shadow disc under each fighter, meters and segments. */
+const SHADOW_RADIUS = 0.62;
+const SHADOW_SEGMENTS = 24;
+
+/** Darkness at the shadow disc's centre; it fades to nothing at the rim. */
+const SHADOW_CORE_ALPHA = 0.5;
+/** RGBA per vertex. */
+const RGBA = 4;
+
+/** A flat disc on the floor whose vertex alpha fades from the centre to the rim, for a soft blob shadow. */
+function softDisc(): THREE.BufferGeometry {
+  const disc = new THREE.CircleGeometry(SHADOW_RADIUS, SHADOW_SEGMENTS).rotateX(-Math.PI / 2);
+  const count = disc.getAttribute('position').count;
+  const colors = new Float32Array(count * RGBA);
+  for (let i = 0; i < count; i += 1) colors[i * RGBA + RGBA - 1] = i === 0 ? SHADOW_CORE_ALPHA : 0;
+  disc.setAttribute('color', new THREE.BufferAttribute(colors, RGBA));
+  return disc;
+}
+
 let shared: Record<SharedPart, THREE.BufferGeometry> | null = null;
 
 export function partGeometry(name: SharedPart): THREE.BufferGeometry {
   shared ??= {
     star: new THREE.OctahedronGeometry(0.07),
-    marker: new THREE.ConeGeometry(0.14, 0.26, 4).rotateX(Math.PI),
+    marker: new THREE.ConeGeometry(MARKER_RADIUS, MARKER_LENGTH, 3).rotateX(-Math.PI / 2).scale(1, MARKER_FLATTEN, 1),
+    shadow: softDisc(),
   };
   return shared[name];
 }
@@ -63,7 +88,7 @@ interface RingOutline {
   scale: number;
 }
 
-const RING_INNER = 0.42;
+const RING_INNER = 0.47;
 const RING_OUTER = 0.55;
 const RING_OUTLINES: Readonly<Record<TeamShape, RingOutline>> = {
   [TeamShape.Circle]: { sides: 32, start: 0, scale: 1 },

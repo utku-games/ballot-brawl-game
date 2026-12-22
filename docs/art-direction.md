@@ -112,7 +112,7 @@ Each arena keeps one palette across floor, walls, trim, sky and fog (`src/view/a
   allows.
 - **Tone mapping and grade:** the engine's tone mapping, then the arena grade (saturation 1.1, contrast 1.06,
   vignette 0.42; 0.3 did not read on the darker arenas).
-- **Fog:** depth fog from 8 m to 34 m (14 m to 72 m on the Rooftop) in a haze lighter than the arena's walls, so back
+- **Fog:** depth fog from 8 m to 24 m (18 m to 110 m on the Rooftop) in a haze lighter than the arena's walls, so back
   walls, about 16 m from the camera, visibly lose contrast behind the fight (`ARENA_FOG_*` in `arenaKinds.ts`).
 - **Bloom:** threshold 1.6, only screens, lamps, projectiles and hit effects glow.
 - **Painted, not photographed.** Lighting supports the hand-drawn read: shading bands stay few and clean, the rim light
@@ -142,6 +142,8 @@ judge performance on a real device with the FPS counter (F3).
 - In a 1v1 it frames the two fighters so they fill about half the screen height; in team fights it widens only as far
   as the spread of the fighters needs.
 - Set dressing near the camera stays below the fighters' heads, so nothing passes between the camera and the fight.
+- The fighting floor stays clear of props, for gameplay. Near-edge props are required in wide and team framings; a
+  tight 1v1 framing may crop them, since its frame bottom meets the floor in front of the fighters (decided 2026-12-22).
 - Knockout replays and the match intro may push in; gameplay never does.
 
 ## Fixed review cameras

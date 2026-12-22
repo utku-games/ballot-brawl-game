@@ -30,9 +30,9 @@ export interface Framing {
 }
 
 /** Empty space kept around team fights (three or more fighters) and the arena's edges, meters. */
-export const FRAME_MARGIN = 1.6;
+export const FRAME_MARGIN = 1.2;
 /** Team fights are framed at least this wide along the fight axis, so a momentary huddle does not zoom in on one clump. */
-export const TEAM_MIN_SPREAD = 4.5;
+export const TEAM_MIN_SPREAD = 3.5;
 /** Empty space kept around a 1v1, meters: tight, so the two fighters fill about half the screen height. */
 export const DUEL_MARGIN = 1.1;
 /** Fighters on screen up to which the tight duel margin applies. */
