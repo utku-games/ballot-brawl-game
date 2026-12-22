@@ -16,6 +16,7 @@ import { buildArena } from '../view/arenaModels';
 import { applyRenderLook, useArenaEnvironment } from '../view/renderLook';
 import { faceTexture } from '../view/faceTextures';
 import { buildFighterRig, setFall, type FighterRig } from '../view/fighterModel';
+import { loadFighterKit } from '../view/fighterKit';
 import { ActionKind } from '../fight/fightTypes';
 import { FINISHERS, MoveKind } from '../fight/moves';
 import type { FighterDef } from '../roster/rosterTypes';
@@ -127,4 +128,4 @@ function start(): void {
   requestAnimationFrame(frame);
 }
 
-start();
+void loadFighterKit().then(start);

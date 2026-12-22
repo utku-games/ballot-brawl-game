@@ -2,9 +2,12 @@
  * Turns an outfit into the colours of the base body (torso, sleeves, trousers) and the extra costume parts on top.
  * Every outfit has its own small builder; sizes come from the body dimensions so a coat fits a tall and a short build.
  * Long garments hang from the hip point so the legs keep animating underneath and kicks still poke out.
+ * Each outfit also names its sculpted-kit cut; flat details the sculpted torso already carries (shirt fronts, lapels,
+ * stripes) are listed apart so the rig drops them when the kit is loaded and keeps them on the primitive fallback.
  */
 import { Outfit } from '../roster/lookTypes';
 import { torsoFrontZ, type BodyDims } from './buildShapes';
+import { FootStyle, TorsoStyle, type KitCostume } from './kitPlan';
 import { Anchor, BLACK, ColorSlot, DENIM, GOLD, part, Shape, SILVER, WHITE, type Paint, type PartSpec } from './partSpec';
 
 export interface OutfitLayout {
@@ -12,6 +15,13 @@ export interface OutfitLayout {
   sleeves: Paint;
   pants: Paint;
   parts: PartSpec[];
+  /** Flat details the sculpted kit torso already models; drawn only on the primitive fallback body. */
+  detail: PartSpec[];
+  kit: KitCostume;
+}
+
+function costume(style: TorsoStyle, feet: FootStyle, shirt: Paint): KitCostume {
+  return { style, feet, sport: false, shirt };
 }
 
 /** Thickness of flat cloth pieces such as lapels and shirt fronts. */
@@ -69,15 +79,21 @@ function tails(d: Readonly<BodyDims>, lengthFraction: number, sides: boolean, co
 }
 
 function suit(d: Readonly<BodyDims>): OutfitLayout {
-  return { torso: ColorSlot.Main, sleeves: ColorSlot.Main, pants: ColorSlot.MainDark, parts: [shirt(d, WHITE, false), ...lapels(d, ColorSlot.MainDark)] };
+  return {
+    torso: ColorSlot.Main, sleeves: ColorSlot.Main, pants: ColorSlot.MainDark, parts: [],
+    detail: [shirt(d, WHITE, false), ...lapels(d, ColorSlot.MainDark)], kit: costume(TorsoStyle.Suit, FootStyle.Shoe, WHITE),
+  };
 }
 
 function trouserSuit(d: Readonly<BodyDims>): OutfitLayout {
-  return { torso: ColorSlot.Main, sleeves: ColorSlot.Main, pants: ColorSlot.MainDark, parts: [shirt(d, ColorSlot.Accent, false), ...lapels(d, ColorSlot.MainDark)] };
+  return {
+    torso: ColorSlot.Main, sleeves: ColorSlot.Main, pants: ColorSlot.MainDark, parts: [],
+    detail: [shirt(d, ColorSlot.Accent, false), ...lapels(d, ColorSlot.MainDark)], kit: costume(TorsoStyle.Suit, FootStyle.Shoe, ColorSlot.Accent),
+  };
 }
 
 function frockCoat(d: Readonly<BodyDims>): OutfitLayout {
-  return { ...suit(d), parts: [...suit(d).parts, ...tails(d, 0.55, false, ColorSlot.Main)] };
+  return { ...suit(d), parts: tails(d, 0.55, false, ColorSlot.Main), kit: costume(TorsoStyle.Suit, FootStyle.Boot, WHITE) };
 }
 
 function militaryCoat(d: Readonly<BodyDims>): OutfitLayout {
@@ -88,7 +104,10 @@ function militaryCoat(d: Readonly<BodyDims>): OutfitLayout {
   const sash = part({
     shape: Shape.Box, anchor: Anchor.Torso, position: [0, y, front(d, y) + LIFT], size: [0.08, d.torsoHeight * 1.05, CLOTH], rotation: [0, 0, 0.6], color: ColorSlot.Accent,
   });
-  return { torso: ColorSlot.Main, sleeves: ColorSlot.Main, pants: WHITE, parts: [...epaulettes, sash, ...tails(d, 0.5, true, ColorSlot.Main)] };
+  return {
+    torso: ColorSlot.Main, sleeves: ColorSlot.Main, pants: WHITE, parts: [...epaulettes, sash, ...tails(d, 0.5, true, ColorSlot.Main)],
+    detail: [], kit: costume(TorsoStyle.Coat, FootStyle.Boot, WHITE),
+  };
 }
 
 function toga(d: Readonly<BodyDims>): OutfitLayout {
@@ -97,16 +116,25 @@ function toga(d: Readonly<BodyDims>): OutfitLayout {
     shape: Shape.Box, anchor: Anchor.Torso, position: [-d.torsoWidth * 0.18, y, front(d, y)], size: [d.torsoWidth * 0.3, d.torsoHeight * 1.05, CLOTH * 2],
     rotation: [0, 0, -0.5], color: ColorSlot.Accent,
   });
-  return { torso: ColorSlot.Main, sleeves: ColorSlot.Skin, pants: ColorSlot.Skin, parts: [sash, skirt(d, 0.55, 1.2, ColorSlot.Main)] };
+  return {
+    torso: ColorSlot.Main, sleeves: ColorSlot.Skin, pants: ColorSlot.Skin, parts: [skirt(d, 0.55, 1.2, ColorSlot.Main)],
+    detail: [sash], kit: costume(TorsoStyle.Toga, FootStyle.Shoe, WHITE),
+  };
 }
 
 function gown(d: Readonly<BodyDims>): OutfitLayout {
-  return { torso: ColorSlot.Main, sleeves: ColorSlot.Main, pants: ColorSlot.Main, parts: [skirt(d, 1, 1.7, ColorSlot.Main)] };
+  return {
+    torso: ColorSlot.Main, sleeves: ColorSlot.Main, pants: ColorSlot.Main, parts: [skirt(d, 1, 1.7, ColorSlot.Main)],
+    detail: [], kit: costume(TorsoStyle.Plain, FootStyle.Shoe, WHITE),
+  };
 }
 
 function robe(d: Readonly<BodyDims>): OutfitLayout {
   const belt = part({ shape: Shape.Cylinder, anchor: Anchor.Torso, position: [0, 0.08, 0], size: [d.torsoWidth * 1.04, 0.06, d.torsoDepth * 1.1], color: ColorSlot.Accent });
-  return { torso: ColorSlot.Main, sleeves: ColorSlot.Main, pants: ColorSlot.Main, parts: [belt, skirt(d, 1, 1.35, ColorSlot.Main)] };
+  return {
+    torso: ColorSlot.Main, sleeves: ColorSlot.Main, pants: ColorSlot.Main, parts: [belt, skirt(d, 1, 1.35, ColorSlot.Main)],
+    detail: [], kit: costume(TorsoStyle.Plain, FootStyle.Shoe, WHITE),
+  };
 }
 
 function doublet(d: Readonly<BodyDims>): OutfitLayout {
@@ -116,11 +144,17 @@ function doublet(d: Readonly<BodyDims>): OutfitLayout {
   const buttons = [0.35, 0.5, 0.65].map((f) => part({
     shape: Shape.Sphere, anchor: Anchor.Torso, position: [0, d.torsoHeight * f, front(d, d.torsoHeight * f)], size: [0.04, 0.04, 0.04], color: GOLD,
   }));
-  return { torso: ColorSlot.Main, sleeves: ColorSlot.Main, pants: ColorSlot.MainDark, parts: [...puffs, ...buttons, skirt(d, 0.18, 1.15, ColorSlot.Main)] };
+  return {
+    torso: ColorSlot.Main, sleeves: ColorSlot.Main, pants: ColorSlot.MainDark, parts: [...puffs, skirt(d, 0.18, 1.15, ColorSlot.Main)],
+    detail: buttons, kit: costume(TorsoStyle.Coat, FootStyle.Boot, WHITE),
+  };
 }
 
 function labCoat(d: Readonly<BodyDims>): OutfitLayout {
-  return { torso: WHITE, sleeves: WHITE, pants: ColorSlot.MainDark, parts: [shirt(d, ColorSlot.Main, false), ...tails(d, 0.5, true, WHITE)] };
+  return {
+    torso: WHITE, sleeves: WHITE, pants: ColorSlot.MainDark, parts: tails(d, 0.5, true, WHITE),
+    detail: [shirt(d, ColorSlot.Main, false)], kit: costume(TorsoStyle.Coat, FootStyle.Shoe, ColorSlot.Main),
+  };
 }
 
 function parka(d: Readonly<BodyDims>): OutfitLayout {
@@ -129,12 +163,15 @@ function parka(d: Readonly<BodyDims>): OutfitLayout {
   });
   const y = d.torsoHeight * 0.5;
   const zip = part({ shape: Shape.Box, anchor: Anchor.Torso, position: [0, y, front(d, y)], size: [0.02, d.torsoHeight * 0.85, CLOTH], color: ColorSlot.MainDark });
-  return { torso: ColorSlot.Main, sleeves: ColorSlot.Main, pants: DENIM, parts: [ruff, zip, skirt(d, 0.3, 1.15, ColorSlot.Main)] };
+  return {
+    torso: ColorSlot.Main, sleeves: ColorSlot.Main, pants: DENIM, parts: [ruff, skirt(d, 0.3, 1.15, ColorSlot.Main)],
+    detail: [zip], kit: costume(TorsoStyle.Coat, FootStyle.Boot, ColorSlot.MainDark),
+  };
 }
 
 function turtleneck(d: Readonly<BodyDims>): OutfitLayout {
   const roll = part({ shape: Shape.Cylinder, anchor: Anchor.Torso, position: [0, d.torsoHeight - 0.02, 0], size: [0.3, 0.12, 0.3], color: ColorSlot.Main });
-  return { torso: ColorSlot.Main, sleeves: ColorSlot.Main, pants: DENIM, parts: [roll] };
+  return { torso: ColorSlot.Main, sleeves: ColorSlot.Main, pants: DENIM, parts: [roll], detail: [], kit: costume(TorsoStyle.Plain, FootStyle.Shoe, WHITE) };
 }
 
 function hoodie(d: Readonly<BodyDims>): OutfitLayout {
@@ -145,30 +182,43 @@ function hoodie(d: Readonly<BodyDims>): OutfitLayout {
     const sy = d.torsoHeight * 0.75;
     return part({ shape: Shape.Box, anchor: Anchor.Torso, position: [s * 0.05, sy, front(d, sy)], size: [0.015, 0.16, CLOTH], color: WHITE });
   });
-  return { torso: ColorSlot.Main, sleeves: ColorSlot.Main, pants: DENIM, parts: [hood, pocket, ...strings] };
+  return {
+    torso: ColorSlot.Main, sleeves: ColorSlot.Main, pants: DENIM, parts: [hood, pocket, ...strings],
+    detail: [], kit: costume(TorsoStyle.Plain, FootStyle.Trainer, WHITE),
+  };
 }
 
 function leatherJacket(d: Readonly<BodyDims>): OutfitLayout {
   const y = d.torsoHeight * 0.5;
   const zip = part({ shape: Shape.Box, anchor: Anchor.Torso, position: [d.torsoWidth * 0.08, y, front(d, y)], size: [0.015, d.torsoHeight * 0.8, CLOTH], color: SILVER });
-  return { torso: ColorSlot.Main, sleeves: ColorSlot.Main, pants: LEATHER_PANTS, parts: [shirt(d, BLACK, false), ...lapels(d, ColorSlot.Main), zip] };
+  return {
+    torso: ColorSlot.Main, sleeves: ColorSlot.Main, pants: LEATHER_PANTS, parts: [zip],
+    detail: [shirt(d, BLACK, false), ...lapels(d, ColorSlot.Main)], kit: costume(TorsoStyle.Suit, FootStyle.Boot, BLACK),
+  };
 }
 
 function casual(d: Readonly<BodyDims>): OutfitLayout {
-  return { torso: ColorSlot.Main, sleeves: ColorSlot.Main, pants: DENIM, parts: [shirt(d, ColorSlot.Accent, true), ...lapels(d, ColorSlot.MainDark)] };
+  return {
+    torso: ColorSlot.Main, sleeves: ColorSlot.Main, pants: DENIM, parts: [],
+    detail: [shirt(d, ColorSlot.Accent, true), ...lapels(d, ColorSlot.MainDark)], kit: costume(TorsoStyle.Suit, FootStyle.Trainer, ColorSlot.Accent),
+  };
 }
 
 /** Sports kit: shirt in the main colour with an accent stripe and number panel, shorts, bare legs below the knee. */
 function jersey(d: Readonly<BodyDims>): OutfitLayout {
   const y = d.torsoHeight * 0.55;
   const stripe = part({ shape: Shape.Box, anchor: Anchor.Torso, position: [0, y, front(d, y)], size: [d.torsoWidth * 0.9, 0.06, CLOTH], color: ColorSlot.Accent });
-  const shorts = skirt(d, 0.32, 1.02, ColorSlot.MainDark);
-  return { torso: ColorSlot.Main, sleeves: ColorSlot.Main, pants: ColorSlot.Skin, parts: [stripe, shorts] };
+  /** Narrow shorts: a wide cone over bare sculpted legs reads as a skirt. */
+  const shorts = skirt(d, 0.3, 0.78, ColorSlot.MainDark);
+  return {
+    torso: ColorSlot.Main, sleeves: ColorSlot.Main, pants: ColorSlot.Skin, parts: [shorts],
+    detail: [stripe], kit: { style: TorsoStyle.Sport, feet: FootStyle.Trainer, sport: true, shirt: WHITE },
+  };
 }
 
 /** No clothes: body, arms and legs all in the fur (hair) colour. */
 function fur(): OutfitLayout {
-  return { torso: ColorSlot.Hair, sleeves: ColorSlot.Hair, pants: ColorSlot.Hair, parts: [] };
+  return { torso: ColorSlot.Hair, sleeves: ColorSlot.Hair, pants: ColorSlot.Hair, parts: [], detail: [], kit: costume(TorsoStyle.Plain, FootStyle.Shoe, ColorSlot.Hair) };
 }
 
 const BUILDERS: Readonly<Record<Outfit, (d: Readonly<BodyDims>) => OutfitLayout>> = {

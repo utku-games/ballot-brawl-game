@@ -19,7 +19,8 @@ export interface BodyDims {
 
 const LIMB_RADIUS = 0.09;
 const LEG_RADIUS_RATIO = 1.2;
-const AVERAGE: Readonly<BodyDims> = {
+/** The average build, which the sculpted fighter kit is modelled at. */
+export const AVERAGE: Readonly<BodyDims> = {
   legLength: 0.72,
   legRadius: LIMB_RADIUS * LEG_RADIUS_RATIO,
   hipWidth: 0.16,

@@ -1,7 +1,8 @@
 /**
  * Browser entry of scripts/review/review.html, the page utku-review opens for each Ballot Brawl review camera.
  * It pins the clock and random seed, counts draws, boots the game or the lineup scene, plays the camera's steps and
- * reports the per-frame draw calls and triangles (with `mode=fps`, the measured frame rate too) through reportReview.
+ * reports the per-frame draw calls and triangles (with `mode=fps`, the measured frame rate too) through reportReview,
+ * after playing the camera's finishing steps, which stop on the frame a punch lands so the picture shows its sparks.
  * It is served only by the dev server; production builds bundle index.html alone.
  */
 import { BROWSER_CLOCK, measureFrames, reportReview, type MeasurePlan } from '@utku/engine';
@@ -26,6 +27,8 @@ const COUNTER_FRAMES = 30;
 const REVIEW_MEASURE: Readonly<MeasurePlan> = { seconds: 5, skippedShare: 0.2 };
 const WALK_KEY = 'KeyD';
 const PUNCH_KEY = 'KeyJ';
+/** The rival team's health bar fills; their scale changes on the frame a punch lands. */
+const RIVAL_HEALTH = '.hud-team.right .hud-fill';
 
 class ReviewPageError extends Error {
   override name = 'ReviewPageError';
@@ -51,13 +54,35 @@ function clickButton(label: string, partial: boolean): void {
   found.click();
 }
 
+function rivalHealth(): string {
+  return [...document.querySelectorAll<HTMLElement>(RIVAL_HEALTH)].map((e) => e.style.transform).join('|');
+}
+
+function punch(): void {
+  key('keydown', PUNCH_KEY);
+  key('keyup', PUNCH_KEY);
+}
+
+/** Punches until the rival's health changes, checking every frame, and returns on that frame. */
+async function landHit(punches: number): Promise<void> {
+  const before = rivalHealth();
+  for (let i = 0; i < punches; i++) {
+    punch();
+    const until = performance.now() + PUNCH_GAP_MS;
+    while (performance.now() < until) {
+      await BROWSER_CLOCK.nextFrame();
+      if (rivalHealth() !== before) return;
+    }
+  }
+}
+
 async function play(step: ShotStep): Promise<void> {
   if (step.kind === StepKind.Wait) return BROWSER_CLOCK.wait(step.ms);
   if (step.kind === StepKind.Click) return clickButton(step.label, step.partial);
+  if (step.kind === StepKind.Hit) return landHit(step.punches);
   key('keydown', WALK_KEY);
   for (let i = 0; i < step.punches; i++) {
-    key('keydown', PUNCH_KEY);
-    key('keyup', PUNCH_KEY);
+    punch();
     await BROWSER_CLOCK.wait(PUNCH_GAP_MS);
   }
   key('keyup', WALK_KEY);
@@ -77,7 +102,8 @@ void reportReview(async () => {
   const shot = shotFor(query.get(SHOT_PARAM));
   await import(/* @vite-ignore */ ENTRY_MODULES[shot.entry]);
   for (const step of shot.steps) await play(step);
-  if (query.get(MODE_PARAM) !== FPS_MODE) return { counters: await sampleCounters() };
-  const rate = await measureFrames(() => undefined, REVIEW_MEASURE, BROWSER_CLOCK);
-  return { ...rate, counters: await sampleCounters() };
+  const rate = query.get(MODE_PARAM) === FPS_MODE ? await measureFrames(() => undefined, REVIEW_MEASURE, BROWSER_CLOCK) : {};
+  const counters = await sampleCounters();
+  for (const step of shot.finish) await play(step);
+  return { ...rate, counters };
 }, document.body);

@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 /**
  * Tests for The Trading Floor's set and screens, built under jsdom with a recording fake 2D canvas: the boards draw
- * their title, symbols and candles, the ticker repeats along the wall, and every set piece except the falling paper
- * stands outside the fighting floor.
- * The animation scrolls the ticker and moves the paper, other arenas animate nothing, and disposal frees the screens.
+ * their title, symbols and candles, the ticker repeats along the wall, every set piece stands outside the fighting floor
+ * and every paper slip lies flat on the floor.
+ * The animation scrolls the ticker, other arenas animate nothing, and disposal frees the screens.
  * Bounds are measured on the built scene graph, so a moved piece that lands on the floor fails here.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -16,6 +16,8 @@ import { candleSeries, tickerEntries, TICKER_SYMBOLS } from './marketData';
 import { aspectOf, boardTexture, listTexture, monitorTexture, tickerTexture } from './marketTextures';
 
 /** Pieces may touch the floor's edge line; this much overlap is allowed. */
+/** Paper slips rest flat on the floor, no higher than this in metres. */
+const SLIP_REST_HEIGHT = 0.03;
 const EDGE_TOLERANCE = 0.05;
 
 let canvas: { record: CanvasRecord; restore: () => void };
@@ -51,34 +53,32 @@ describe('market textures', () => {
 });
 
 describe('The Trading Floor set', () => {
-  it('keeps every piece but the falling paper off the fighting floor', () => {
+  it('keeps every piece off the fighting floor and every paper slip lying on the floor', () => {
     const scene = buildArena(ArenaKind.TradingFloor);
     scene.animate(0);
     scene.group.updateMatrixWorld(true);
     const floorBox = new THREE.Box3(new THREE.Vector3(-ARENA_HALF_WIDTH, 0.03, -ARENA_HALF_DEPTH), new THREE.Vector3(ARENA_HALF_WIDTH, 50, ARENA_HALF_DEPTH));
     floorBox.expandByScalar(-EDGE_TOLERANCE);
-    const falling = new Set<THREE.Object3D>();
-    scene.group.traverse((o) => { if (o instanceof THREE.Mesh && o.geometry instanceof THREE.PlaneGeometry && o.position.y > 0.03) falling.add(o); });
     const intruders: string[] = [];
+    const slips: THREE.Mesh[] = [];
     scene.group.traverse((o) => {
-      if (!(o instanceof THREE.Mesh) || falling.has(o)) return;
+      if (!(o instanceof THREE.Mesh)) return;
+      if (o.geometry instanceof THREE.PlaneGeometry && o.rotation.x !== 0) slips.push(o);
       if (new THREE.Box3().setFromObject(o).intersectsBox(floorBox)) intruders.push(`${o.geometry.type} at ${o.position.toArray().map((v) => v.toFixed(2)).join(',')}`);
     });
     expect(intruders).toEqual([]);
-    expect(falling.size).toBeGreaterThan(0);
+    expect(slips.length).toBeGreaterThan(0);
+    for (const s of slips) expect(s.position.y).toBeLessThan(SLIP_REST_HEIGHT);
     disposeArena(scene.group);
   });
 
-  it('scrolls the ticker and moves the paper over time', () => {
+  it('scrolls the ticker over time', () => {
     const scene = buildArena(ArenaKind.TradingFloor);
     const ticker = screens(scene.group).map((m) => (m.material as THREE.MeshStandardMaterial).emissiveMap).find((t) => t?.wrapS === THREE.RepeatWrapping);
     scene.animate(1);
     const offset = ticker?.offset.x;
-    const before = new Map<THREE.Object3D, number>();
-    scene.group.traverse((o) => { if (o instanceof THREE.Mesh && o.geometry instanceof THREE.PlaneGeometry) before.set(o, o.position.y); });
     scene.animate(2);
     expect(ticker?.offset.x).not.toBe(offset);
-    expect([...before].some(([o, y]) => o.position.y !== y)).toBe(true);
     disposeArena(scene.group);
   });
 

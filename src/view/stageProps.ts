@@ -32,7 +32,8 @@ export type PropDecorator = (id: string, root: THREE.Object3D, index: number) =>
 
 let library: Promise<AssetLibrary> | null = null;
 
-function storeLibrary(): Promise<AssetLibrary> {
+/** The shared store library, opened on first use. */
+export function storeLibrary(): Promise<AssetLibrary> {
   library ??= openAssetLibrary({ baseUrl: `${import.meta.env.BASE_URL}${STORE_FOLDER}` });
   return library;
 }

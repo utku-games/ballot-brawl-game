@@ -1,8 +1,8 @@
 /**
  * Merges a built fighter's many primitive parts into a few meshes so a fighter costs a handful of draw calls on phones.
- * Body parts (legs, torso, arms, hands, skirts, held props) become one skinned mesh per toon band setting, each part bound
- * to the pivot it hung from, so the animator keeps driving the same pivots; head parts that turn with the camera (neck,
- * hats) merge per pivot instead.
+ * Every part (legs, torso, arms, hands, skirts, held props, the neck and hats) becomes one skinned mesh per toon band
+ * setting, each part bound to the pivot it hung from, so the animator keeps driving the same pivots and the head still
+ * turns to the camera; fighters share one ramp, so a fighter is one mesh.
  * Part colours move into vertex colours, near-black costume colours are lifted to the ink floor so outlines and bands read.
  */
 import * as THREE from 'three';
@@ -144,26 +144,6 @@ export function mergeBody(root: THREE.Object3D, skip: ReadonlySet<THREE.Object3D
     root.add(mesh);
     mesh.updateMatrixWorld(true);
     mesh.bind(skeleton, mesh.matrixWorld);
-    result.meshes.push(mesh);
-    result.geometries.push(geometry);
-  }
-  for (const p of parts) p.mesh.removeFromParent();
-  return result;
-}
-
-/** Merges the direct part children of `pivot` into one plain mesh per band setting, kept on that pivot. */
-export function mergeOnPivot(pivot: THREE.Object3D, materials: MaterialSet): MergeResult {
-  const parts = pivot.children.filter((o): o is THREE.Mesh => isOwnPart(o, materials))
-    .map((mesh) => ({ mesh, material: mesh.material as FighterMaterial, bands: materials.bandsOf(mesh.material as FighterMaterial) }));
-  const result: MergeResult = { meshes: [], geometries: [] };
-  for (const group of groupByBands(parts).values()) {
-    const geometry = merge(group.map((p) => {
-      p.mesh.updateMatrix();
-      return paintedGeometry(p, p.mesh.matrix);
-    }));
-    const mesh = new THREE.Mesh(geometry, materials.vertexPainted(group[0].bands));
-    mesh.castShadow = true;
-    pivot.add(mesh);
     result.meshes.push(mesh);
     result.geometries.push(geometry);
   }

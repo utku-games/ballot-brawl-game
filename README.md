@@ -110,7 +110,7 @@ Requires Node 22.18 or newer and read access to the private engine repository.
 
 ```bash
 npm install
-npm run assets:fetch   # stage props from utku-assets at the tag in store-assets.json (needs ../utku-assets)
+npm run assets:fetch   # stage props and the fighter kit from utku-assets at the tag in store-assets.json (needs ../utku-assets)
 npm run dev        # http://localhost:5175, also reachable from a phone on the same network
 npm test
 npm run build
@@ -137,13 +137,17 @@ Worn floors with painted lines come from `floorWear.ts`.
 The modelled props (rooftop AC units, water tanks, vents, masts and railings; trading desks and chairs) come from the
 studio asset store, utku-assets, pinned by tag in `store-assets.json`. `npm run assets:fetch` copies them into
 `public/utku_assets/` (ignored by git) from a local clone at `../utku-assets` or `UTKU_ASSETS_DIR`; without them the
-Trading Floor falls back to simple desks and the Rooftop shows its roofs and skyline only.
+Trading Floor falls back to simple desks and the Rooftop shows its roofs and skyline only. The fighters' sculpted bodies
+come from the same store (`brawl-fighter-kit`); without it they fall back to primitive bodies.
 
 ## Costumes
 
 Each roster entry has a `kit`: build, outfit, neckwear, headwear and hand prop, chosen from the catalogue in
 `src/roster/lookTypes.ts`. Pure modules in `src/view` (`buildShapes`, `outfitParts`, `neckwearParts`,
 `headwearParts`, `propParts`) turn a kit into simple 3D shapes; `outfitMeshes.ts` builds them on the fighter.
+Bodies are sculpted pieces from the store's fighter kit: `kitPlan.ts` picks the pieces for an outfit, colours their
+paint roles and stretches them to the build, `fighterKit.ts` loads the kit and `kitBody.ts` hangs the pieces on the rig.
+`fighterMerge.ts` merges every part into one skinned mesh and `inkHull.ts` adds its outline.
 Looks are visual only and never change the fight.
 
 With `npm run dev` running, `http://localhost:5175/lineup.html?category=legends&half=0&pose=idle` shows six fighters

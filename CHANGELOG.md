@@ -7,8 +7,15 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
-- Stage props from the asset store: `store-assets.json` pins utku-assets v0.11.0 (rooftop AC unit, water tank, vent,
-  mast and railing; trading desk with three monitors and an office chair), and `npm run assets:fetch` copies them into
+- Sculpted fighter bodies from the asset store's `brawl-fighter-kit` (utku-models): lofted torsos per costume cut
+  (suit, coat, sports kit, toga, plain) with lapels, shirt fronts, buttons, stripes and sashes as flat shapes, shaped
+  sleeves, modelled fists, shoes, boots and trainers, and a neck socket the head card sits on. Each piece is stretched to
+  the fighter's build and painted in the fighter's colours by role; without the store files fighters keep the
+  primitive body.
+- An inverted-hull ink outline on every fighter, an even few pixels thick at any distance.
+- `docs/review/look-pass-2/review.md` (round-2 review medians) and round-3 shots in `docs/review/look-pass-3/`.
+- Stage props from the asset store: `store-assets.json` pins utku-assets v0.14.0 (rooftop AC unit, water tank, vent,
+  mast and railing; trading desk with three monitors and an office chair; the fighter kit), and `npm run assets:fetch` copies them into
   `public/utku_assets/`. The deploy script fetches them before building.
 - The Rooftop: lower neighbouring roofs dressed with the store props, a painted helipad and a sunset skyline painted in
   two layers that the fog fades, in place of the grey box buildings.
@@ -17,6 +24,13 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- Every fighter surface shares one three-band toon ramp, so a fighter is one merged skinned mesh plus its ink hull;
+  the rim light is thinner and weaker, so the vinyl sheen is gone.
+- The 1v1 camera is lower (about 15 degrees) and closer; team fights frame wider and look down more steeply, so
+  fighters at different depths stay apart.
+- Hit sparks are bigger, warmer, last about half a second and draw over the fighters.
+- The Trading Floor's paper slips all lie on the floor; none hang in the air.
+- The review's Chamber shot is taken on the FIGHT! callout, and the Trading Floor shot on the frame a punch lands.
 - Each fighter's parts are merged into one or two skinned meshes driven by the same pivots, so every fight shot is
   under the 300 phone draw-call budget.
 - The Trading Floor's desks and chairs are the modelled store pieces, with the live candle charts on their screens.

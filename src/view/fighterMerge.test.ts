@@ -1,6 +1,6 @@
 /**
- * Tests the fighter merge: every roster fighter ends with a few meshes, and the merged body still follows its pivots.
- * Raising an arm pivot must move the merged arm's vertices, and the head's parts stay on the head so they turn with it.
+ * Tests the fighter merge: every roster fighter ends as one painted skinned body plus its ink hull, still following its pivots.
+ * Raising an arm pivot must move the merged arm's vertices, and the hull shares the body's geometry and skeleton.
  * Builds rigs in a headless scene, so no WebGL is needed.
  */
 import * as THREE from 'three';
@@ -11,10 +11,10 @@ import { ROSTER } from '../roster/roster';
 import { buildFighterRig, type FighterRig } from './fighterModel';
 
 const TEAM = 0x3a8dff;
-/** Body meshes per fighter after the merge: one skinned mesh per band setting (costume, skin). */
-const MAX_BODY_MESHES = 2;
-/** Meshes a whole fighter may draw: body, neck, hat parts, head card, floor ring and the hidden marker and stars. */
-const MAX_FIGHTER_MESHES = 12;
+/** Painted body meshes per fighter after the merge: every surface shares one toon ramp, so one. */
+const BODY_MESHES = 1;
+/** Meshes a whole fighter may draw: body, ink hull, head card, floor ring and the hidden marker and stars. */
+const MAX_FIGHTER_MESHES = 8;
 const RAISE = Math.PI / 2;
 
 function rigFor(id: string): FighterRig {
@@ -29,18 +29,34 @@ function countMeshes(root: THREE.Object3D): number {
   return n;
 }
 
-function bodyMeshes(rig: FighterRig): THREE.SkinnedMesh[] {
+function skinned(rig: FighterRig): THREE.SkinnedMesh[] {
   return rig.root.children.filter((o): o is THREE.SkinnedMesh => o instanceof THREE.SkinnedMesh);
+}
+
+function bodyMeshes(rig: FighterRig): THREE.SkinnedMesh[] {
+  return skinned(rig).filter((m) => m.material instanceof THREE.MeshToonMaterial);
+}
+
+function hulls(rig: FighterRig): THREE.SkinnedMesh[] {
+  return skinned(rig).filter((m) => m.material instanceof THREE.MeshBasicMaterial);
 }
 
 describe('fighter merge', () => {
   it('leaves every fighter with a few meshes', () => {
     for (const f of ROSTER) {
       const rig = rigFor(f.id);
-      expect(bodyMeshes(rig).length, f.id).toBeGreaterThan(0);
-      expect(bodyMeshes(rig).length, f.id).toBeLessThanOrEqual(MAX_BODY_MESHES);
+      expect(bodyMeshes(rig).length, f.id).toBe(BODY_MESHES);
       expect(countMeshes(rig.root), f.id).toBeLessThanOrEqual(MAX_FIGHTER_MESHES);
     }
+  });
+
+  it('outlines the body with a back-face hull on the same geometry and skeleton', () => {
+    const rig = rigFor('winston-churchill');
+    const [body] = bodyMeshes(rig);
+    const [hull] = hulls(rig);
+    expect(hull.geometry).toBe(body.geometry);
+    expect(hull.skeleton).toBe(body.skeleton);
+    expect((hull.material as THREE.MeshBasicMaterial).side).toBe(THREE.BackSide);
   });
 
   it('moves the merged arm with its pivot', () => {

@@ -1,26 +1,22 @@
 /**
- * Tests which toon bands a fighter part gets: the soft skin bands for the skin slot, costume bands for everything else.
- * The rule is shared by the costume builder and the crowd, so a change here changes every figure.
- * Pure mapping; no Three.js.
+ * Checks the toon ramps of the arcade look: few hard bands everywhere and one shared ramp for every fighter surface.
+ * The crowd keeps a lighter shadow on skin than on clothes so heads stay clean behind the fight.
+ * Pure data checks with no Three.js.
  */
 import { describe, expect, it } from 'vitest';
-import { ColorSlot } from './partSpec';
-import { bandsForPaint, COSTUME_BANDS, SKIN_BANDS } from './surfaceLooks';
+import { COSTUME_BANDS, FIGHTER_BANDS, SKIN_BANDS } from './surfaceLooks';
 
-describe('bandsForPaint', () => {
-  it('uses skin bands only for the skin slot', () => {
-    expect(bandsForPaint(ColorSlot.Skin)).toBe(SKIN_BANDS);
-    for (const slot of [ColorSlot.Main, ColorSlot.MainDark, ColorSlot.Accent, ColorSlot.Hair, ColorSlot.Fixed]) {
-      expect(bandsForPaint(slot)).toBe(COSTUME_BANDS);
-    }
-    expect(bandsForPaint(0xffd700)).toBe(COSTUME_BANDS);
-  });
-
-  it('keeps few bands and a lighter shadow on skin than on costume', () => {
-    for (const b of [COSTUME_BANDS, SKIN_BANDS]) {
+describe('toon ramps', () => {
+  it('keeps two to three bands on every ramp', () => {
+    for (const b of [FIGHTER_BANDS, COSTUME_BANDS, SKIN_BANDS]) {
       expect(b.steps).toBeGreaterThanOrEqual(2);
       expect(b.steps).toBeLessThanOrEqual(3);
     }
+  });
+
+  it('lights crowd skin more than crowd clothes and fighters between them', () => {
     expect(SKIN_BANDS.shadowLevel).toBeGreaterThan(COSTUME_BANDS.shadowLevel);
+    expect(FIGHTER_BANDS.shadowLevel).toBeGreaterThan(COSTUME_BANDS.shadowLevel);
+    expect(FIGHTER_BANDS.shadowLevel).toBeLessThan(SKIN_BANDS.shadowLevel);
   });
 });
