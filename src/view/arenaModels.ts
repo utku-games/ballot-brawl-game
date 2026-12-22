@@ -1,6 +1,6 @@
 /**
  * Builds the arena scenery: the fighting floor sized from the shared arena bounds, a border, and themed set pieces
- * behind it (green benches with a seated crowd and a carved Speaker's chair, an exchange floor from tradingFloorSet.ts, or marble columns with picture frames).
+ * behind it (green benches with a seated crowd and a carved Speaker's chair, an exchange floor from tradingFloorSet.ts, a rooftop from rooftopSet.ts, or the gallery from gallerySet.ts).
  * Surfaces use the engine's material presets named in each arena's style (wood, polished marble, velvet, gold trim), with a procedural floor pattern; every arena shares one small material set, so it stays cheap on phones.
  * Each arena kind adds its own set pieces through a small builder function.
  */
@@ -10,8 +10,13 @@ import { arenaHasRingOuts, ArenaKind, ARENA_STYLES, type ArenaStyle } from './ar
 import { BACK_Z, FLOOR_THICKNESS, WALL_HEIGHT, WALL_WIDTH, arenaMaterials, box, place, type ArenaMaterials } from './arenaKit';
 import { addPanelling, addSconces, addSpeakerChair, addWindows } from './arenaDressing';
 import { seatsOnBenches, type BenchRow, type SeatGap } from './crowdLayout';
-import { buildCrowd } from './crowdView';
+import { buildCrowd, CROWD_KEY } from './crowdView';
+import type { KitCrowd } from './crowdKitView';
+import { buildGallerySet } from './gallerySet';
+import { addNearLayer } from './nearLayer';
+import { buildRooftopSet } from './rooftopSet';
 import { buildTradingFloorSet, type ArenaAnimator } from './tradingFloorSet';
+import { DISPOSED_FLAG, OWN_MATERIAL_FLAG, SHARED_FLAG } from './stageProps';
 
 const BORDER = 0.6;
 /** The Chamber: bench row height step, depth and front position, seat spacing, and the room's dressing. */
@@ -23,22 +28,18 @@ const CHAIR_CLEARANCE = 1.3;
 const CHAMBER_PANEL_HEIGHT = 2.4;
 const CHAMBER_WINDOWS: readonly number[] = [-9, -4.5, 4.5, 9];
 const CHAMBER_SCONCES: readonly number[] = [-11.3, -6.8, -2.3, 2.3, 6.8, 11.3];
-/** The Grand Gallery's dark wood dado below the paintings. */
-const GALLERY_PANEL_HEIGHT = 1.4;
+/** Bench backrests: height above the seat and thickness; the brass rail along each bench front. */
+const BACKREST_HEIGHT = 0.45;
+const BACKREST_DEPTH = 0.12;
+const BENCH_RAIL = 0.05;
+/** Pilasters on the Chamber's upper wall, between the windows, and their width. */
+const CHAMBER_PILASTERS: readonly number[] = [-11.3, -6.8, -2.3, 2.3, 6.8, 11.3];
+const PILASTER_WIDTH = 0.45;
+const PILASTER_BOTTOM = CHAMBER_PANEL_HEIGHT;
 const PROP_COUNT = 7;
 const PROP_SPACING = (ARENA_HALF_WIDTH * 2) / (PROP_COUNT - 1);
 /** Width of the Studio's red carpet, meters. */
 const CARPET_WIDTH = 2.4;
-/** The Rooftop: depth of the platform slab, width of its painted edge line, and the skyline far below and behind. */
-const ROOF_SLAB = 1.6;
-const EDGE_LINE = 0.18;
-const SKYLINE_COUNT = 14;
-const SKYLINE_RADIUS = 26;
-const SKYLINE_SPREAD = Math.PI * 1.2;
-const SKYLINE_MIN_TOP = -10;
-const SKYLINE_TOP_RANGE = 14;
-const BUILDING_WIDTH = 4;
-const BUILDING_HEIGHT = 40;
 
 function buildFloor(group: THREE.Group, m: ArenaMaterials): void {
   place(group, box(ARENA_HALF_WIDTH * 2 + BORDER * 2, FLOOR_THICKNESS, ARENA_HALF_DEPTH * 2 + BORDER * 2, m.edge), 0, -FLOOR_THICKNESS / 2 - 0.01, 0);
@@ -57,7 +58,16 @@ function buildParliament(group: THREE.Group, _style: ArenaStyle, m: ArenaMateria
   addPanelling(group, m, CHAMBER_PANEL_HEIGHT);
   addWindows(group, m, CHAMBER_WINDOWS);
   addSconces(group, m, CHAMBER_SCONCES);
-  for (const row of BENCH_ROWS) place(group, box(ARENA_HALF_WIDTH * 2 + 2, row.top, BENCH_DEPTH, m.accent), 0, row.top / 2, row.z);
+  const benchWidth = ARENA_HALF_WIDTH * 2 + 2;
+  for (const row of BENCH_ROWS) {
+    place(group, box(benchWidth, row.top, BENCH_DEPTH, m.accent), 0, row.top / 2, row.z);
+    place(group, box(benchWidth, BACKREST_HEIGHT, BACKREST_DEPTH, m.panel), 0, row.top + BACKREST_HEIGHT / 2, row.z - BENCH_DEPTH / 2 + BACKREST_DEPTH / 2);
+    place(group, box(benchWidth, BENCH_RAIL, BENCH_RAIL, m.trim), 0, row.top - BENCH_RAIL, row.z + BENCH_DEPTH / 2);
+  }
+  const pilasterHeight = WALL_HEIGHT - 1 - PILASTER_BOTTOM;
+  for (const x of CHAMBER_PILASTERS) {
+    place(group, box(PILASTER_WIDTH, pilasterHeight, 0.18, m.edge), x, PILASTER_BOTTOM + pilasterHeight / 2 - FLOOR_THICKNESS, BACK_Z - 0.7);
+  }
   addSpeakerChair(group, m, 0, BACK_Z - 0.2);
   group.add(buildCrowd(seatsOnBenches(BENCH_ROWS, ARENA_HALF_WIDTH, SEAT_SPACING, [CHAIR_GAP])));
   place(group, box(1.2, 0.9, 0.6, m.trim), -ARENA_HALF_WIDTH - 1.5, 0.45, 0);
@@ -70,19 +80,7 @@ function buildTradingFloor(group: THREE.Group, _style: ArenaStyle, m: ArenaMater
 }
 
 function buildMuseum(group: THREE.Group, _style: ArenaStyle, m: ArenaMaterials): ArenaAnimator | null {
-  addPanelling(group, m, GALLERY_PANEL_HEIGHT);
-  const column = new THREE.CylinderGeometry(0.35, 0.4, WALL_HEIGHT - 1, 12);
-  for (let i = 0; i < PROP_COUNT; i += 1) {
-    const x = -ARENA_HALF_WIDTH + i * PROP_SPACING;
-    const c = new THREE.Mesh(column, m.accent);
-    c.position.set(x, (WALL_HEIGHT - 1) / 2, BACK_Z + 0.4);
-    c.castShadow = true;
-    group.add(c);
-    if (i < PROP_COUNT - 1) {
-      place(group, box(1.4, 1.8, 0.1, m.trim), x + PROP_SPACING / 2, 3.2, BACK_Z - 0.7);
-      place(group, box(1.1, 1.5, 0.12, m.canvas), x + PROP_SPACING / 2, 3.2, BACK_Z - 0.66);
-    }
-  }
+  buildGallerySet(group, m);
   return null;
 }
 
@@ -100,21 +98,9 @@ function buildStudio(group: THREE.Group, style: ArenaStyle, m: ArenaMaterials): 
   return null;
 }
 
-/** An open platform: a thick slab with a painted edge line and a city skyline around and below it, and no walls. */
+/** An open platform with neighbouring roofs below and a painted skyline (rooftopSet.ts), and no walls. */
 function buildRooftop(group: THREE.Group, style: ArenaStyle, m: ArenaMaterials): ArenaAnimator | null {
-  place(group, box(ARENA_HALF_WIDTH * 2, ROOF_SLAB, ARENA_HALF_DEPTH * 2, m.floor), 0, -ROOF_SLAB / 2, 0);
-  for (const side of [-1, 1]) {
-    place(group, box(ARENA_HALF_WIDTH * 2, 0.02, EDGE_LINE, m.edge), 0, 0.005, side * (ARENA_HALF_DEPTH - EDGE_LINE / 2));
-    place(group, box(EDGE_LINE, 0.02, ARENA_HALF_DEPTH * 2, m.edge), side * (ARENA_HALF_WIDTH - EDGE_LINE / 2), 0.005, 0);
-  }
-  for (let i = 0; i < SKYLINE_COUNT; i += 1) {
-    const angle = Math.PI + (i / (SKYLINE_COUNT - 1) - 0.5) * SKYLINE_SPREAD;
-    const top = SKYLINE_MIN_TOP + ((i * 7) % SKYLINE_COUNT) / SKYLINE_COUNT * SKYLINE_TOP_RANGE;
-    const x = Math.sin(angle) * SKYLINE_RADIUS;
-    const z = Math.cos(angle) * SKYLINE_RADIUS;
-    place(group, box(BUILDING_WIDTH, BUILDING_HEIGHT, BUILDING_WIDTH, i % 2 === 0 ? m.wall : m.accent), x, top - BUILDING_HEIGHT / 2, z);
-    place(group, box(BUILDING_WIDTH * 0.7, 0.3, 0.05, m.glow(style.trim)), x, top - 1.5, z + BUILDING_WIDTH / 2 + 0.03);
-  }
+  buildRooftopSet(group, style, m);
   return null;
 }
 
@@ -126,10 +112,17 @@ const BUILDERS: Readonly<Record<ArenaKind, (group: THREE.Group, style: ArenaStyl
   [ArenaKind.Rooftop]: buildRooftop,
 };
 
-/** A built arena: its scenery and the per-frame animation of its moving set pieces (a no-op for most arenas). */
+/** A built arena: its scenery, the per-frame animation of its moving set pieces and crowd, and the crowd's reactions. */
 export interface ArenaScene {
   readonly group: THREE.Group;
   animate(time: number): void;
+  /** Excites the crowd: about 0.3 for a hit, 1 for a knockout. */
+  excite(amount: number): void;
+}
+
+/** The kit crowds drawn in the arena right now (a crowd swaps to the kit when it loads). */
+function kitCrowds(crowdGroups: readonly THREE.Object3D[]): KitCrowd[] {
+  return crowdGroups.map((g) => g.userData[CROWD_KEY] as KitCrowd | undefined).filter((c): c is KitCrowd => c !== undefined);
 }
 
 const STILL: ArenaAnimator = () => undefined;
@@ -139,18 +132,37 @@ export function buildArena(kind: ArenaKind): ArenaScene {
   const style = ARENA_STYLES[kind];
   const materials = arenaMaterials(style);
   if (!arenaHasRingOuts(kind)) buildFloor(group, materials);
-  return { group, animate: BUILDERS[kind](group, style, materials) ?? STILL };
+  const animateSet = BUILDERS[kind](group, style, materials) ?? STILL;
+  addNearLayer(group, kind, materials);
+  const crowdGroups: THREE.Object3D[] = [];
+  group.traverse((o) => { if (o.name === CROWD_KEY) crowdGroups.push(o); });
+  return {
+    group,
+    animate: (time) => {
+      animateSet(time);
+      for (const crowd of kitCrowds(crowdGroups)) crowd.animate(time);
+    },
+    excite: (amount) => { for (const crowd of kitCrowds(crowdGroups)) crowd.excite(amount); },
+  };
 }
 
-/** Frees the arena's geometries, its materials and their textures (floor pattern and screen pictures), each once. */
+/**
+ * Frees the arena's geometries, its materials and their textures (floor pattern and screen pictures), each once.
+ * Store props share their geometry and materials with the store library, so only the materials the arena made for them go.
+ */
 export function disposeArena(group: THREE.Group): void {
+  group.userData[DISPOSED_FLAG] = true;
   const materials = new Set<THREE.Material>();
-  group.traverse((o) => {
+  const visit = (o: THREE.Object3D, shared: boolean): void => {
+    const inStore = shared || o.userData[SHARED_FLAG] === true;
     if (o instanceof THREE.Mesh) {
-      o.geometry.dispose();
-      materials.add(o.material as THREE.Material);
+      const material = o.material as THREE.Material;
+      if (!inStore) o.geometry.dispose();
+      if (!inStore || material.userData[OWN_MATERIAL_FLAG] === true) materials.add(material);
     }
-  });
+    for (const child of o.children) visit(child, inStore);
+  };
+  visit(group, false);
   for (const material of materials) {
     (material as THREE.MeshStandardMaterial).map?.dispose();
     (material as THREE.MeshStandardMaterial).emissiveMap?.dispose();

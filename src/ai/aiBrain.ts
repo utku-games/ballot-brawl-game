@@ -10,6 +10,7 @@ import { distanceBetween, isAlive, nearestEnemy } from '../fight/matchQueries';
 import { DashPhase, MoveKind, moveData } from '../fight/moves';
 import { FinisherStyle } from '../roster/signatureTypes';
 import type { AiProfile } from './aiProfile';
+import { ALLY_CROWD, allyPush, spacingSteer } from './spacing';
 
 /** What the brain remembers between ticks. */
 export interface AiMemory {
@@ -80,17 +81,25 @@ function slotNumber(slotId: string): number {
   return Number(slotId.slice(slotId.lastIndexOf(SLOT_MARKER) + 1));
 }
 
-function approach(self: Readonly<FighterState>, target: Readonly<FighterState>): { x: number; z: number } {
+function approach(state: Readonly<MatchState>, self: Readonly<FighterState>, target: Readonly<FighterState>): { x: number; z: number } {
   const dx = target.x - self.x;
   const dz = target.z - self.z;
   const dist = Math.hypot(dx, dz) || 1;
   const slot = slotNumber(self.slotId);
   const side = slot % 2 === 0 ? 1 : -1;
   const flank = FLANK_WEIGHT * side * Math.min(1, slot);
-  const x = dx / dist - (dz / dist) * flank;
-  const z = dz / dist + (dx / dist) * flank;
+  const steer = spacingSteer(state, self, target);
+  const x = dx / dist - (dz / dist) * flank + steer.x;
+  const z = dz / dist + (dx / dist) * flank + steer.z;
   const len = Math.hypot(x, z) || 1;
   return { x: x / len, z: z / len };
+}
+
+/** While in reach and not swinging: step away from a teammate inside ALLY_CROWD, or stand still when none is that close. */
+function spread(state: Readonly<MatchState>, self: Readonly<FighterState>): { moveX: number; moveZ: number } {
+  const push = allyPush(state.fighters, self, ALLY_CROWD);
+  const len = Math.hypot(push.x, push.z);
+  return len === 0 ? { moveX: 0, moveZ: 0 } : { moveX: push.x / len, moveZ: push.z / len };
 }
 
 /** How far a move reaches including the ground its dash covers, meters. */
@@ -155,12 +164,12 @@ function decide(state: Readonly<MatchState>, self: Readonly<FighterState>, profi
   if (variant) return { input: variant, memory };
   if (dist <= reachTo(self, target, kick ? MoveKind.Kick : MoveKind.Punch)) {
     if (rng() < profile.attackChance) return { input: { ...IDLE_INPUT, punch: !kick, kick }, memory };
-    return { input: { ...IDLE_INPUT }, memory };
+    return { input: { ...IDLE_INPUT, ...spread(state, self) }, memory };
   }
   if (dist > TAUNT_DISTANCE && self.meter < METER_MAX && rng() < TAUNT_CHANCE) {
     return { input: { ...IDLE_INPUT, taunt: true }, memory };
   }
-  const dir = approach(self, target);
+  const dir = approach(state, self, target);
   const sign = guardLow ? -1 : 1;
   const next = { ...memory, moveX: dir.x * sign, moveZ: dir.z * sign };
   return { input: { ...IDLE_INPUT, moveX: next.moveX, moveZ: next.moveZ }, memory: next };

@@ -1,16 +1,18 @@
 /**
  * Moves the engine's perspective camera to the framing target with smoothing, plus screen shake and finisher zoom.
- * The camera always looks at the floor from the front and above at a fixed pitch, which keeps every fighter's face visible.
+ * The camera looks at the fight from the front and a little above (about 15 degrees down) from close in, so a 1v1
+ * fills about half the screen height side-on against the painted stage while every face stays visible; team fights
+ * look down a little more steeply (about 22 degrees) from further back so fighters at different depths stay apart.
  * Shake and zoom are short decaying offsets triggered by the match view on big hits, and the view is turned slightly so
  * the fighters sit in the part of the screen the HUD and touch buttons leave uncovered.
  */
 import * as THREE from 'three';
 import { dampValue } from '@utku/engine';
-import { fovForAspect, frameFighters } from './cameraFraming';
+import { DUEL_PITCH, fovForAspect, frameFighters, pitchFor } from './cameraFraming';
 import { NO_INSETS, type ScreenInsets } from './screenInsets';
 
-const PITCH = 0.42;
-const LOOK_HEIGHT = 1.1;
+/** Height of the look-at point, meters: about chest height, so heads sit in the upper middle of the frame. */
+const LOOK_HEIGHT = 1.4;
 const FOLLOW_RATE = 4;
 const SHAKE_DECAY = 7;
 const SHAKE_FREQ = 47;
@@ -21,6 +23,7 @@ export class CameraRig {
   private x = 0;
   private z = 0;
   private distance = 12;
+  private pitch = DUEL_PITCH;
   private shake = 0;
   private zoom = 0;
   private zoomX = 0;
@@ -65,14 +68,15 @@ export class CameraRig {
     this.x = snap ? tx : dampValue(this.x, tx, rate, dt);
     this.z = snap ? tz : dampValue(this.z, tz, rate, dt);
     this.distance = snap ? td : dampValue(this.distance, td, rate, dt);
+    this.pitch = snap ? pitchFor(points.length) : dampValue(this.pitch, pitchFor(points.length), rate, dt);
     this.shake = Math.max(0, this.shake - SHAKE_DECAY * dt * this.shake - dt);
     this.zoom = Math.max(0, this.zoom - ZOOM_DECAY * dt);
     const sx = Math.sin(this.time * SHAKE_FREQ) * this.shake;
     const sy = Math.cos(this.time * SHAKE_FREQ * 1.3) * this.shake;
     this.camera.position.set(
       this.x + sx,
-      LOOK_HEIGHT + Math.sin(PITCH) * this.distance + sy,
-      this.z + Math.cos(PITCH) * this.distance,
+      LOOK_HEIGHT + Math.sin(this.pitch) * this.distance + sy,
+      this.z + Math.cos(this.pitch) * this.distance,
     );
     this.camera.lookAt(this.x, LOOK_HEIGHT, this.z);
     this.camera.rotateY(framing.yawShift);

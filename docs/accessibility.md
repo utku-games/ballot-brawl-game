@@ -57,8 +57,9 @@ the large on-screen banner.
 
 ## Team markers
 
-Each side has a colour, a shape and a letter: A blue circle, B red square, C cyan triangle, D gold diamond. The shape
-is the floor ring under every fighter, and the HUD rows and the Brawl and Party setup show a badge with the shape and
+Each side has a colour, a shape and a letter: A blue circle, B red square, C cyan triangle, D gold diamond. Every
+fighter stands on a round floor ring that codes the side without colour: solid for A, and broken into 4, 3 or 2 dashes
+for B, C and D. The HUD rows and the Brawl and Party setup show a badge with the shape and
 letter. HUD rows of fighters controlled by a player also show a P1 or P2 tag.
 
 The four colours are checked by a unit test (`src/core/colourVision.test.ts`): simulated for typical vision,

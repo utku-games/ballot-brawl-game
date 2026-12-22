@@ -1,12 +1,19 @@
 /**
- * Draws a seated crowd as two instanced meshes, glossy vinyl bodies and skin-toned heads, in the same toy style as the fighters.
- * Each seat's suit colour, skin tone and lean come from crowdLayout.ts; the whole crowd costs two draw calls however large it is.
- * The returned group owns its geometries and materials; disposeArena frees them with the rest of the arena.
+ * Draws a crowd: the spectator kit's varied, moving people (crowdKitView.ts) once the kit has loaded, else a seated
+ * capsule crowd of two instanced meshes, toon-banded bodies and skin-toned heads, which the kit replaces when it arrives.
+ * The returned group owns its geometries and materials; disposeArena frees them with the rest of the arena, and the
+ * group's `crowd` user data holds the KitCrowd that the arena animates and excites.
  */
 import * as THREE from 'three';
-import { createSurfaceMaterial } from '@utku/engine';
 import type { Seat } from './crowdLayout';
-import { FIGHTER_SURFACE, SKIN_SURFACE } from './surfaceLooks';
+import { COSTUME_BANDS, SKIN_BANDS } from './surfaceLooks';
+import { createFighterMaterial } from './toonMaterials';
+import { KitCrowd } from './crowdKitView';
+import { loadSpectatorKit, spectatorKit } from './spectatorKit';
+import { DISPOSED_FLAG } from './stageProps';
+
+/** User data key of the KitCrowd drawn in a crowd group. */
+export const CROWD_KEY = 'crowd';
 
 const BODY_RADIUS = 0.17;
 const BODY_LENGTH = 0.3;
@@ -31,13 +38,33 @@ function instanced(geometry: THREE.BufferGeometry, material: THREE.Material, cou
   return mesh;
 }
 
-/** A seated crowd for the given seats; an empty group when there are none. */
+/** Puts the kit crowd in the group in place of the capsule crowd, unless the arena has been freed meanwhile. */
+function useKit(group: THREE.Group, seats: readonly Seat[]): void {
+  const kit = spectatorKit();
+  if (!kit || isDisposed(group)) return;
+  for (const child of [...group.children]) group.remove(child);
+  const crowd = new KitCrowd(kit, seats);
+  group.add(crowd.group);
+  group.userData[CROWD_KEY] = crowd;
+}
+
+function isDisposed(o: THREE.Object3D): boolean {
+  for (let p: THREE.Object3D | null = o; p; p = p.parent) if (p.userData[DISPOSED_FLAG] === true) return true;
+  return false;
+}
+
+/** A crowd for the given seats; an empty group when there are none. */
 export function buildCrowd(seats: readonly Seat[]): THREE.Group {
   const group = new THREE.Group();
   group.name = 'crowd';
   if (seats.length === 0) return group;
-  const bodies = instanced(new THREE.CapsuleGeometry(BODY_RADIUS, BODY_LENGTH, CAP_SEGMENTS, RADIAL_SEGMENTS), createSurfaceMaterial(FIGHTER_SURFACE, { color: WHITE }), seats.length, 'crowd_bodies');
-  const heads = instanced(new THREE.SphereGeometry(HEAD_RADIUS, HEAD_SEGMENTS, HEAD_SEGMENTS), createSurfaceMaterial(SKIN_SURFACE, { color: WHITE }), seats.length, 'crowd_heads');
+  if (spectatorKit()) {
+    useKit(group, seats);
+    return group;
+  }
+  void loadSpectatorKit().then(() => useKit(group, seats));
+  const bodies = instanced(new THREE.CapsuleGeometry(BODY_RADIUS, BODY_LENGTH, CAP_SEGMENTS, RADIAL_SEGMENTS), createFighterMaterial(WHITE, COSTUME_BANDS), seats.length, 'crowd_bodies');
+  const heads = instanced(new THREE.SphereGeometry(HEAD_RADIUS, HEAD_SEGMENTS, HEAD_SEGMENTS), createFighterMaterial(WHITE, SKIN_BANDS), seats.length, 'crowd_heads');
   const matrix = new THREE.Matrix4();
   const lean = new THREE.Quaternion();
   const axis = new THREE.Vector3(0, 0, 1);

@@ -72,6 +72,8 @@ const INTRO_SECONDS = 2.2;
 const OUTRO_SECONDS = 2.6;
 /** Pause on the knockout before the replay starts. */
 const KO_PAUSE_SECONDS = 0.9;
+/** Impact freeze after a landed punch or kick, seconds: the whole fight holds for a beat so the hit reads (offline only). */
+const HIT_FREEZE_SECONDS = 0.07;
 /** Normal arena light, used outside the fight itself (intro, knockout outro, result screen). */
 const FULL_LIGHT = 1;
 /** Seconds between measurements of the screen areas the HUD and touch buttons cover. */
@@ -100,6 +102,8 @@ export class MatchSession {
   private assignment: Map<PlayerId, string>;
   private time = 0;
   private slowmo = 0;
+  /** Seconds of impact freeze left; the simulation clock does not advance while it runs. */
+  private freeze = 0;
   private outro = -1;
   /** Recent states for the knockout replay, oldest first. */
   private history: MatchState[] = [];
@@ -179,6 +183,8 @@ export class MatchSession {
         if (this.deps.subtitles()) this.captionQueue = pushCaption(this.captionQueue, callout.caption);
       } else if (e.kind === 'hit' && e.move === 'finisher') {
         this.slowmo = this.deps.motion.slowMotionSeconds;
+      } else if (e.kind === 'hit' && !this.deps.net) {
+        this.freeze = HIT_FREEZE_SECONDS;
       } else if (e.kind === 'tauntDone' && playerSlots(this.assignment).has(e.fighter) && e.meter > 0) {
         this.hud.announce('+POWER', true, false);
       } else if (e.kind === 'ringOut') {
@@ -217,6 +223,12 @@ export class MatchSession {
 
   private simulate(dt: number, polled: Readonly<Record<PlayerId, ControlFrame>>): number {
     if (this.holdForAway(this.deps.net) && this.deps.net?.role === NetRole.Host) return 1;
+    if (this.freeze > 0 && !this.deps.net) {
+      /** Presses made during the freeze are kept and land on the next step, like any frame between two ticks. */
+      this.pending.push(polled);
+      this.freeze -= dt;
+      return 1;
+    }
     const scale = this.slowMotionScale();
     this.slowmo = Math.max(0, this.slowmo - dt);
     const plan = this.clock.advance(dt * scale);

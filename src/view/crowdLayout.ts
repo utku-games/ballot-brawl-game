@@ -1,9 +1,11 @@
 /**
  * Lays out a seated crowd along rows of benches: one seat every `spacing` meters, skipping gaps such as the Speaker's chair, with a suit colour, skin tone and slight lean per member.
  * Choices come from a stable hash of the seat, so the same arena always seats the same crowd and tests can check exact results.
- * Pure: returns plain seat data; crowdView.ts turns it into instanced meshes.
+ * Standing onlookers for arenas without benches come from standingCrowd. Pure: returns plain seat data; crowdView.ts
+ * turns it into instanced meshes.
  */
 import { hash2 } from './floorPatterns';
+import { CASUAL_COLORS, spectatorLook, type SpectatorLook } from './spectatorLooks';
 
 /** One bench row: the height of its seat surface and its depth position. */
 export interface BenchRow {
@@ -26,6 +28,43 @@ export interface Seat {
   skin: number;
   /** Small sideways lean in radians, so the crowd does not look drilled. */
   lean: number;
+  /** True for onlookers standing on the floor at y; false for people sitting on a bench top at y. */
+  standing: boolean;
+  look: SpectatorLook;
+}
+
+/** A row of standing onlookers: from x0 to x1 at depth z on a floor at height y, one every `spacing` meters, some gaps. */
+export interface StandingRow {
+  x0: number;
+  x1: number;
+  y: number;
+  z: number;
+  spacing: number;
+  /** Seed so different rows pick different people. */
+  seed: number;
+}
+
+/** Standing onlookers along each row, in casual colours, with the same patchy gaps and jitter as the benches. */
+export function standingCrowd(rows: readonly StandingRow[]): Seat[] {
+  const seats: Seat[] = [];
+  for (const row of rows) {
+    const count = Math.floor((row.x1 - row.x0) / row.spacing) + 1;
+    for (let i = 0; i < count; i += 1) {
+      const id = row.seed * STANDING_SEED_STRIDE + i;
+      if (hash2(id, STREAM_EMPTY) < EMPTY_SHARE) continue;
+      seats.push({
+        x: row.x0 + i * row.spacing + (hash2(id, STREAM_JITTER) - CENTER) * row.spacing * JITTER,
+        y: row.y,
+        z: row.z + (hash2(id, STREAM_DEPTH) - CENTER) * row.spacing * JITTER,
+        suit: pick(CASUAL_COLORS, hash2(id, STREAM_SUIT)),
+        skin: pick(SKIN_TONES, hash2(id, STREAM_SKIN)),
+        lean: (hash2(id, STREAM_LEAN) - CENTER) * TWICE * MAX_LEAN,
+        standing: true,
+        look: spectatorLook(id),
+      });
+    }
+  }
+  return seats;
 }
 
 /** Dark politicians' suits with the odd colourful one. */
@@ -45,6 +84,9 @@ const STREAM_SUIT = 23;
 const STREAM_SKIN = 37;
 const STREAM_LEAN = 53;
 const STREAM_JITTER = 71;
+const STREAM_DEPTH = 79;
+/** Ids of standing rows start this far apart, so they never share people with the benches or each other. */
+const STANDING_SEED_STRIDE = 1000;
 
 function pick<T>(list: readonly T[], value: number): T {
   return list[Math.min(list.length - 1, Math.floor(value * list.length))] as T;
@@ -67,6 +109,8 @@ export function seatsOnBenches(rows: readonly BenchRow[], halfWidth: number, spa
         suit: pick(SUIT_COLORS, hash2(id, STREAM_SUIT)),
         skin: pick(SKIN_TONES, hash2(id, STREAM_SKIN)),
         lean: (hash2(id, STREAM_LEAN) - CENTER) * TWICE * MAX_LEAN,
+        standing: false,
+        look: spectatorLook(id),
       });
     }
   });

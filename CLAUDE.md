@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 This game follows utku-games/gaming-hq: STANDARDS.md (visual bar, screenshot feedback loop, quality gate) and
 PIPELINE.md (assets as GLB/glTF from the shared store, licences, placeholders). Its art direction is
-docs/art-direction.md; review screenshots come from `scripts/review/capture.mjs`. Visual work runs the feedback loop before it counts as done.
+docs/art-direction.md; review screenshots come from `npm run review` (utku-review with `scripts/review/review.json`). Visual work runs the feedback loop before it counts as done.
 
 ## Commands
 
@@ -16,6 +16,8 @@ npm run build                # tsc --noEmit, then vite build
 npm test                     # all vitest tests
 npx vitest run src/fight     # one subsystem
 npm run faces                # download, licence-check and crop the face photos (needs network)
+npm run assets:fetch         # stage props from utku-assets at the tag in store-assets.json, into public/utku_assets
+npm run review -- --out <dir> # review cameras headless (utku-review), see docs/art-direction.md
 npm run deploy:preview       # build and publish a Vercel preview (after `npx vercel login`)
 ```
 

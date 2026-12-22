@@ -5,6 +5,115 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.34.0] - 2026-12-23
+
+### Added
+- Look pass 6 captures in `docs/review/look-pass-6/` and the round-5 review in `docs/review/look-pass-5/review.md`.
+- Soft contact blob shadows under every fighter.
+- The round-6 review in `docs/review/look-pass-6/review.md`.
+- A dark backing plate behind each team's HUD block, so set screens never run through portraits and bars.
+
+### Changed
+- Stage props come from utku-assets v0.26.0, whose roof and trading-floor props carry JPEG textures instead of
+  PNG: the download falls from 7.0 MB raw (5.18 MB gzip) to 4.6 MB raw (2.70 MB gzip), within the 5 MB budget, with
+  the same geometry and look.
+- Team fights spread each pair to its own side along the fight axis, with tighter depth lanes and a closer, tighter team
+  camera.
+- The player marker is a small flat arrowhead on the floor on the camera side of the fighter; the team ring is thinner.
+- Every team floor ring is round; teams B, C and D are told apart by 4, 3 and 2 dashes instead of polygon outlines.
+- Dark suits and the crowd's darkest colours are lifted so bands and lapels read; the fight stance is wider and upright.
+- Indoor fog recedes the back walls more; Rooftop haze is thinner; more lit skyline windows and larger Gallery paintings.
+- The dev lineup is pushed in and staggered.
+- Art direction: the fighting floor stays clear of props; near-edge props are required in wide and team framings only.
+
+- Look pass 5 shots and counts in `docs/review/look-pass-5/`.
+- Crowd: an ink outline on every spectator (an instanced hull per layer), a wider spread of builds and heights, a turn
+  toward a neighbour or the fight, and a crowd at the rail of a lower terrace behind the Rooftop slab, in view of the
+  team camera.
+- Authored floors: stained concrete on the Rooftop, veined marble in the Gallery and scuffed carpet tiles on the
+  Trading Floor (`src/view/floorPatterns.ts`).
+- The Chamber's bench backrests and brass rails, and pilasters on its upper wall; the Gallery's attic, coffered ceiling
+  with a skylight and a varied picture hang in place of the red void.
+- A near layer at the walled arenas' front edge (`src/view/nearLayer.ts`): despatch boxes, low desks, plinths with
+  urns and floor lights.
+- Team fights: each fighter holds its own depth lane, in the same order on both sides, and the team camera keeps a
+  4.5 m minimum spread at a lower 20 degree pitch.
+- Skyline towers each take their own tone and a stepped, spired, domed or flat crown, with a haze lift at street level.
+- Look pass 4 review: blind-review medians 3/3/3/3/2/3/5 in `docs/review/look-pass-4/review.md`.
+- Spectators from the asset store's `brawl-spectator-kit` (utku-assets v0.16.0): varied seated and standing people with
+  faces, hair or hats, calm or cheering, an idle bob and reactions to hits and knockouts; traders on the Trading Floor
+  and onlookers on the Rooftop's neighbouring roofs. Without the store files the capsule crowd stays.
+- CPU spacing: pairs meet side-on in their rival's depth lane and teammates keep apart (`src/ai/spacing.ts`).
+- A fighting stance, strike overshoot and a hit recoil pose; a 70 ms impact freeze on landed hits offline.
+- Outlined spark stars in the hitter's team colour on every hit.
+- The Rooftop's painted sunset sky and the Grand Gallery's paintings, rope line and busts (`src/view/gallerySet.ts`).
+- `docs/review/look-pass-3/review.md` (round-3 review medians) and round-4 shots in `docs/review/look-pass-4/`.
+- Sculpted fighter bodies from the asset store's `brawl-fighter-kit` (utku-models): lofted torsos per costume cut
+  (suit, coat, sports kit, toga, plain) with lapels, shirt fronts, buttons, stripes and sashes as flat shapes, shaped
+  sleeves, modelled fists, shoes, boots and trainers, and a neck socket the head card sits on. Each piece is stretched to
+  the fighter's build and painted in the fighter's colours by role; without the store files fighters keep the
+  primitive body.
+- An inverted-hull ink outline on every fighter, an even few pixels thick at any distance.
+- `docs/review/look-pass-2/review.md` (round-2 review medians) and round-3 shots in `docs/review/look-pass-3/`.
+- Stage props from the asset store: `store-assets.json` pins utku-assets v0.14.0 (rooftop AC unit, water tank, vent,
+  mast and railing; trading desk with three monitors and an office chair; the fighter kit), and `npm run assets:fetch` copies them into
+  `public/utku_assets/`. The deploy script fetches them before building.
+- The Rooftop: lower neighbouring roofs dressed with the store props, a painted helipad and a sunset skyline painted in
+  two layers that the fog fades, in place of the grey box buildings.
+- Worn floors with painted lines on the Rooftop and the Trading Floor (edge grime, skid scuffs, chipped paint).
+- `docs/review/look-pass-1/review.md` (round-1 review medians) and round-2 shots in `docs/review/look-pass-2/`.
+
+### Changed
+
+- Fog starts at 8 m in a haze lighter than the walls (14 m on the Rooftop) and the vignette is 0.42, so back walls
+  fall off behind the fight.
+- Head cards draw after the impact stars, so a star never covers a face.
+- Fighter toon bands are crisper (shadow 0.52) and white kits are held under a paper ceiling so their bands show.
+- The key legend sits between the power meters and fades after 7 s.
+- The lineup scene's camera is lower and closer, and its fighters alternate fighting and signature stances.
+- The arcade HUD: mirrored framed health bars with a lagging damage segment, square portraits, gold outlined timer
+  digits over a flashing KO badge and segmented power meters in both bottom corners; every banner uses the gold callout
+  style.
+- Dark costume colours lift to a lighter charcoal; jersey shorts are split per leg; the robe is a straight long robe;
+  head cards are smaller; indoor fog starts nearer.
+
+- Every fighter surface shares one three-band toon ramp, so a fighter is one merged skinned mesh plus its ink hull;
+  the rim light is thinner and weaker, so the vinyl sheen is gone.
+- The 1v1 camera is lower (about 15 degrees) and closer; team fights frame wider and look down more steeply, so
+  fighters at different depths stay apart.
+- Hit sparks are bigger, warmer, last about half a second and draw over the fighters.
+- The Trading Floor's paper slips all lie on the floor; none hang in the air.
+- The review's Chamber shot is taken on the FIGHT! callout, and the Trading Floor shot on the frame a punch lands.
+- Each fighter's parts are merged into one or two skinned meshes driven by the same pivots, so every fight shot is
+  under the 300 phone draw-call budget.
+- The Trading Floor's desks and chairs are the modelled store pieces, with the live candle charts on their screens.
+- Thicker ink outlines (about 3.5 px), a stronger rim light and near-black costumes lifted so outlines and bands read.
+- Head cards that stand close on screen are nudged apart; special callouts sit in a fixed upper band with a bolder
+  gradient letter.
+
+- Drawn-fighter look: ink outlines, three-band toon shading on fighters and crowd, a paper-white sticker border and
+  rim on head cards, and a lower, closer match camera; review shots in `docs/review/look-pass-1/`.
+
+### Added
+
+- `docs/review/baseline-arcade/review.md`: blind baseline review against the owner's references, medians of three reviewers.
+
+### Added
+
+- `npm run review`: the engine's `utku-review` takes the four fixed review cameras headless from the plan
+  `scripts/review/review.json`, with the same pinned clock, seed, clicks and punches as before, plus a frame-rate run per
+  camera and per-frame draw calls and triangles. A new arcade baseline is in `docs/review/baseline-arcade/`.
+
+### Changed
+
+- Art direction (`docs/art-direction.md`) rewritten against the owner's references: the 3D brawl and its gameplay stay,
+  and the look moves from a toy diorama to an arcade fighter presentation (outlined, banded-shaded figures, painted
+  layered stages with reacting spectators, the classic fighting-game HUD and callouts, a lower front camera).
+
+### Removed
+
+- `scripts/review/capture.mjs`, replaced by `npm run review`.
+
 ## [0.33.3] - 2026-12-15
 
 ### Added

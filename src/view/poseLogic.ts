@@ -9,7 +9,7 @@ import { MoveKind, moveData, type MoveData } from '../fight/moves';
 import { FinisherStyle, type Gesture } from '../roster/signatureTypes';
 import { gesturePose } from './gesturePoses';
 import { directionalPose, isDirectionalMove } from './movePoses';
-import { GUARD_ARM, STANDING_POSE, type Pose } from './poseTypes';
+import { FIGHT_STANCE, GUARD_ARM, STANDING_POSE, type Pose } from './poseTypes';
 
 export { STANDING_POSE, type Pose } from './poseTypes';
 
@@ -45,7 +45,13 @@ const WALK_RATE = 11;
 const WALK_LEG = 0.6;
 const WALK_ARM = 0.45;
 const DEFEND_ARM = 1.25;
-const HIT_LEAN = -0.4;
+const HIT_LEAN = -0.6;
+/** Overshoot of a strike at the first active frame, as a share of its full extension, settling back by the last one. */
+export const STRIKE_OVERSHOOT = 0.14;
+/** Arms flung back and the head snapped sideways at the start of a hit reaction. */
+const RECOIL_ARM_L = -0.5;
+const RECOIL_ARM_R = 1.5;
+const RECOIL_TILT = 0.22;
 const DIZZY_RATE = 8;
 const DIZZY_TILT = 0.3;
 /** Seconds a knocked-out fighter takes to hit the floor, and the height of the bounce when they land. */
@@ -81,6 +87,13 @@ function swing(move: Readonly<MoveData>, frame: number, windUp: number, extend: 
   return lerp(extend, rest, t);
 }
 
+/** Like swing, but the active frames start past full extension and settle onto it: the snap of a real strike. */
+export function strike(move: Readonly<MoveData>, frame: number, windUp: number, extend: number, rest: number): number {
+  const { phase, t } = attackPhase(move, frame);
+  if (phase === 'active') return extend * (1 + STRIKE_OVERSHOOT * (1 - t));
+  return swing(move, frame, windUp, extend, rest);
+}
+
 function finisherPose(style: FinisherStyle, frame: number): Pose {
   const m = moveData(MoveKind.Finisher, style);
   if (style === FinisherStyle.Rush) {
@@ -102,10 +115,16 @@ function attackPose(move: MoveKind, frame: number, style: FinisherStyle): Pose {
   if (isDirectionalMove(move)) return directionalPose(move, frame);
   const m = moveData(move, style);
   if (move === MoveKind.Punch) {
-    return { ...STANDING_POSE, armR: swing(m, frame, -0.5, 1.6, GUARD_ARM), lean: swing(m, frame, -0.1, 0.25, 0) };
+    return {
+      ...FIGHT_STANCE, armR: strike(m, frame, -0.45, 1.62, FIGHT_STANCE.armR), armL: swing(m, frame, 1.1, 0.25, FIGHT_STANCE.armL),
+      lean: swing(m, frame, 0, 0.38, FIGHT_STANCE.lean), legL: swing(m, frame, 0.3, 0.5, FIGHT_STANCE.legL), legR: swing(m, frame, -0.25, -0.42, FIGHT_STANCE.legR),
+    };
   }
   if (move === MoveKind.Kick) {
-    return { ...STANDING_POSE, legR: swing(m, frame, -0.4, 1.5, 0), lean: swing(m, frame, 0.1, -0.3, 0), armL: 0.8, armR: -0.3 };
+    return {
+      ...FIGHT_STANCE, legR: strike(m, frame, -0.5, 1.6, FIGHT_STANCE.legR), legL: swing(m, frame, 0.1, -0.12, FIGHT_STANCE.legL),
+      lean: swing(m, frame, 0.15, -0.38, FIGHT_STANCE.lean), armL: swing(m, frame, 1, 1.25, FIGHT_STANCE.armL), armR: swing(m, frame, 0.6, -0.45, FIGHT_STANCE.armR),
+    };
   }
   if (move === MoveKind.Item) {
     return { ...STANDING_POSE, armR: swing(m, frame, 3, 1.4, GUARD_ARM), lean: swing(m, frame, -0.2, 0.3, 0) };
@@ -121,7 +140,19 @@ function knockdownFall(frame: number, duration: number): number {
 
 function movingPose(time: number): Pose {
   const s = Math.sin(time * WALK_RATE);
-  return { ...STANDING_POSE, legL: s * WALK_LEG, legR: -s * WALK_LEG, armL: GUARD_ARM - s * WALK_ARM, armR: GUARD_ARM + s * WALK_ARM, bob: Math.abs(s) * IDLE_BOB };
+  return {
+    ...FIGHT_STANCE, legL: FIGHT_STANCE.legL * 0.4 + s * WALK_LEG, legR: FIGHT_STANCE.legR * 0.4 - s * WALK_LEG,
+    armL: FIGHT_STANCE.armL - s * WALK_ARM * 0.5, armR: FIGHT_STANCE.armR + s * WALK_ARM * 0.5, bob: Math.abs(s) * IDLE_BOB,
+  };
+}
+
+/** A hit reaction at progress t (0 at the hit, 1 when control returns): snapped back, arms flung, easing into the stance. */
+export function hitRecoil(t: number): Pose {
+  const k = (1 - Math.min(1, Math.max(0, t))) ** 2;
+  return {
+    ...FIGHT_STANCE, lean: lerp(FIGHT_STANCE.lean, HIT_LEAN, k), armL: lerp(FIGHT_STANCE.armL, RECOIL_ARM_L, k),
+    armR: lerp(FIGHT_STANCE.armR, RECOIL_ARM_R, k), tilt: RECOIL_TILT * k, legL: lerp(FIGHT_STANCE.legL, -0.2, k),
+  };
 }
 
 /** Fall amount and bounce of a knocked-out fighter, from the seconds since the knockout. */
@@ -157,13 +188,13 @@ export function computePose(input: Readonly<PoseInput>): Pose {
     case ActionKind.Defend:
       return { ...(input.moving ? movingPose(input.time * 0.5) : STANDING_POSE), armL: DEFEND_ARM, armR: DEFEND_ARM, lean: 0.1 };
     case ActionKind.Hitstun:
-      return { ...STANDING_POSE, lean: HIT_LEAN * (1 - input.frame / Math.max(1, input.duration)), armL: 0.9, armR: 0.7 };
+      return hitRecoil(input.frame / Math.max(1, input.duration));
     case ActionKind.GuardBroken:
       return { ...STANDING_POSE, armL: -0.2, armR: -0.2, tilt: Math.sin(input.time * DIZZY_RATE) * DIZZY_TILT };
     case ActionKind.Knockdown:
       return { ...STANDING_POSE, fall: knockdownFall(input.frame, input.duration), armL: 1.4, armR: 1.4 };
     default:
-      return input.moving ? movingPose(input.time) : { ...STANDING_POSE, bob: Math.sin(input.time * IDLE_RATE) * IDLE_BOB };
+      return input.moving ? movingPose(input.time) : { ...FIGHT_STANCE, bob: Math.sin(input.time * IDLE_RATE) * IDLE_BOB };
   }
 }
 

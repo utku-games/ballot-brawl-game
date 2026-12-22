@@ -29,9 +29,26 @@ export interface Framing {
   yawShift: number;
 }
 
-/** Empty space kept around the fighters, meters. */
-export const FRAME_MARGIN = 1.8;
-export const MIN_DISTANCE = 8;
+/** Empty space kept around team fights (three or more fighters) and the arena's edges, meters. */
+export const FRAME_MARGIN = 1.2;
+/** Team fights are framed at least this wide along the fight axis, so a momentary huddle does not zoom in on one clump. */
+export const TEAM_MIN_SPREAD = 3.5;
+/** Empty space kept around a 1v1, meters: tight, so the two fighters fill about half the screen height. */
+export const DUEL_MARGIN = 1.1;
+/** Fighters on screen up to which the tight duel margin applies. */
+const DUEL_FIGHTERS = 2;
+/** Camera pitch below horizontal for a 1v1, radians (about 15 degrees): low, so fighters read side-on. */
+export const DUEL_PITCH = 0.27;
+/** Pitch for team fights (about 20 degrees): enough to separate the front and back lanes, low enough to keep the fight side-on. */
+export const TEAM_PITCH = 0.35;
+
+/** The camera's pitch for this many fighters on the floor. */
+export function pitchFor(fighters: number): number {
+  return fighters <= DUEL_FIGHTERS ? DUEL_PITCH : TEAM_PITCH;
+}
+
+/** Closest the camera comes, meters. */
+export const MIN_DISTANCE = 5;
 export const MAX_DISTANCE = 22;
 /** Depth spread counts less than width because the camera looks down at the floor. */
 const DEPTH_WEIGHT = 0.9;
@@ -69,8 +86,10 @@ export function frameFighters(input: Readonly<FramingInput>): Framing {
   const maxX = Math.max(...xs);
   const minZ = Math.min(...zs);
   const maxZ = Math.max(...zs);
-  const halfWidth = (maxX - minX) / 2 + FRAME_MARGIN;
-  const halfDepth = ((maxZ - minZ) / 2) * DEPTH_WEIGHT + FRAME_MARGIN;
+  const margin = input.points.length <= DUEL_FIGHTERS ? DUEL_MARGIN : FRAME_MARGIN;
+  const spread = input.points.length <= DUEL_FIGHTERS ? maxX - minX : Math.max(TEAM_MIN_SPREAD, maxX - minX);
+  const halfWidth = spread / 2 + margin;
+  const halfDepth = ((maxZ - minZ) / 2) * DEPTH_WEIGHT + margin;
   const { top, bottom, left, right } = input.insets;
   const tanY = Math.tan(input.fovY / 2) * (1 - top - bottom);
   const aspect = (Math.max(MIN_ASPECT, input.aspect) * (1 - left - right)) / (1 - top - bottom);

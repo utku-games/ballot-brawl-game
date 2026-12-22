@@ -1,17 +1,19 @@
 /**
- * Which engine surface preset each fighter colour slot is drawn with: skin for hands and neck, glossy vinyl for everything else.
- * The vinyl look turns the primitive bodies into collectible toy figures, which suits the photo bobblehead heads.
- * Pure mapping with no Three.js imports, so the costume code and tests share one rule.
+ * How fighter and crowd surfaces are shaded in the drawn arcade look: flat toon bands, no specular, no vinyl gloss.
+ * Every fighter surface, costume and skin alike, shares one three-band ramp, so a fighter is one merged mesh and reads
+ * as one drawn figure; the crowd keeps its own darker costume and lighter skin bands so it stays behind the fight.
+ * Pure data with no Three.js imports, so the costume code, the crowd and the tests share one rule.
  */
-import type { SurfacePreset } from '@utku/engine';
-import { ColorSlot, type Paint } from './partSpec';
 
-/** Toy-figure plastic for suits, accents, hair, shoes and props. */
-export const FIGHTER_SURFACE: SurfacePreset = 'vinyl';
-/** Hands and neck, which use the photo's measured skin tone. */
-export const SKIN_SURFACE: SurfacePreset = 'skin';
-
-/** The surface preset for a part painted with this slot or fixed colour. */
-export function surfaceForPaint(paint: Paint): SurfacePreset {
-  return paint === ColorSlot.Skin ? SKIN_SURFACE : FIGHTER_SURFACE;
+/** Banded lighting of one surface: how many flat light bands and how much light the darkest band keeps. */
+export interface ToonBands {
+  steps: number;
+  shadowLevel: number;
 }
+
+/** The one ramp of every fighter surface: three hard bands with a clear step between them, the shadow still light enough that skin never turns muddy. */
+export const FIGHTER_BANDS: Readonly<ToonBands> = { steps: 3, shadowLevel: 0.52 };
+/** Crowd bodies: three crisp bands with a fairly dark shadow side. */
+export const COSTUME_BANDS: Readonly<ToonBands> = { steps: 3, shadowLevel: 0.5 };
+/** Crowd heads: lighter shade so skin stays clean. */
+export const SKIN_BANDS: Readonly<ToonBands> = { steps: 3, shadowLevel: 0.68 };

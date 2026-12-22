@@ -1,0 +1,22 @@
+<!doctype html>
+<!--
+  Review page for utku-review (scripts/review/review.json): boots the game or the lineup scene for one fixed camera.
+  scripts/review/reviewPage.ts pins the clock, plays the camera's steps and reports counters on the body.
+  Served by the dev server only; it is never part of a build.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ballot Brawl Review</title>
+    <style>
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #14122b; }
+      #app { position: fixed; inset: 0; }
+      #app canvas { display: block; width: 100%; height: 100%; }
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/scripts/review/reviewPage.ts"></script>
+  </body>
+</html>

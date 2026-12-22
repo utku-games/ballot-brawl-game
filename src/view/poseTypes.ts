@@ -28,3 +28,12 @@ export const GUARD_ARM = 0.35;
 export const STANDING_POSE: Readonly<Pose> = {
   armL: GUARD_ARM, armR: GUARD_ARM, legL: 0, legR: 0, lean: 0, fall: 0, bob: 0, tilt: 0, flip: 0, spin: 0,
 };
+
+/**
+ * The fighting stance a fighter holds between moves: lead fist up, rear fist guarding, feet staggered and the body
+ * wide and leaning into the fight with the back held up, so a still frame reads as a fighter ready to strike rather than someone standing in a queue.
+ */
+export const FIGHT_STANCE: Readonly<Pose> = {
+  ...STANDING_POSE, armL: 1.05, armR: 0.75, legL: 0.44, legR: -0.38, lean: 0.08,
+};
+
