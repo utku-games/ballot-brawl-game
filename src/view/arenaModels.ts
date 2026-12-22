@@ -1,6 +1,6 @@
 /**
  * Builds the arena scenery: the fighting floor sized from the shared arena bounds, a border, and themed set pieces
- * behind it (green benches with a seated crowd and a carved Speaker's chair, an exchange floor from tradingFloorSet.ts, a rooftop from rooftopSet.ts, or marble columns with picture frames).
+ * behind it (green benches with a seated crowd and a carved Speaker's chair, an exchange floor from tradingFloorSet.ts, a rooftop from rooftopSet.ts, or the gallery from gallerySet.ts).
  * Surfaces use the engine's material presets named in each arena's style (wood, polished marble, velvet, gold trim), with a procedural floor pattern; every arena shares one small material set, so it stays cheap on phones.
  * Each arena kind adds its own set pieces through a small builder function.
  */
@@ -10,7 +10,9 @@ import { arenaHasRingOuts, ArenaKind, ARENA_STYLES, type ArenaStyle } from './ar
 import { BACK_Z, FLOOR_THICKNESS, WALL_HEIGHT, WALL_WIDTH, arenaMaterials, box, place, type ArenaMaterials } from './arenaKit';
 import { addPanelling, addSconces, addSpeakerChair, addWindows } from './arenaDressing';
 import { seatsOnBenches, type BenchRow, type SeatGap } from './crowdLayout';
-import { buildCrowd } from './crowdView';
+import { buildCrowd, CROWD_KEY } from './crowdView';
+import type { KitCrowd } from './crowdKitView';
+import { buildGallerySet } from './gallerySet';
 import { buildRooftopSet } from './rooftopSet';
 import { buildTradingFloorSet, type ArenaAnimator } from './tradingFloorSet';
 import { DISPOSED_FLAG, OWN_MATERIAL_FLAG, SHARED_FLAG } from './stageProps';
@@ -25,8 +27,6 @@ const CHAIR_CLEARANCE = 1.3;
 const CHAMBER_PANEL_HEIGHT = 2.4;
 const CHAMBER_WINDOWS: readonly number[] = [-9, -4.5, 4.5, 9];
 const CHAMBER_SCONCES: readonly number[] = [-11.3, -6.8, -2.3, 2.3, 6.8, 11.3];
-/** The Grand Gallery's dark wood dado below the paintings. */
-const GALLERY_PANEL_HEIGHT = 1.4;
 const PROP_COUNT = 7;
 const PROP_SPACING = (ARENA_HALF_WIDTH * 2) / (PROP_COUNT - 1);
 /** Width of the Studio's red carpet, meters. */
@@ -62,19 +62,7 @@ function buildTradingFloor(group: THREE.Group, _style: ArenaStyle, m: ArenaMater
 }
 
 function buildMuseum(group: THREE.Group, _style: ArenaStyle, m: ArenaMaterials): ArenaAnimator | null {
-  addPanelling(group, m, GALLERY_PANEL_HEIGHT);
-  const column = new THREE.CylinderGeometry(0.35, 0.4, WALL_HEIGHT - 1, 12);
-  for (let i = 0; i < PROP_COUNT; i += 1) {
-    const x = -ARENA_HALF_WIDTH + i * PROP_SPACING;
-    const c = new THREE.Mesh(column, m.accent);
-    c.position.set(x, (WALL_HEIGHT - 1) / 2, BACK_Z + 0.4);
-    c.castShadow = true;
-    group.add(c);
-    if (i < PROP_COUNT - 1) {
-      place(group, box(1.4, 1.8, 0.1, m.trim), x + PROP_SPACING / 2, 3.2, BACK_Z - 0.7);
-      place(group, box(1.1, 1.5, 0.12, m.canvas), x + PROP_SPACING / 2, 3.2, BACK_Z - 0.66);
-    }
-  }
+  buildGallerySet(group, m);
   return null;
 }
 
@@ -106,10 +94,17 @@ const BUILDERS: Readonly<Record<ArenaKind, (group: THREE.Group, style: ArenaStyl
   [ArenaKind.Rooftop]: buildRooftop,
 };
 
-/** A built arena: its scenery and the per-frame animation of its moving set pieces (a no-op for most arenas). */
+/** A built arena: its scenery, the per-frame animation of its moving set pieces and crowd, and the crowd's reactions. */
 export interface ArenaScene {
   readonly group: THREE.Group;
   animate(time: number): void;
+  /** Excites the crowd: about 0.3 for a hit, 1 for a knockout. */
+  excite(amount: number): void;
+}
+
+/** The kit crowds drawn in the arena right now (a crowd swaps to the kit when it loads). */
+function kitCrowds(crowdGroups: readonly THREE.Object3D[]): KitCrowd[] {
+  return crowdGroups.map((g) => g.userData[CROWD_KEY] as KitCrowd | undefined).filter((c): c is KitCrowd => c !== undefined);
 }
 
 const STILL: ArenaAnimator = () => undefined;
@@ -119,7 +114,17 @@ export function buildArena(kind: ArenaKind): ArenaScene {
   const style = ARENA_STYLES[kind];
   const materials = arenaMaterials(style);
   if (!arenaHasRingOuts(kind)) buildFloor(group, materials);
-  return { group, animate: BUILDERS[kind](group, style, materials) ?? STILL };
+  const animateSet = BUILDERS[kind](group, style, materials) ?? STILL;
+  const crowdGroups: THREE.Object3D[] = [];
+  group.traverse((o) => { if (o.name === CROWD_KEY) crowdGroups.push(o); });
+  return {
+    group,
+    animate: (time) => {
+      animateSet(time);
+      for (const crowd of kitCrowds(crowdGroups)) crowd.animate(time);
+    },
+    excite: (amount) => { for (const crowd of kitCrowds(crowdGroups)) crowd.excite(amount); },
+  };
 }
 
 /**

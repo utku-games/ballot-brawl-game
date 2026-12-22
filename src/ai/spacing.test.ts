@@ -1,0 +1,63 @@
+/**
+ * Tests for the CPU spacing steers on real match states from the fight test kit, with no mocks.
+ * A 1v1 fighter drifts into its rival's depth lane and teammates closer than the spacing push apart, harder when closer.
+ * Far teammates and the other side are ignored, and the combined steer is the sum of both.
+ */
+import { describe, expect, it } from 'vitest';
+import { createMatch } from '../fight/matchSetup';
+import { duel, entries, NO_EXTRAS } from '../fight/testFight';
+import { ALLY_SPACING, allyPush, lanePull, spacingSteer } from './spacing';
+
+function teamFight(): ReturnType<typeof createMatch> {
+  const state = createMatch({ teams: [entries(2), entries(2)], ...NO_EXTRAS });
+  const [a, b, c, d] = state.fighters;
+  Object.assign(a, { x: -2, z: 0 });
+  Object.assign(b, { x: -2, z: 1 });
+  Object.assign(c, { x: 3, z: 0 });
+  Object.assign(d, { x: 3, z: 4 });
+  return state;
+}
+
+describe('lanePull', () => {
+  it('pulls a duellist toward the rival depth and not along x', () => {
+    const state = duel(4);
+    const [a, b] = state.fighters;
+    b.z = 1;
+    const pull = lanePull(state, a, b);
+    expect(pull.x).toBe(0);
+    expect(pull.z).toBeGreaterThan(0);
+  });
+
+  it('is zero when already in the same lane', () => {
+    const state = duel(4);
+    expect(lanePull(state, state.fighters[0], state.fighters[1]).z).toBe(0);
+  });
+});
+
+describe('allyPush', () => {
+  it('pushes teammates apart and ignores enemies and far teammates', () => {
+    const state = teamFight();
+    const [a, b, c, d] = state.fighters;
+    expect(allyPush(state.fighters, a).z).toBeLessThan(0);
+    expect(allyPush(state.fighters, b).z).toBeGreaterThan(0);
+    expect(Math.hypot(c.x - d.x, c.z - d.z)).toBeGreaterThan(ALLY_SPACING);
+    expect(allyPush(state.fighters, c)).toEqual({ x: 0, z: 0 });
+  });
+
+  it('pushes harder the closer the teammate', () => {
+    const state = teamFight();
+    const [a, b] = state.fighters;
+    const far = Math.abs(allyPush(state.fighters, a).z);
+    b.z = 0.3;
+    expect(Math.abs(allyPush(state.fighters, a).z)).toBeGreaterThan(far);
+  });
+});
+
+describe('spacingSteer', () => {
+  it('adds the lane pull and the ally push', () => {
+    const state = teamFight();
+    const [a, , c] = state.fighters;
+    const steer = spacingSteer(state, a, c);
+    expect(steer.z).toBeCloseTo(allyPush(state.fighters, a).z + lanePull(state, a, c).z);
+  });
+});

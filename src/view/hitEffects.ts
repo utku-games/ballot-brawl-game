@@ -3,7 +3,7 @@
  * a golden explosion for finishers, a puff of dust when someone hits the floor, a floor shockwave for quakes and a
  * dust trail behind a rush.
  * Bursts are described as data so each event kind only names its colour, count, speed and size; hit sparks are big,
- * saturated and last about half a second so a hit reads at a glance and in a still frame.
+ * small, fast flecks around the impact star (sparkStars.ts), so a hit reads without a glow covering the faces.
  * Two pools are used: an additive one for glowing sparks, drawn over the fighters, and a normal one for dust.
  */
 import * as THREE from 'three';
@@ -35,8 +35,8 @@ interface BurstStyle {
 }
 
 const STYLES: Readonly<Record<BurstKind, BurstStyle>> = {
-  [BurstKind.Punch]: { color: 0xffa21f, count: 18, speed: 4.5, size: 0.3, life: 0.5, gravity: 4, glow: true, flat: false },
-  [BurstKind.Kick]: { color: 0xff9a2e, count: 24, speed: 5.5, size: 0.36, life: 0.55, gravity: 5, glow: true, flat: false },
+  [BurstKind.Punch]: { color: 0xffd23a, count: 14, speed: 5.5, size: 0.13, life: 0.35, gravity: 4, glow: true, flat: false },
+  [BurstKind.Kick]: { color: 0xffc23a, count: 18, speed: 6.5, size: 0.15, life: 0.4, gravity: 5, glow: true, flat: false },
   [BurstKind.Block]: { color: 0x6ac8ff, count: 16, speed: 3.5, size: 0.26, life: 0.45, gravity: 0, glow: true, flat: false },
   [BurstKind.GuardBreak]: { color: 0xc070ff, count: 30, speed: 5, size: 0.22, life: 0.6, gravity: 2, glow: true, flat: false },
   [BurstKind.Finisher]: { color: 0xffd23a, count: 90, speed: 9, size: 0.35, life: 0.9, gravity: 3, glow: true, flat: false },

@@ -12,7 +12,7 @@ import { decodeSilhouette, dilate } from './silhouette';
 import { addStickerBorder, type StickerBorder } from './stickerBorder';
 
 /** Card width and height in meters, and how far its edges curve back. */
-export const HEAD_CARD_SIZE = 1.1;
+export const HEAD_CARD_SIZE = 0.92;
 /** Cells per side of the card grid; matches the face pipeline's silhouette grid. */
 export const HEAD_GRID = 48;
 const CARD_BEND = 0.28;

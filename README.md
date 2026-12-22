@@ -110,7 +110,7 @@ Requires Node 22.18 or newer and read access to the private engine repository.
 
 ```bash
 npm install
-npm run assets:fetch   # stage props and the fighter kit from utku-assets at the tag in store-assets.json (needs ../utku-assets)
+npm run assets:fetch   # stage props, the fighter kit and the spectator kit from utku-assets at the tag in store-assets.json (needs ../utku-assets)
 npm run dev        # http://localhost:5175, also reachable from a phone on the same network
 npm test
 npm run build
@@ -126,19 +126,23 @@ The target look, palette, budgets and review cameras are in [docs/art-direction.
 rate, draw calls and triangles); run `npx playwright-core install chromium` once first.
 
 The Chamber (parliament benches with a seated crowd), The Trading Floor (an exchange board with a candlestick chart,
-a scrolling ticker, trading desks, a gold bull and a bronze bear, and paper slips drifting down), The Grand Gallery,
+a scrolling ticker, trading desks with traders behind them, a gold bull and a bronze bear, and paper slips on the
+floor), The Grand Gallery (paintings, a rope line and busts, in `gallerySet.ts` and `galleryPaint.ts`),
 The Studio and The Rooftop (no walls, ring-outs). Arenas are view only: the floor size and rules are the same in all
 of them except The Rooftop's ring-outs. The scenery lives in `src/view/arenaModels.ts`; The Trading Floor's set is
 in `tradingFloorSet.ts`, its statues in `marketStatues.ts`, its fake market numbers in `marketData.ts` (pure,
 deterministic) and its screens in `marketTextures.ts` (canvas). The Rooftop's set is in `rooftopSet.ts`: lower
-neighbouring roofs with rooftop plant, a helipad and a painted sunset skyline in two layers (`skylinePaint.ts`).
+neighbouring roofs with rooftop plant and onlookers, a helipad, a painted sunset sky (`sunsetPaint.ts`) and a skyline in
+two layers (`skylinePaint.ts`).
 Worn floors with painted lines come from `floorWear.ts`.
 
 The modelled props (rooftop AC units, water tanks, vents, masts and railings; trading desks and chairs) come from the
 studio asset store, utku-assets, pinned by tag in `store-assets.json`. `npm run assets:fetch` copies them into
 `public/utku_assets/` (ignored by git) from a local clone at `../utku-assets` or `UTKU_ASSETS_DIR`; without them the
 Trading Floor falls back to simple desks and the Rooftop shows its roofs and skyline only. The fighters' sculpted bodies
-come from the same store (`brawl-fighter-kit`); without it they fall back to primitive bodies.
+come from the same store (`brawl-fighter-kit`); without it they fall back to primitive bodies. Crowds are built from
+`brawl-spectator-kit` (`spectatorKit.ts`, `crowdKitView.ts`, with looks from `spectatorLooks.ts` and motion from
+`crowdMotion.ts`); without it they fall back to the capsule crowd.
 
 ## Costumes
 

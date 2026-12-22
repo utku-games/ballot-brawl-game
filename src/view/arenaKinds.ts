@@ -67,8 +67,8 @@ export const ARENA_STYLES: Readonly<Record<ArenaKind, ArenaStyle>> = {
     floorPattern: FloorPattern.Planks, floorTile: 1.6,
     floor: 0x7a5232, floorEdge: 0x4f3420, wall: 0x2e4a34, trim: 0xc9a45a, accent: 0x2f7d4a,
     environment: {
-      skyTopColor: 0x1b2a22, skyBottomColor: 0x4d6b55, fogColor: 0x24382b, fogNear: 25, fogFar: 70,
-      sunDirection: { x: -0.3, y: 1, z: 0.5 }, sunColor: 0xffe9c4, ambientColor: 0x9fb39f,
+      skyTopColor: 0x1b2a22, skyBottomColor: 0x4d6b55, fogColor: 0x24382b, fogNear: 11, fogFar: 46,
+      sunDirection: { x: -0.5, y: 0.9, z: 0.55 }, sunColor: 0xffe2b0, ambientColor: 0x8aa0b4,
     },
   },
   [ArenaKind.TradingFloor]: {
@@ -77,7 +77,7 @@ export const ARENA_STYLES: Readonly<Record<ArenaKind, ArenaStyle>> = {
     floorPattern: FloorPattern.Grid, floorTile: 2,
     floor: 0x23262e, floorEdge: 0x15171c, wall: 0x101827, trim: 0x30d07a, accent: 0xe8b23a,
     environment: {
-      skyTopColor: 0x060a14, skyBottomColor: 0x1d2a44, fogColor: 0x0b1222, fogNear: 25, fogFar: 70,
+      skyTopColor: 0x060a14, skyBottomColor: 0x1d2a44, fogColor: 0x0b1222, fogNear: 11, fogFar: 46,
       sunDirection: { x: 0.4, y: 1, z: 0.6 }, sunColor: 0xd8e6ff, ambientColor: 0x7d8fb8,
     },
   },
@@ -87,7 +87,7 @@ export const ARENA_STYLES: Readonly<Record<ArenaKind, ArenaStyle>> = {
     floorPattern: FloorPattern.Plain, floorTile: 1,
     floor: 0x1e1a24, floorEdge: 0x111014, wall: 0x6a2a8a, trim: 0xffc84a, accent: 0xb0182a,
     environment: {
-      skyTopColor: 0x0a0812, skyBottomColor: 0x2a1a3a, fogColor: 0x120e1a, fogNear: 25, fogFar: 70,
+      skyTopColor: 0x0a0812, skyBottomColor: 0x2a1a3a, fogColor: 0x120e1a, fogNear: 11, fogFar: 46,
       sunDirection: { x: 0.1, y: 1, z: 0.8 }, sunColor: 0xfff0e0, ambientColor: 0x9a88b8,
     },
   },
@@ -97,7 +97,7 @@ export const ARENA_STYLES: Readonly<Record<ArenaKind, ArenaStyle>> = {
     floorPattern: FloorPattern.Tiles, floorTile: 2,
     floor: 0x5a5e66, floorEdge: 0xffc84a, wall: 0x1c2233, trim: 0xffc84a, accent: 0x8a93a6,
     environment: {
-      skyTopColor: 0x1a2a5a, skyBottomColor: 0xe88a5a, fogColor: 0x6a5a7a, fogNear: 30, fogFar: 90,
+      skyTopColor: 0x1a2a5a, skyBottomColor: 0xe88a5a, fogColor: 0xb4767a, fogNear: 22, fogFar: 85,
       sunDirection: { x: -0.6, y: 0.7, z: 0.4 }, sunColor: 0xffd0a0, ambientColor: 0xa090b0,
     },
   },
@@ -107,8 +107,8 @@ export const ARENA_STYLES: Readonly<Record<ArenaKind, ArenaStyle>> = {
     floorPattern: FloorPattern.Tiles, floorTile: 2.4,
     floor: 0xd9d3c4, floorEdge: 0xa89f8a, wall: 0x7a2e2e, trim: 0xd4af37, accent: 0xf2ece0,
     environment: {
-      skyTopColor: 0x3a2020, skyBottomColor: 0x8a5a4a, fogColor: 0x4a2a28, fogNear: 25, fogFar: 70,
-      sunDirection: { x: -0.2, y: 1, z: 0.7 }, sunColor: 0xfff2dc, ambientColor: 0xb8a898,
+      skyTopColor: 0x3a2020, skyBottomColor: 0x8a5a4a, fogColor: 0x4a2a28, fogNear: 11, fogFar: 46,
+      sunDirection: { x: -0.55, y: 0.85, z: 0.6 }, sunColor: 0xffe8c8, ambientColor: 0x98a0b8,
     },
   },
 };

@@ -23,6 +23,7 @@ import type { ScreenInsets } from './screenInsets';
 import { faceTexture } from './faceTextures';
 import { FighterView } from './fighterView';
 import { BurstKind, HitEffects } from './hitEffects';
+import { SparkStars } from './sparkStars';
 import { Mood } from './poseLogic';
 import { ProjectileView } from './projectileView';
 import { ExtrasView } from './extrasView';
@@ -34,6 +35,11 @@ import { spreadCards } from './cardSpread';
 const screenRight = new THREE.Vector3();
 const headPoint = new THREE.Vector3();
 const HIT_HEIGHT = 1.4;
+/** Impact stars sit at chest height and are pulled back toward the hitter, so they never cover the defender's face. */
+const STAR_HEIGHT = 1.05;
+const STAR_PULLBACK = 0.3;
+/** Star size by move family. */
+const STAR_SIZE: Readonly<Record<MoveFamily, number>> = { [MoveFamily.Punch]: 1, [MoveFamily.Kick]: 1.2, [MoveFamily.Finisher]: 1.7, [MoveFamily.Item]: 1.1 };
 const FLOOR_HEIGHT = 0.1;
 /** Hit reactions by move family, so directional moves land like the punch or kick they grew from. */
 const HIT_WOBBLE: Readonly<Record<MoveFamily, number>> = { [MoveFamily.Punch]: 4, [MoveFamily.Kick]: 6, [MoveFamily.Finisher]: 10, [MoveFamily.Item]: 6 };
@@ -43,6 +49,9 @@ const HIT_BURST: Readonly<Record<MoveFamily, BurstKind>> = {
   [MoveFamily.Item]: BurstKind.Kick,
 };
 const KO_SHAKE = 0.3;
+/** How much a landed hit and a knockout excite the crowd. */
+const HIT_CHEER = 0.35;
+const KO_CHEER = 1;
 const QUAKE_SHAKE = 0.5;
 /** Ambient light never drops below this, so fighters stay faintly visible in a blackout. */
 const MIN_AMBIENT = 0.15;
@@ -55,6 +64,7 @@ export class MatchView {
   private readonly arena: ArenaScene;
   private readonly fighters = new Map<string, FighterView>();
   private readonly effects: HitEffects;
+  private readonly stars: SparkStars;
   private readonly camera: CameraRig;
   private readonly projectiles: ProjectileView;
   private readonly extras: ExtrasView;
@@ -74,6 +84,7 @@ export class MatchView {
       view.scene.add(fv.rig.root);
     }
     this.effects = new HitEffects(view.scene);
+    this.stars = new SparkStars(view.scene);
     this.extras = new ExtrasView(view.scene);
     this.projectiles = new ProjectileView(view.scene, new Map(state.fighters.map((f) => [f.slotId, fighterById(f.fighterId)])));
     this.camera = new CameraRig(view.camera);
@@ -121,6 +132,7 @@ export class MatchView {
     this.spreadHeads(cameraQuat);
     this.firstFrame = false;
     this.effects.update(dt);
+    this.stars.update(dt, cameraQuat);
     this.projectiles.update(prev.projectiles, cur.projectiles, alpha, time);
     this.extras.update(cur.items, cur.hazards, time);
     this.arena.animate(time);
@@ -159,10 +171,14 @@ export class MatchView {
       const target = bySlot.get(e.target);
       if (attacker && target) {
         const len = Math.hypot(target.x - attacker.x, target.z - attacker.z) || 1;
-        this.fighters.get(e.target)?.hit((target.x - attacker.x) / len, (target.z - attacker.z) / len, HIT_WOBBLE[familyOf(e.move)], this.motion.flash);
+        const dx = (target.x - attacker.x) / len;
+        const dz = (target.z - attacker.z) / len;
+        this.fighters.get(e.target)?.hit(dx, dz, HIT_WOBBLE[familyOf(e.move)], this.motion.flash);
+        this.stars.pop(e.x - dx * STAR_PULLBACK, STAR_HEIGHT, e.z - dz * STAR_PULLBACK, teamMarker(attacker.team).hex, STAR_SIZE[familyOf(e.move)]);
       }
-      this.effects.burst(HIT_BURST[familyOf(e.move)], e.x, HIT_HEIGHT, e.z);
+      this.effects.burst(HIT_BURST[familyOf(e.move)], e.x, STAR_HEIGHT, e.z);
       this.shake(HIT_SHAKE[familyOf(e.move)]);
+      this.arena.excite(HIT_CHEER);
     } else if (e.kind === 'block') {
       this.effects.burst(BurstKind.Block, e.x, HIT_HEIGHT, e.z);
     } else if (e.kind === 'guardBreak') {
@@ -181,6 +197,7 @@ export class MatchView {
       if (t) this.effects.burst(BurstKind.Dust, t.x, FLOOR_HEIGHT, t.z);
       if (e.kind === 'ko') {
         this.shake(KO_SHAKE);
+        this.arena.excite(KO_CHEER);
         if (e.by === HAZARD_SOURCE || this.finisherTargets.has(e.target)) this.fighters.get(e.target)?.launch(this.time);
       }
     } else if (e.kind === 'crash') {
@@ -203,6 +220,7 @@ export class MatchView {
       fv.dispose();
     }
     this.effects.dispose();
+    this.stars.dispose();
     this.projectiles.dispose();
     this.extras.dispose();
     this.setLight(FULL_LIGHT);

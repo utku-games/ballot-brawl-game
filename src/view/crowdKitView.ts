@@ -1,0 +1,119 @@
+/**
+ * Draws a crowd from the spectator kit with one instanced mesh per kit node and paint role, so dozens of varied people cost about a dozen draw calls.
+ * Each spectator is coloured from their seat (jacket, trousers or hat, skin, hair) and wears a body, head and hair style chosen by their look.
+ * Every frame they move by crowdMotion.ts: an idle bob on their own phase, and bouncing or jumping while the crowd is excited.
+ */
+import * as THREE from 'three';
+import type { Seat } from './crowdLayout';
+import { nextExcitement, spectatorPose } from './crowdMotion';
+import { HairStyle } from './spectatorLooks';
+import { SpectatorNode, SpectatorRole, type SpectatorKit } from './spectatorKit';
+import { COSTUME_BANDS } from './surfaceLooks';
+import { createFighterMaterial } from './toonMaterials';
+
+const WHITE = 0xffffff;
+/** Eyes, mouths and shoes. */
+const SHADE_COLOR = 0x1a1410;
+const HAIR_NODES: Readonly<Record<HairStyle, SpectatorNode>> = {
+  [HairStyle.Short]: SpectatorNode.HairShort,
+  [HairStyle.Long]: SpectatorNode.HairLong,
+  [HairStyle.Hat]: SpectatorNode.Hat,
+};
+
+/** One instanced mesh: which seats it draws and whether it rides on the body or on the head. */
+interface Layer {
+  mesh: THREE.InstancedMesh;
+  seats: number[];
+  onHead: boolean;
+}
+
+function bodyNode(seat: Readonly<Seat>): SpectatorNode {
+  if (seat.standing) return seat.look.cheer ? SpectatorNode.StandingCheer : SpectatorNode.Standing;
+  return seat.look.cheer ? SpectatorNode.SeatedCheer : SpectatorNode.Seated;
+}
+
+function roleColor(seat: Readonly<Seat>, role: SpectatorRole): number | null {
+  switch (role) {
+    case SpectatorRole.Cloth: return seat.suit;
+    case SpectatorRole.Trim: return seat.look.pants;
+    case SpectatorRole.Skin: return seat.skin;
+    case SpectatorRole.Hair: return seat.look.hairColor;
+    default: return null;
+  }
+}
+
+function nodesOf(seat: Readonly<Seat>): SpectatorNode[] {
+  return [bodyNode(seat), SpectatorNode.Head, HAIR_NODES[seat.look.hair]];
+}
+
+export class KitCrowd {
+  readonly group = new THREE.Group();
+  private readonly layers: Layer[] = [];
+  private excitement = 0;
+  private boost = 0;
+  private last = 0;
+  private readonly matrix = new THREE.Matrix4();
+  private readonly lean = new THREE.Quaternion();
+  private readonly scale = new THREE.Vector3();
+  private readonly position = new THREE.Vector3();
+  private readonly up = new THREE.Vector3();
+
+  constructor(kit: SpectatorKit, private readonly seats: readonly Seat[]) {
+    this.group.name = 'crowd';
+    const users = new Map<SpectatorNode, number[]>();
+    seats.forEach((seat, i) => { for (const node of nodesOf(seat)) users.set(node, [...(users.get(node) ?? []), i]); });
+    for (const [node, list] of users) {
+      for (const [role, geometry] of kit.get(node) ?? []) this.addLayer(node, role, geometry, list);
+    }
+    this.animate(0);
+  }
+
+  private addLayer(node: SpectatorNode, role: SpectatorRole, geometry: THREE.BufferGeometry, list: number[]): void {
+    const shade = role === SpectatorRole.Shade;
+    const material = createFighterMaterial(shade ? SHADE_COLOR : WHITE, COSTUME_BANDS);
+    const mesh = new THREE.InstancedMesh(geometry, material, list.length);
+    mesh.name = `crowd_${node}_${role}`;
+    mesh.receiveShadow = true;
+    mesh.frustumCulled = false;
+    const color = new THREE.Color();
+    list.forEach((seat, i) => {
+      const hex = roleColor(this.seats[seat], role);
+      if (hex !== null) mesh.setColorAt(i, color.setHex(hex));
+    });
+    this.layers.push({ mesh, seats: list, onHead: node === SpectatorNode.Head || node in HAIR_NODE_SET });
+    this.group.add(mesh);
+  }
+
+  /** Raises the crowd's excitement (a hit about 0.3, a knockout 1). */
+  excite(amount: number): void {
+    this.boost += amount;
+  }
+
+  animate(time: number): void {
+    const dt = Math.max(0, time - this.last);
+    this.last = time;
+    this.excitement = nextExcitement(this.excitement, dt, this.boost);
+    this.boost = 0;
+    const axis = new THREE.Vector3(0, 0, 1);
+    for (const layer of this.layers) {
+      layer.seats.forEach((index, i) => {
+        const seat = this.seats[index];
+        const pose = spectatorPose(seat, time, this.excitement);
+        this.lean.setFromAxisAngle(axis, seat.lean);
+        this.position.set(pose.x, pose.y, pose.z);
+        if (layer.onHead) {
+          this.up.set(0, pose.neck, 0).applyQuaternion(this.lean);
+          this.position.add(this.up);
+          this.scale.setScalar(1);
+        } else {
+          this.scale.set(seat.look.build, seat.look.height, seat.look.build);
+        }
+        layer.mesh.setMatrixAt(i, this.matrix.compose(this.position, this.lean, this.scale));
+      });
+      layer.mesh.instanceMatrix.needsUpdate = true;
+    }
+  }
+}
+
+/** Hair and hat nodes, which ride on the head like it. */
+const HAIR_NODE_SET: Readonly<Record<string, true>> = Object.fromEntries(Object.values(HAIR_NODES).map((n) => [n, true]));
