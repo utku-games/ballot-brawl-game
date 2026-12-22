@@ -6,8 +6,8 @@
  * Pure arithmetic with no Three.js imports, shared by the fighter merge and its tests.
  */
 
-/** Linear luminance a costume colour never falls below: about sRGB #545454, so lapels and toon bands read on a black suit. */
-export const INK_FLOOR = 0.09;
+/** Linear luminance a costume colour never falls below: about sRGB #636363, so lapels and toon bands read on a black suit. */
+export const INK_FLOOR = 0.125;
 
 /** Linear luminance a costume colour never rises above: about sRGB #d0d0d0, so a white kit keeps a lit and a shade band. */
 export const PAPER_CEILING = 0.62;

@@ -15,7 +15,7 @@ import type { FaceCredit } from '../roster/credits';
 import type { FighterDef } from '../roster/rosterTypes';
 import type { FinisherStyle, Gesture } from '../roster/signatureTypes';
 import type { Expression } from './faceWarp';
-import { buildFighterRig, setFall, type FighterRig } from './fighterModel';
+import { buildFighterRig, MARKER_FRONT, setFall, type FighterRig } from './fighterModel';
 import { kickSpring, RESTING_SPRING, stepSpring, type SpringState } from './headSpring';
 import { computePose, launchArc, Mood, ringOutDrop, type Pose } from './poseLogic';
 import { itemParts } from './extraParts';
@@ -25,7 +25,9 @@ import { Anchor } from './partSpec';
 const TURN_RATE = 18;
 const FLASH_DECAY = 6;
 const FLASH_COLOR = new THREE.Color(0xffffff);
+/** Marker pulse: angular speed (radians per second) and size swing. */
 const MARKER_SPIN = 3;
+const MARKER_PULSE = 0.12;
 const STEP_WOBBLE = 0.02;
 const KO_RING_OPACITY = 0.15;
 const RING_OPACITY = 0.85;
@@ -165,8 +167,17 @@ export class FighterView {
     this.faceCamera(cameraQuat, pose.tilt);
     this.updateFace(cur, knockedOut, time, dt);
     this.updateFlash(dt);
-    this.rig.marker.rotation.y = time * MARKER_SPIN;
+    this.placeMarker(time);
     this.rig.ringMaterial.opacity = pose.fall >= 1 && knockedOut ? KO_RING_OPACITY : RING_OPACITY;
+  }
+
+  /** Keeps the floor marker on the camera side of the fighter whatever way it faces, pulsing gently. */
+  private placeMarker(time: number): void {
+    const heading = this.rig.root.rotation.y;
+    this.rig.marker.position.x = -MARKER_FRONT * Math.sin(heading);
+    this.rig.marker.position.z = MARKER_FRONT * Math.cos(heading);
+    this.rig.marker.rotation.y = -heading;
+    this.rig.marker.scale.setScalar(1 + MARKER_PULSE * Math.sin(time * MARKER_SPIN));
   }
 
   private applyPose(pose: Readonly<Pose>): void {

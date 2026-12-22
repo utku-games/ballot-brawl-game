@@ -12,8 +12,12 @@ import { SpectatorNode, SpectatorRole, type SpectatorKit } from './spectatorKit'
 import { COSTUME_BANDS } from './surfaceLooks';
 import { createFighterMaterial } from './toonMaterials';
 import { addInstancedHull } from './inkHull';
+import { liftDark } from './inkFloor';
 
 const WHITE = 0xffffff;
+/** Linear luminance crowd colours never fall below: a little above the fighters' ink floor, so a dark-suited crowd stays
+ * readable as people while the fighters, with their full range, keep the strongest contrast. */
+const CROWD_FLOOR = 0.16;
 /** Eyes, mouths and shoes. */
 const SHADE_COLOR = 0x1a1410;
 const HAIR_NODES: Readonly<Record<HairStyle, SpectatorNode>> = {
@@ -81,7 +85,10 @@ export class KitCrowd {
     const color = new THREE.Color();
     list.forEach((seat, i) => {
       const hex = roleColor(this.seats[seat], role);
-      if (hex !== null) mesh.setColorAt(i, color.setHex(hex));
+      if (hex === null) return;
+      color.setHex(hex);
+      const [r, g, b] = liftDark([color.r, color.g, color.b], CROWD_FLOOR);
+      mesh.setColorAt(i, color.setRGB(r, g, b));
     });
     this.layers.push({ mesh, seats: list, onHead: node === SpectatorNode.Head || node in HAIR_NODE_SET });
     this.group.add(mesh);

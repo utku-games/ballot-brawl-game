@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import { createMatch } from '../fight/matchSetup';
 import { duel, entries, NO_EXTRAS } from '../fight/testFight';
-import { ALLY_SPACING, TEAM_LANE_HALF, allyPush, lanePull, spacingSteer, teamLane } from './spacing';
+import { ALLY_SPACING, TEAM_LANE_HALF, TEAM_PAIR_SHIFT, allyPush, lanePull, spacingSteer, teamLane } from './spacing';
 
 function teamFight(): ReturnType<typeof createMatch> {
   const state = createMatch({ teams: [entries(2), entries(2)], ...NO_EXTRAS });
@@ -51,6 +51,27 @@ describe('teamLane', () => {
     c.z = 4;
     const lane = teamLane(state.fighters, a);
     expect(Math.sign(lanePull(state, a, c).z)).toBe(Math.sign(lane));
+  });
+});
+
+describe('team pair shift', () => {
+  it('pulls front and back pairs to opposite sides along the fight axis', () => {
+    const state = teamFight();
+    const [a, b, c, d] = state.fighters;
+    for (const f of [a, b, c, d]) f.x = 0;
+    const front = lanePull(state, a, c).x;
+    const back = lanePull(state, b, d).x;
+    expect(Math.sign(front)).toBe(-Math.sign(back));
+    expect(front).not.toBe(0);
+  });
+
+  it('stops pulling once the pair sits on its side', () => {
+    const state = teamFight();
+    const [a, , c] = state.fighters;
+    const side = (teamLane(state.fighters, a) / TEAM_LANE_HALF) * TEAM_PAIR_SHIFT;
+    a.x = side - 1;
+    c.x = side + 1;
+    expect(lanePull(state, a, c).x).toBeCloseTo(0);
   });
 });
 

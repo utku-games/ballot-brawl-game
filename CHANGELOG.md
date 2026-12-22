@@ -6,6 +6,17 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Look pass 6 captures in `docs/review/look-pass-6/` and the round-5 review in `docs/review/look-pass-5/review.md`.
+- Soft contact blob shadows under every fighter.
+
+### Changed
+- Team fights spread each pair to its own side along the fight axis, with tighter depth lanes and a closer, tighter team
+  camera.
+- The player marker is a small flat arrowhead on the floor on the camera side of the fighter; the team ring is thinner.
+- Dark suits and the crowd's darkest colours are lifted so bands and lapels read; the fight stance is wider and upright.
+- Indoor fog recedes the back walls more; Rooftop haze is thinner; more lit skyline windows and larger Gallery paintings.
+- The dev lineup is pushed in and staggered.
+- Art direction: the fighting floor stays clear of props; near-edge props are required in wide and team framings only.
 
 - Look pass 5 shots and counts in `docs/review/look-pass-5/`.
 - Crowd: an ink outline on every spectator (an instanced hull per layer), a wider spread of builds and heights, a turn

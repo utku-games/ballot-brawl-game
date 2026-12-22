@@ -25,11 +25,13 @@ import { computePose, Mood, type Pose as JointPose } from '../view/poseLogic';
 import { FIGHT_STANCE } from '../view/poseTypes';
 
 const COLUMNS = 6;
-const SPACING_X = 1.4;
-/** A low camera close to the line, so the figures fill the frame and the floor band stays short. */
-const CAMERA_HEIGHT = 1.15;
-const CAMERA_DISTANCE = 5.6;
-const LOOK_HEIGHT = 1.5;
+const SPACING_X = 0.9;
+/** Alternate figures stand this far back, so the tighter line reads as a group and wide costumes overlap cleanly, meters. */
+const STAGGER_Z = 0.45;
+/** A low camera close to the line, so the figures fill about half the frame height and the floor band stays short. */
+const CAMERA_HEIGHT = 1.0;
+const CAMERA_DISTANCE = 3.3;
+const LOOK_HEIGHT = 1.0;
 /** Idle lineup: every other figure holds its signature gesture this far in, and figures turn a little toward the middle. */
 const GESTURE_HOLD_S = 0.6;
 const TURN_IN = 0.22;
@@ -117,7 +119,7 @@ function start(): void {
   const defs = fightersIn(category).slice(half * COLUMNS, (half + 1) * COLUMNS);
   const rigs = fightersIn(category).slice(half * COLUMNS, (half + 1) * COLUMNS).map((def, i) => {
     const rig = buildFighterRig(def, toneOf(def.id), faceTexture(def.id), creditFor(def.id), TEAM_COLOR);
-    rig.root.position.set((i - (COLUMNS - 1) / 2) * SPACING_X, 0, 0);
+    rig.root.position.set((i - (COLUMNS - 1) / 2) * SPACING_X, 0, i % 2 === 1 ? -STAGGER_Z : 0);
     applyPose(rig, pose);
     if (pose === Pose.Idle) {
       setJoints(rig, idleStance(def, i));

@@ -17,13 +17,13 @@ const COLUMNS = 7;
 const SPACING = (ARENA_HALF_WIDTH * 2) / (COLUMNS - 1);
 const COLUMN_SEGMENTS = 16;
 /** Pictures: canvas size, frame border, hanging height and their distance in front of the back wall's centre. */
-const PICTURE_W = 1.5;
+const PICTURE_W = 1.8;
 const PICTURE_RATIO = PAINTING_H / PAINTING_W;
 /** Each bay's picture width as a share of PICTURE_W and its height offset, so the hang reads as a collection, not a strip. */
 const PICTURE_SCALES: readonly number[] = [1, 0.72, 1.22, 0.8, 1.1, 0.7];
 const PICTURE_LIFTS: readonly number[] = [0, 0.25, -0.1, 0.2, 0, 0.3];
 const FRAME = 0.14;
-const PICTURE_Y = 3.3;
+const PICTURE_Y = 3.5;
 const PICTURE_Z = BACK_Z - 0.68;
 /** The rope line: stanchion height, spacing and its distance in front of the wall. */
 const STANCHION_HEIGHT = 0.95;

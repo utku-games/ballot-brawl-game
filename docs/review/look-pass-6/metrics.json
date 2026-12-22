@@ -1,0 +1,53 @@
+{
+  "viewport": [
+    1280,
+    720
+  ],
+  "gpu": "metal",
+  "shots": [
+    {
+      "counters": {
+        "drawCalls": 255,
+        "triangles": 442223,
+        "frames": 30
+      },
+      "errors": [],
+      "name": "chamber-intro",
+      "file": "chamber-intro.jpg",
+      "query": "shot=chamber-intro&duel=boris-johnson%7Ekeir-starmer"
+    },
+    {
+      "counters": {
+        "drawCalls": 249,
+        "triangles": 267244,
+        "frames": 30
+      },
+      "errors": [],
+      "name": "trading-exchange",
+      "file": "trading-exchange.jpg",
+      "query": "shot=trading-exchange&duel=cristiano-ronaldo%7Elionel-messi"
+    },
+    {
+      "counters": {
+        "drawCalls": 224,
+        "triangles": 493104,
+        "frames": 30
+      },
+      "errors": [],
+      "name": "rooftop-team",
+      "file": "rooftop-team.jpg",
+      "query": "shot=rooftop-team&duel=albert-einstein%7Enikola-tesla"
+    },
+    {
+      "counters": {
+        "drawCalls": 291,
+        "triangles": 451957,
+        "frames": 30
+      },
+      "errors": [],
+      "name": "lineup-legends",
+      "file": "lineup-legends.jpg",
+      "query": "shot=lineup-legends&category=legends&pose=idle"
+    }
+  ]
+}
