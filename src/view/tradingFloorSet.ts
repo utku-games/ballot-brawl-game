@@ -16,6 +16,8 @@ import { addBear, addBull } from './marketStatues';
 import type { WearSpec } from './floorWear';
 import { floorWearOverlay } from './stagePaint';
 import { placeStoreProps, storePropsAvailable, swapMaterial, type PropPlacement } from './stageProps';
+import { standingCrowd, type StandingRow } from './crowdLayout';
+import { buildCrowd } from './crowdView';
 
 const HALF = 2;
 /** Front face of the back wall (the wall box is 0.5 m deep, centred 1 m behind BACK_Z). */
@@ -53,6 +55,8 @@ const MONITOR_OFFSETS: readonly number[] = [-0.9, 0, 0.9];
 const MONITOR_CANDLES = 20;
 const CHAIR_Z = DESK_Z + 0.75;
 const CHAIR_COLOR = 0x1a1d24;
+/** Traders standing behind the desks, watching the fight over their monitors. */
+const TRADERS: StandingRow = { x0: -10.5, x1: 10.5, y: 0, z: BACK_Z + 0.55, spacing: 0.85, seed: 2 };
 /** Store models for the desks and chairs, the material their screens use, and where the six desks stand. */
 const STORE_DESK = 'brawl-trading-desk';
 const STORE_CHAIR = 'brawl-trading-chair';
@@ -181,6 +185,7 @@ export function buildTradingFloorSet(group: THREE.Group, m: ArenaMaterials): Are
     const chair = createSurfaceMaterial('fabric', { color: CHAIR_COLOR });
     DESK_XS.forEach((x, i) => addDesk(group, m, x, MONITOR_SEED_BASE + i * MONITOR_OFFSETS.length, chair));
   }
+  group.add(buildCrowd(standingCrowd([TRADERS])));
   addBull(group, -STATUE_X, STATUE_Z);
   addBear(group, STATUE_X, STATUE_Z);
   const slip = new THREE.PlaneGeometry(SLIP_WIDTH, SLIP_HEIGHT);

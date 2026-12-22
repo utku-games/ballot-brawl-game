@@ -36,7 +36,7 @@ export const A11Y_CSS = `
 ${BADGE_CSS}
 .player-tag { font: 800 0.7em/1 ${THEME.bodyFont}; padding: 1px 4px; margin-right: 4px; border-radius: 4px; background: var(--player); color: #10101e; }
 .${REDUCED_MOTION_CLASS} .hud-banner.show { animation: hud-banner-fade 1.4s linear forwards; }
-.${REDUCED_MOTION_CLASS} .hud-ready.on { animation: none; }
+.${REDUCED_MOTION_CLASS} .hud-ready.on, .${REDUCED_MOTION_CLASS} .hud-ko.warn { animation: none; }
 .${REDUCED_MOTION_CLASS} .hud-caption { animation: none; }
 .${REDUCED_MOTION_CLASS} .menu-btn:hover, .${REDUCED_MOTION_CLASS} .menu-btn:focus-visible { transform: none; }
 .${REDUCED_MOTION_CLASS} .rung.current { transform: none; }

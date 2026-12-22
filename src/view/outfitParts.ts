@@ -57,6 +57,16 @@ function lapels(d: Readonly<BodyDims>, color: Paint): PartSpec[] {
 }
 
 /** A skirt hanging from the hips: lengthFraction of the leg length, flaring to flare times the torso width. */
+/** Shorts reach this share of the leg; each leg's tube is this many leg radii wide; the waistband height, meters. */
+const SHORTS_LENGTH = 0.32;
+const SHORTS_FLARE = 1.18;
+const WAISTBAND = 0.08;
+/** The waistband stays inside the hips' width, so it reads as a band and not a drum. */
+const WAIST_WIDTH = 0.9;
+/** The robe drops to the shins and flares only a little, so it reads as a garment and not a skirt. */
+const ROBE_LENGTH = 0.85;
+const ROBE_FLARE = 1.12;
+
 function skirt(d: Readonly<BodyDims>, lengthFraction: number, flare: number, color: Paint): PartSpec {
   const height = Math.min(d.legLength * lengthFraction, d.legLength - SKIRT_HEM) + SKIRT_TUCK;
   const hips = Math.max(d.torsoWidth, (d.hipWidth + d.legRadius * 2) * 2);
@@ -129,10 +139,19 @@ function gown(d: Readonly<BodyDims>): OutfitLayout {
   };
 }
 
+/** A long robe: a straight, barely flared drop to the shins with a front opening and a hem band in the accent colour. */
 function robe(d: Readonly<BodyDims>): OutfitLayout {
   const belt = part({ shape: Shape.Cylinder, anchor: Anchor.Torso, position: [0, 0.08, 0], size: [d.torsoWidth * 1.04, 0.06, d.torsoDepth * 1.1], color: ColorSlot.Accent });
+  const drop = skirt(d, ROBE_LENGTH, ROBE_FLARE, ColorSlot.Main);
+  const height = drop.size[1];
+  const opening = part({
+    shape: Shape.Box, anchor: Anchor.Body, position: [0, SKIRT_TUCK - height / 2, drop.size[2] / 2 * 0.92], size: [0.09, height * 0.98, CLOTH * 2], color: ColorSlot.Accent,
+  });
+  const hem = part({
+    shape: Shape.Cylinder, anchor: Anchor.Body, position: [0, SKIRT_TUCK - height + 0.03, 0], size: [drop.size[0] * 1.02, 0.06, drop.size[2] * 1.02], color: ColorSlot.Accent,
+  });
   return {
-    torso: ColorSlot.Main, sleeves: ColorSlot.Main, pants: ColorSlot.Main, parts: [belt, skirt(d, 1, 1.35, ColorSlot.Main)],
+    torso: ColorSlot.Main, sleeves: ColorSlot.Main, pants: ColorSlot.Main, parts: [belt, drop, opening, hem],
     detail: [], kit: costume(TorsoStyle.Plain, FootStyle.Shoe, WHITE),
   };
 }
@@ -204,14 +223,26 @@ function casual(d: Readonly<BodyDims>): OutfitLayout {
   };
 }
 
+/** Split-leg shorts: a short tube on each thigh that swings with the leg, under a waistband, so they never read as a skirt. */
+function shorts(d: Readonly<BodyDims>): PartSpec[] {
+  const length = d.legLength * SHORTS_LENGTH;
+  const tube = d.legRadius * SHORTS_FLARE * 2;
+  const leg = (anchor: Anchor): PartSpec => part({
+    shape: Shape.Cylinder, anchor, position: [0, SKIRT_TUCK - length / 2, 0], size: [tube, length, tube], color: ColorSlot.MainDark,
+  });
+  const hips = (d.hipWidth + d.legRadius) * 2 * WAIST_WIDTH;
+  const band = part({
+    shape: Shape.Cylinder, anchor: Anchor.Body, position: [0, SKIRT_TUCK - WAISTBAND / 2, 0], size: [hips, WAISTBAND, d.torsoDepth * 0.85], color: ColorSlot.MainDark,
+  });
+  return [band, leg(Anchor.LegL), leg(Anchor.LegR)];
+}
+
 /** Sports kit: shirt in the main colour with an accent stripe and number panel, shorts, bare legs below the knee. */
 function jersey(d: Readonly<BodyDims>): OutfitLayout {
   const y = d.torsoHeight * 0.55;
   const stripe = part({ shape: Shape.Box, anchor: Anchor.Torso, position: [0, y, front(d, y)], size: [d.torsoWidth * 0.9, 0.06, CLOTH], color: ColorSlot.Accent });
-  /** Narrow shorts: a wide cone over bare sculpted legs reads as a skirt. */
-  const shorts = skirt(d, 0.3, 0.78, ColorSlot.MainDark);
   return {
-    torso: ColorSlot.Main, sleeves: ColorSlot.Main, pants: ColorSlot.Skin, parts: [shorts],
+    torso: ColorSlot.Main, sleeves: ColorSlot.Main, pants: ColorSlot.Skin, parts: shorts(d),
     detail: [stripe], kit: { style: TorsoStyle.Sport, feet: FootStyle.Trainer, sport: true, shirt: WHITE },
   };
 }

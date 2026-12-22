@@ -25,9 +25,9 @@ import { computePose, Mood, type Pose as JointPose } from '../view/poseLogic';
 
 const COLUMNS = 6;
 const SPACING_X = 1.55;
-const CAMERA_HEIGHT = 2.2;
-const CAMERA_DISTANCE = 6.4;
-const LOOK_HEIGHT = 1.35;
+const CAMERA_HEIGHT = 1.45;
+const CAMERA_DISTANCE = 5.4;
+const LOOK_HEIGHT = 1.75;
 const TEAM_COLOR = 0x3a8dff;
 const PUNCH_ARM = 1.45;
 const MS_PER_SECOND = 1000;

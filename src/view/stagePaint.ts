@@ -1,12 +1,16 @@
 /**
  * Turns the pure stage painters into scene pieces: a floor wear overlay laid just above an arena floor, and painted
- * skyline cards bent round the back of the Rooftop as open cylinder bands seen from inside.
+ * skyline and sunset sky cards bent round the back of the Rooftop as open cylinder bands seen from inside.
  * Each piece owns one texture and one material, which disposeArena frees with the rest of the arena.
  * Overlays draw with depth offset and no depth writes, so they never flicker against the floor or hide the ink outline.
  */
 import * as THREE from 'three';
 import { paintFloorWear, wearSize, type WearSpec } from './floorWear';
 import { paintSkyline, type SkylineSpec } from './skylinePaint';
+import { paintSunset, type SunsetSpec } from './sunsetPaint';
+
+/** Roughness of a varnished painting. */
+const PICTURE_ROUGHNESS = 0.55;
 
 /** Height of the wear overlay above the floor top, meters. */
 const OVERLAY_LIFT = 0.004;
@@ -54,6 +58,11 @@ export function floorWearOverlay(spec: Readonly<WearSpec>, floorTop: number): TH
   return mesh;
 }
 
+/** A lit material showing painted pixels (a gallery picture), with its own texture freed with the arena. */
+export function paintedPicture(pixels: Uint8Array, width: number, height: number): THREE.MeshStandardMaterial {
+  return new THREE.MeshStandardMaterial({ map: dataTexture(pixels, width, height), roughness: PICTURE_ROUGHNESS });
+}
+
 /** Where a skyline card stands: a band of the given radius round the origin, spanning `arc` radians centred behind (-Z). */
 export interface SkylineBand {
   radius: number;
@@ -66,11 +75,22 @@ export interface SkylineBand {
 
 /** A painted skyline card bent round the back of the scene; unlit, but faded by the arena's fog like real distance. */
 export function skylineCard(spec: Readonly<SkylineSpec>, band: Readonly<SkylineBand>): THREE.Mesh {
-  const texture = dataTexture(paintSkyline(spec), spec.width, spec.height);
+  return bandCard(paintSkyline(spec), spec.width, spec.height, band, true);
+}
+
+/** The painted sunset sky, bent round behind the skyline layers; never fogged, since it is the sky itself. */
+export function sunsetCard(spec: Readonly<SunsetSpec>, band: Readonly<SkylineBand>): THREE.Mesh {
+  const mesh = bandCard(paintSunset(spec), spec.width, spec.height, band, false);
+  mesh.name = 'sunset_card';
+  return mesh;
+}
+
+function bandCard(pixels: Uint8Array, width: number, heightPx: number, band: Readonly<SkylineBand>, fog: boolean): THREE.Mesh {
+  const texture = dataTexture(pixels, width, heightPx);
   texture.wrapS = THREE.RepeatWrapping;
   /** Seen from inside the band the card would read mirrored, so it runs the other way round. */
   texture.repeat.set(-band.repeats, 1);
-  const material = new THREE.MeshBasicMaterial({ map: texture, alphaTest: SKYLINE_CUTOFF, side: THREE.BackSide, fog: true });
+  const material = new THREE.MeshBasicMaterial({ map: texture, alphaTest: SKYLINE_CUTOFF, side: THREE.BackSide, fog });
   const height = band.top - band.bottom;
   const start = Math.PI - band.arc / 2;
   const geometry = new THREE.CylinderGeometry(band.radius, band.radius, height, SKYLINE_SEGMENTS, 1, true, start, band.arc);

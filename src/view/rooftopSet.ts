@@ -10,8 +10,11 @@ import type { ArenaStyle } from './arenaKinds';
 import { box, place, type ArenaMaterials } from './arenaKit';
 import type { WearSpec } from './floorWear';
 import type { SkylineSpec } from './skylinePaint';
-import { floorWearOverlay, skylineCard, type SkylineBand } from './stagePaint';
+import { floorWearOverlay, skylineCard, sunsetCard, type SkylineBand } from './stagePaint';
+import type { SunsetSpec } from './sunsetPaint';
 import { placeStoreProps, type PropPlacement } from './stageProps';
+import { standingCrowd, type StandingRow } from './crowdLayout';
+import { buildCrowd } from './crowdView';
 
 const HALF = 2;
 /** Depth of the platform slab and the width of its painted edge line, meters. */
@@ -43,17 +46,32 @@ const SLAB_WEAR: WearSpec = {
 
 /** The near layer of the backdrop: dusky violet towers with a warm sunset rim and a few lit windows. */
 const MID_SKYLINE: SkylineSpec = {
-  width: 1024, height: 256, seed: 7, body: 0x2c2440, rim: 0xd9805a, window: 0xffd27a, litShare: 0.22,
-  minHeight: 0.45, maxHeight: 0.95, minWidth: 30, maxWidth: 78, roofShare: 0.55,
+  width: 1024, height: 256, seed: 7, body: 0x2c2440, rim: 0x6a3e52, window: 0xffd27a, litShare: 0.22,
+  minHeight: 0.25, maxHeight: 0.8, minWidth: 30, maxWidth: 78, roofShare: 0.55,
 };
-const MID_BAND: SkylineBand = { radius: 50, bottom: -22, top: 18, arc: Math.PI * 1.4, repeats: 3 };
+const MID_BAND: SkylineBand = { radius: 50, bottom: -22, top: 4, arc: Math.PI * 1.4, repeats: 3 };
 
 /** The far layer: taller, hazier towers that the sunset fog almost swallows. */
 const FAR_SKYLINE: SkylineSpec = {
-  width: 1024, height: 256, seed: 19, body: 0x6c5a88, rim: 0xc9909a, window: 0xffe3a8, litShare: 0.06,
-  minHeight: 0.35, maxHeight: 1, minWidth: 24, maxWidth: 60, roofShare: 0.3,
+  width: 1024, height: 256, seed: 19, body: 0x7a5a80, rim: 0x8e6a88, window: 0xffe3a8, litShare: 0.06,
+  minHeight: 0.3, maxHeight: 0.95, minWidth: 24, maxWidth: 60, roofShare: 0.3,
 };
-const FAR_BAND: SkylineBand = { radius: 74, bottom: -16, top: 32, arc: Math.PI * 1.6, repeats: 2 };
+const FAR_BAND: SkylineBand = { radius: 74, bottom: -16, top: 12, arc: Math.PI * 1.6, repeats: 2 };
+
+/** The painted sunset sky behind both skyline layers (art direction: #1a2a5a to #e88a5a). */
+const SUNSET: SunsetSpec = {
+  width: 1024, height: 256, seed: 5, top: 0x1a2a5a, horizon: 0xe88a5a, sun: 0xffe2a0, sunX: 0.42, sunY: 0.9, sunRadius: 0.55,
+  cloud: 0xffb48a, clouds: 14,
+};
+const SKY_BAND: SkylineBand = { radius: 96, bottom: -30, top: 70, arc: Math.PI * 1.8, repeats: 1 };
+
+/** Onlookers on the neighbouring roofs either side, watching the fight from below the slab. */
+const ONLOOKERS: readonly StandingRow[] = [
+  { x0: -SIDE_INNER_X - 4.5, x1: -SIDE_INNER_X - 0.6, y: SIDE_ROOF_TOP, z: 2.4, spacing: 0.8, seed: 3 },
+  { x0: SIDE_INNER_X + 0.6, x1: SIDE_INNER_X + 4.5, y: SIDE_ROOF_TOP, z: 2.4, spacing: 0.8, seed: 4 },
+  { x0: -SIDE_INNER_X - 4, x1: -SIDE_INNER_X - 0.8, y: SIDE_ROOF_TOP, z: 0.8, spacing: 0.9, seed: 5 },
+  { x0: SIDE_INNER_X + 0.8, x1: SIDE_INNER_X + 4, y: SIDE_ROOF_TOP, z: 0.8, spacing: 0.9, seed: 6 },
+];
 
 /** Rooftop plant on the neighbouring roofs, facing the fight; railings line the back roof's front edge. */
 const RAILING_LENGTH = 4;
@@ -106,6 +124,7 @@ export function buildRooftopSet(group: THREE.Group, _style: ArenaStyle, m: Arena
   addBuilding(group, m, -ROOF_SPAN_X, ROOF_SPAN_X, BACK_FRONT_Z - BACK_ROOF_DEPTH, BACK_FRONT_Z, BACK_ROOF_TOP);
   addBuilding(group, m, -ROOF_SPAN_X, -SIDE_INNER_X, BACK_FRONT_Z + 0.01, SIDE_ROOF_FRONT, SIDE_ROOF_TOP);
   addBuilding(group, m, SIDE_INNER_X, ROOF_SPAN_X, BACK_FRONT_Z + 0.01, SIDE_ROOF_FRONT, SIDE_ROOF_TOP);
-  group.add(skylineCard(FAR_SKYLINE, FAR_BAND), skylineCard(MID_SKYLINE, MID_BAND));
+  group.add(sunsetCard(SUNSET, SKY_BAND), skylineCard(FAR_SKYLINE, FAR_BAND), skylineCard(MID_SKYLINE, MID_BAND));
+  group.add(buildCrowd(standingCrowd(ONLOOKERS)));
   placeStoreProps(group, plantPlacements(), null);
 }

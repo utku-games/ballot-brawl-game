@@ -7,6 +7,14 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Spectators from the asset store's `brawl-spectator-kit` (utku-assets v0.16.0): varied seated and standing people with
+  faces, hair or hats, calm or cheering, an idle bob and reactions to hits and knockouts; traders on the Trading Floor
+  and onlookers on the Rooftop's neighbouring roofs. Without the store files the capsule crowd stays.
+- CPU spacing: pairs meet side-on in their rival's depth lane and teammates keep apart (`src/ai/spacing.ts`).
+- A fighting stance, strike overshoot and a hit recoil pose; a 70 ms impact freeze on landed hits offline.
+- Outlined spark stars in the hitter's team colour on every hit.
+- The Rooftop's painted sunset sky and the Grand Gallery's paintings, rope line and busts (`src/view/gallerySet.ts`).
+- `docs/review/look-pass-3/review.md` (round-3 review medians) and round-4 shots in `docs/review/look-pass-4/`.
 - Sculpted fighter bodies from the asset store's `brawl-fighter-kit` (utku-models): lofted torsos per costume cut
   (suit, coat, sports kit, toga, plain) with lapels, shirt fronts, buttons, stripes and sashes as flat shapes, shaped
   sleeves, modelled fists, shoes, boots and trainers, and a neck socket the head card sits on. Each piece is stretched to
@@ -23,6 +31,12 @@ All notable changes to this project are documented here. The format follows
 - `docs/review/look-pass-1/review.md` (round-1 review medians) and round-2 shots in `docs/review/look-pass-2/`.
 
 ### Changed
+
+- The arcade HUD: mirrored framed health bars with a lagging damage segment, square portraits, gold outlined timer
+  digits over a flashing KO badge and segmented power meters in both bottom corners; every banner uses the gold callout
+  style.
+- Dark costume colours lift to a lighter charcoal; jersey shorts are split per leg; the robe is a straight long robe;
+  head cards are smaller; indoor fog starts nearer.
 
 - Every fighter surface shares one three-band toon ramp, so a fighter is one merged skinned mesh plus its ink hull;
   the rim light is thinner and weaker, so the vinyl sheen is gone.
