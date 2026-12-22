@@ -27,11 +27,13 @@ headless at 1280x720 with the store pinned at utku-assets v0.16.0. No fps was ta
 
 ## Counts (budget: 300 draw calls, 600 k triangles)
 
+Trading-exchange and rooftop-team were recaptured with the software renderer after the review fixes ([review](review.md)).
+
 | Shot | Draw calls | Triangles | Round 5 |
 | --- | --- | --- | --- |
 | chamber-intro | 255 | 442 k | 252 / 442 k |
-| trading-exchange | 249 | 267 k | 246 / 267 k |
-| rooftop-team | 224 | 493 k | 228 / 494 k |
+| trading-exchange | 254 | 268 k | 246 / 267 k |
+| rooftop-team | 220 | 493 k | 228 / 494 k |
 | lineup-legends | 291 | 452 k | 285 / 452 k |
 
 ## Own look against round 5

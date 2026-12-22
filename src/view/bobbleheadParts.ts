@@ -1,10 +1,11 @@
 /**
  * Shared geometry for the bobblehead fighters: limbs, torso, neck, hands and shoes per build, plus marker, stars and
- * the floor ring in each team's shape (circle, square, triangle or diamond).
+ * the round floor ring, solid for team A and dashed for the other teams.
  * The photo head itself is a per-fighter card (headCard.ts) because its vertices animate expressions.
  * Body geometry is built once per build and reused by every fighter of that build; only materials differ per fighter.
  */
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { TeamShape } from '../core/teamMarkers';
 import type { Build } from '../roster/lookTypes';
 import type { BodyDims } from './buildShapes';
@@ -81,29 +82,47 @@ export function partGeometry(name: SharedPart): THREE.BufferGeometry {
   return shared[name];
 }
 
-/** Floor ring outline per team shape: polygon sides, start angle and a size factor so each shape reads at a similar size. */
-interface RingOutline {
-  sides: number;
-  start: number;
-  scale: number;
-}
-
+/**
+ * Every floor ring is round, so all teams read as the same kind of marker. The team's shape is coded by how the ring is
+ * broken: team A's circle is solid, and the others split into a distinct number of dashes, so no team relies on colour.
+ */
 const RING_INNER = 0.47;
 const RING_OUTER = 0.55;
-const RING_OUTLINES: Readonly<Record<TeamShape, RingOutline>> = {
-  [TeamShape.Circle]: { sides: 32, start: 0, scale: 1 },
-  [TeamShape.Square]: { sides: 4, start: Math.PI / 4, scale: 1.15 },
-  [TeamShape.Triangle]: { sides: 3, start: Math.PI / 2, scale: 1.3 },
-  [TeamShape.Diamond]: { sides: 4, start: 0, scale: 1.2 },
+const RING_SEGMENTS = 48;
+/** Share of each dash period that is drawn; the rest is the gap. */
+const DASH_FILL = 0.72;
+const FULL_TURN = Math.PI * 2;
+/** Dash count per team shape; 1 means a solid ring. */
+export const RING_DASHES: Readonly<Record<TeamShape, number>> = {
+  [TeamShape.Circle]: 1,
+  [TeamShape.Square]: 4,
+  [TeamShape.Triangle]: 3,
+  [TeamShape.Diamond]: 2,
 };
+
+export interface RingArc {
+  start: number;
+  length: number;
+}
+
+/** The drawn arcs of a ring with the given dash count, in radians; one dash is the whole turn. */
+export function ringDashArcs(dashes: number): RingArc[] {
+  if (dashes <= 1) return [{ start: 0, length: FULL_TURN }];
+  const period = FULL_TURN / dashes;
+  const length = period * DASH_FILL;
+  return Array.from({ length: dashes }, (_, i) => ({ start: i * period + (period - length) / 2, length }));
+}
+
 const rings = new Map<TeamShape, THREE.BufferGeometry>();
 
-/** The flat floor ring in a team's shape, built once per shape and shared. */
+/** The flat round floor ring, solid or dashed by team shape, built once per shape and shared. */
 export function ringGeometry(shape: TeamShape): THREE.BufferGeometry {
   let ring = rings.get(shape);
   if (!ring) {
-    const o = RING_OUTLINES[shape];
-    ring = new THREE.RingGeometry(RING_INNER * o.scale, RING_OUTER * o.scale, o.sides, 1, o.start).rotateX(-Math.PI / 2);
+    const arcs = ringDashArcs(RING_DASHES[shape]);
+    const parts = arcs.map((a) => new THREE.RingGeometry(RING_INNER, RING_OUTER,
+      Math.max(2, Math.round((RING_SEGMENTS * a.length) / FULL_TURN)), 1, a.start, a.length).rotateX(-Math.PI / 2));
+    ring = parts.length === 1 ? parts[0] : mergeGeometries(parts);
     rings.set(shape, ring);
   }
   return ring;
