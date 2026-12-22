@@ -2,7 +2,7 @@
  * The Trading Floor's set: a big exchange board with a candlestick chart, a scrolling LED ticker across the back wall,
  * two side boards with ticker lists, a row of modelled trading desks with monitors and chairs from the asset store
  * (simple boxes where the store cannot load), a worn floor with painted lines, gold bull and bronze bear statues
- * beside the floor, and paper slips that drift down over the room and lie scattered around its edge.
+ * beside the floor, and paper slips lying scattered on the floor around its edge (none hang in the air).
  * Everything stands outside the fighting floor except the falling slips, which are small, thin and never collide.
  * buildTradingFloorSet adds the pieces to the arena group and returns the per-frame animation (ticker and slips).
  */
@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import { createSurfaceMaterial } from '@utku/engine';
 import { ARENA_HALF_DEPTH, ARENA_HALF_WIDTH } from '../core/arena';
 import { BACK_Z, WALL_WIDTH, box, place, type ArenaMaterials } from './arenaKit';
-import { candleSeries, slipPose, tickerEntries, type SlipVolume } from './marketData';
+import { candleSeries, tickerEntries } from './marketData';
 import { aspectOf, boardTexture, listTexture, monitorTexture, tickerTexture } from './marketTextures';
 import { addBear, addBull } from './marketStatues';
 import type { WearSpec } from './floorWear';
@@ -70,18 +70,13 @@ const EXCHANGE_WEAR: WearSpec = {
 /** Statues stand beside the floor, a little back from its middle, facing the fight. */
 const STATUE_X = ARENA_HALF_WIDTH + 2.2;
 const STATUE_Z = -1.6;
-/** Paper slips: falling ones and ones lying around the floor's edge. */
+/** Paper slips lying around the floor's edge. */
 const SLIP_WIDTH = 0.2;
 const SLIP_HEIGHT = 0.27;
 const SLIP_COLOR = 0xf2efe4;
-const FALLING_SLIPS = 34;
-const LYING_SLIPS = 22;
-const SLIP_TILT = 0.9;
+/** Every slip lies on the floor: slips drifting through the air read as cards hanging mid-air in a still frame. */
+const LYING_SLIPS = 40;
 const LYING_HEIGHT = 0.012;
-const SLIP_VOLUME: SlipVolume = {
-  minX: -WALL_WIDTH / HALF + 1, maxX: WALL_WIDTH / HALF - 1, minZ: BACK_Z + 0.5, maxZ: ARENA_HALF_DEPTH + 1,
-  top: 7, floor: 0.05, fallSpeed: 0.55, sway: 0.35, swayRate: 1.4,
-};
 /** Lying slips sit in a band from LYING_MIN_OUT to LYING_MIN_OUT + LYING_BAND meters outside the floor's edge. */
 const LYING_MIN_OUT = 0.15;
 const LYING_BAND = 1.2;
@@ -164,16 +159,6 @@ function addLyingSlips(group: THREE.Group, slip: THREE.BufferGeometry, paper: TH
   }
 }
 
-function addFallingSlips(group: THREE.Group, slip: THREE.BufferGeometry, paper: THREE.Material): THREE.Mesh[] {
-  const slips: THREE.Mesh[] = [];
-  for (let i = 0; i < FALLING_SLIPS; i += 1) {
-    const mesh = new THREE.Mesh(slip, paper);
-    group.add(mesh);
-    slips.push(mesh);
-  }
-  return slips;
-}
-
 /** Modelled desks and chairs from the asset store; each desk's three screens show one of its own charts. */
 function addStoreDesks(group: THREE.Group): void {
   const placements: PropPlacement[] = STORE_DESK_XS.flatMap((x) => [
@@ -202,13 +187,7 @@ export function buildTradingFloorSet(group: THREE.Group, m: ArenaMaterials): Are
   const paper = createSurfaceMaterial('fabric', { color: SLIP_COLOR });
   paper.side = THREE.DoubleSide;
   addLyingSlips(group, slip, paper);
-  const falling = addFallingSlips(group, slip, paper);
   return (time) => {
     ticker.offset.x = (time * TICKER_SPEED) % 1;
-    falling.forEach((mesh, i) => {
-      const p = slipPose(i, time, SLIP_VOLUME);
-      mesh.position.set(p.x, p.y, p.z);
-      mesh.rotation.set(SLIP_TILT * Math.sin(p.spin), p.spin, 0);
-    });
   };
 }

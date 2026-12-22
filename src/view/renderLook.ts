@@ -30,8 +30,11 @@ export const ARENA_GRADE: ColorGrade = {
  */
 export const BLOOM_THRESHOLD = 1.6;
 
-/** A faint white edge light so dark suits stand out against the dark arena backdrops. */
-export const FIGHTER_RIM: RimLight = { color: 0xffffff, strength: 0.55, power: 3 };
+/**
+ * A thin, faint edge light so dark suits stand out against the dark arena backdrops; kept narrow and weak so it reads
+ * as a drawn edge, not the glossy vinyl sheen of earlier rounds. The ink hull carries the silhouette.
+ */
+export const FIGHTER_RIM: RimLight = { color: 0xfff6e8, strength: 0.28, power: 5 };
 
 /** Pushes shadow lookups off the surface so hard toon bands show no speckled acne where light grazes a body. */
 export const SHADOW_NORMAL_BIAS = 0.12;

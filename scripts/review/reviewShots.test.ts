@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import plan from './review.json' with { type: 'json' };
-import { LOAD_MS, PUNCH_GAP_MS, REVIEW_SHOTS, ShotEntry, StepKind, UnknownShotError, shotFor, stepsDuration } from './reviewShots.ts';
+import { HIT_FRAME_PUNCHES, LOAD_MS, PUNCH_GAP_MS, REVIEW_SHOTS, ShotEntry, StepKind, UnknownShotError, shotFor, stepsDuration } from './reviewShots.ts';
 
 const FPS_SUFFIX = '-fps';
 
@@ -37,8 +37,15 @@ describe('review shots', () => {
   });
 
   it('times the steps as waits plus punch gaps', () => {
-    expect(stepsDuration(shotFor('chamber-intro').steps)).toBe(LOAD_MS + 1200);
+    expect(stepsDuration(shotFor('chamber-intro').steps)).toBe(LOAD_MS + 2600);
     expect(stepsDuration(shotFor('trading-exchange').steps)).toBe(LOAD_MS + 3500 + 10 * PUNCH_GAP_MS);
+  });
+
+  it('ends fights with pressure on a hit step, so the picture lands on a hit frame', () => {
+    expect(shotFor('trading-exchange').finish).toEqual([{ kind: StepKind.Hit, punches: HIT_FRAME_PUNCHES }]);
+    expect(stepsDuration(shotFor('trading-exchange').finish)).toBe(HIT_FRAME_PUNCHES * PUNCH_GAP_MS);
+    expect(shotFor('chamber-intro').finish).toEqual([]);
+    expect(shotFor('lineup-legends').finish).toEqual([]);
   });
 
   it('refuses missing and unknown ids', () => {

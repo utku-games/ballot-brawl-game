@@ -15,8 +15,12 @@ import { bodyDims, headPivotHeight, NECK_HEIGHT, torsoPivotHeight, type BodyDims
 import { HEAD_CARD_SIZE, HEAD_GRID, HeadCard } from './headCard';
 import { headwearHeight, headwearParts } from './headwearParts';
 import { neckwearParts } from './neckwearParts';
-import { outfitLayout } from './outfitParts';
-import { mergeBody, mergeOnPivot } from './fighterMerge';
+import { outfitLayout, type OutfitLayout } from './outfitParts';
+import { mergeBody } from './fighterMerge';
+import { fighterKit, type FighterKit } from './fighterKit';
+import { addInkHull } from './inkHull';
+import { addKitPiece } from './kitBody';
+import { KitNode, kitPieces, rolePaints, SHADE_DARKEN, SHOE_COLOR, type KitPieces, type RolePaints } from './kitPlan';
 import { attachParts, MaterialSet } from './outfitMeshes';
 import { Anchor, ColorSlot, type Paint } from './partSpec';
 import { skirtFold } from './poseLogic';
@@ -51,7 +55,6 @@ export interface FighterRig {
   markerMaterial: THREE.MeshBasicMaterial;
 }
 
-const SHOE_COLOR = 0x1a1410;
 const RING_OPACITY = 0.85;
 const RING_HEIGHT = 0.01;
 const MARKER_GAP = 0.35;
@@ -59,11 +62,11 @@ const SHOULDER_DROP = 0.1;
 const HIP_GAP = 0.02;
 const SHOE_LIFT = 0.05;
 const SHOE_FORWARD = 0.05;
-/** Height of the card centre above the neck pivot, as a fraction of the card size. */
-const CARD_LIFT = 0.42;
+/** Height of the card centre above the neck pivot, as a fraction of the card size: the chin rests on the neck socket. */
+const CARD_LIFT = 0.4;
 const NECK_LIFT = 0.02;
-/** The card sits this far in front of the neck so the neck never pokes through the face. */
-const CARD_FORWARD = 0.16;
+/** The card sits just in front of the neck socket, so it reads as seated on it and the neck never pokes through the face. */
+const CARD_FORWARD = 0.1;
 const STAR_COUNT = 3;
 const STAR_RADIUS = 0.32;
 const STAR_HEIGHT = 0.5;
@@ -73,6 +76,15 @@ interface Kit {
   def: FighterDef;
   dims: BodyDims;
   materials: MaterialSet;
+  /** The sculpted kit with this fighter's pieces, or null for the primitive body. */
+  sculpt: { kit: FighterKit; pieces: KitPieces; layout: OutfitLayout; shade: number } | null;
+}
+
+/** Hangs a sculpted piece on a pivot; `cloth` and `trim` colour its cloth and its cuffs, collars or lapels. */
+function sculpted(kit: Readonly<Kit>, node: KitNode, parent: THREE.Object3D, offset: readonly [number, number, number], cloth: Paint, trim: Paint): void {
+  if (!kit.sculpt) return;
+  const paints: RolePaints = rolePaints({ cloth, trim, shirt: kit.sculpt.layout.kit.shirt, shade: kit.sculpt.shade });
+  addKitPiece(kit.sculpt.kit, kit.def.look.build, kit.dims, kit.materials, { node, parent, offset, paints });
 }
 
 function mesh(geometry: THREE.BufferGeometry, material: THREE.Material, parent: THREE.Object3D): THREE.Mesh {
@@ -110,7 +122,8 @@ function buildStars(parent: THREE.Object3D, lift: number): THREE.Group {
 
 function buildHead(kit: Readonly<Kit>, torso: THREE.Group, face: THREE.Texture, credit: FaceCredit): { head: THREE.Group; card: HeadCard; stars: THREE.Group } {
   const head = pivot(torso, 0, kit.dims.torsoHeight + NECK_HEIGHT);
-  bodyPart(kit, 'neck', ColorSlot.Skin, head).position.y = NECK_LIFT;
+  if (kit.sculpt) sculpted(kit, KitNode.Neck, head, [0, 0, 0], ColorSlot.Skin, ColorSlot.Skin);
+  else bodyPart(kit, 'neck', ColorSlot.Skin, head).position.y = NECK_LIFT;
   const card = new HeadCard(face, credit.landmarks, credit.silhouette);
   card.mesh.position.set(0, HEAD_CARD_SIZE * CARD_LIFT, CARD_FORWARD);
   head.add(card.mesh);
@@ -121,6 +134,11 @@ function buildHead(kit: Readonly<Kit>, torso: THREE.Group, face: THREE.Texture, 
 
 function buildLeg(kit: Readonly<Kit>, body: THREE.Group, side: number, pants: Paint): THREE.Group {
   const hip = pivot(body, side * (kit.dims.hipWidth / 2 + HIP_GAP), kit.dims.legLength);
+  if (kit.sculpt) {
+    sculpted(kit, kit.sculpt.pieces.leg, hip, [0, 0, 0], pants, pants);
+    sculpted(kit, kit.sculpt.pieces.foot, hip, [0, -kit.dims.legLength, 0], pants, pants);
+    return hip;
+  }
   bodyPart(kit, 'leg', pants, hip);
   bodyPart(kit, 'shoe', SHOE_COLOR, hip).position.set(0, -kit.dims.legLength + SHOE_LIFT, SHOE_FORWARD);
   return hip;
@@ -128,8 +146,13 @@ function buildLeg(kit: Readonly<Kit>, body: THREE.Group, side: number, pants: Pa
 
 function buildArm(kit: Readonly<Kit>, torso: THREE.Group, side: number, sleeves: Paint, hand: boolean): { shoulder: THREE.Group; grip: THREE.Group } {
   const shoulder = pivot(torso, side * kit.dims.shoulderWidth, kit.dims.torsoHeight - SHOULDER_DROP);
-  bodyPart(kit, 'limb', sleeves, shoulder);
   const grip = pivot(shoulder, 0, handY(kit.dims));
+  if (kit.sculpt) {
+    sculpted(kit, kit.sculpt.pieces.arm, shoulder, [0, 0, 0], sleeves, sleeves);
+    if (hand) sculpted(kit, KitNode.Fist, grip, [0, -kit.dims.armLength - handY(kit.dims), 0], ColorSlot.Skin, ColorSlot.Skin);
+    return { shoulder, grip };
+  }
+  bodyPart(kit, 'limb', sleeves, shoulder);
   if (hand) bodyPart(kit, 'hand', ColorSlot.Skin, grip);
   return { shoulder, grip };
 }
@@ -154,15 +177,19 @@ export const DEFAULT_RING_SHAPE = TeamShape.Circle;
 export function buildFighterRig(def: FighterDef, tone: number, face: THREE.Texture, credit: FaceCredit, teamColor: number,
   ringShape: TeamShape = DEFAULT_RING_SHAPE): FighterRig {
   const dims = bodyDims(def.look.build);
-  const kit: Kit = { def, dims, materials: new MaterialSet(def.look, tone) };
   const layout = outfitLayout(def.look.outfit, dims);
+  const loaded = fighterKit();
+  const shade = new THREE.Color(tone).multiplyScalar(SHADE_DARKEN).getHex();
+  const sculpt = loaded ? { kit: loaded, pieces: kitPieces(layout.kit), layout, shade } : null;
+  const kit: Kit = { def, dims, materials: new MaterialSet(def.look, tone), sculpt };
   const prop = propParts(def.look.prop, dims);
   const root = new THREE.Group();
   const body = pivot(root, 0, 0);
   const legL = buildLeg(kit, body, -1, layout.pants);
   const legR = buildLeg(kit, body, 1, layout.pants);
   const torso = pivot(body, 0, torsoPivotHeight(dims));
-  bodyPart(kit, 'torso', layout.torso, torso);
+  if (sculpt) sculpted(kit, sculpt.pieces.torso, torso, [0, 0, 0], layout.torso, ColorSlot.MainDark);
+  else bodyPart(kit, 'torso', layout.torso, torso);
   const left = buildArm(kit, torso, -1, layout.sleeves, !prop.hidesHand);
   const right = buildArm(kit, torso, 1, layout.sleeves, !prop.hidesHand);
   const skirt = pivot(body, 0, dims.legLength);
@@ -170,17 +197,18 @@ export function buildFighterRig(def: FighterDef, tone: number, face: THREE.Textu
     [Anchor.Body, skirt], [Anchor.Torso, torso], [Anchor.ArmL, left.shoulder], [Anchor.ArmR, right.shoulder],
     [Anchor.LegL, legL], [Anchor.LegR, legR], [Anchor.HandR, right.grip],
   ]);
-  const parts = [...layout.parts, ...neckwearParts(def.look.neckwear, dims), ...prop.parts];
+  const parts = [...layout.parts, ...(sculpt ? [] : layout.detail), ...neckwearParts(def.look.neckwear, dims), ...prop.parts];
   attachParts(parts, anchors, kit.materials);
   const skirtRadius = Math.max(0, ...parts.filter((p) => p.anchor === Anchor.Body).map((p) => p.size[0] / 2));
   const { head, card, stars } = buildHead(kit, torso, face, credit);
   const markerHeight = headPivotHeight(dims) + HEAD_CARD_SIZE + headwearHeight(def.look.headwear);
   const marks = buildRingAndMarker(root, teamColor, ringShape, markerHeight);
-  const merges = [mergeBody(root, new Set([head, marks.ring, marks.marker]), kit.materials), mergeOnPivot(head, kit.materials), mergeOnPivot(card.mesh, kit.materials)];
+  const merged = mergeBody(root, new Set([marks.ring, marks.marker]), kit.materials);
+  for (const m of merged.meshes) if (m instanceof THREE.SkinnedMesh) addInkHull(m);
   return {
     root, body, torso, head, card, stars, armL: left.shoulder, armR: right.shoulder, grip: right.grip, legL, legR,
     ...marks, skirt, skirtRadius, materials: kit.materials, flashMaterials: kit.materials.all(),
-    ownGeometry: merges.flatMap((m) => m.geometries),
+    ownGeometry: merged.geometries,
   };
 }
 

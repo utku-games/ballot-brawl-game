@@ -1,5 +1,5 @@
 {
-  "tag": "v0.11.0",
+  "tag": "v0.14.0",
   "ids": [
     "brawl-roof-ac",
     "brawl-roof-tank",
@@ -7,6 +7,7 @@
     "brawl-roof-mast",
     "brawl-roof-railing",
     "brawl-trading-desk",
-    "brawl-trading-chair"
+    "brawl-trading-chair",
+    "brawl-fighter-kit"
   ]
 }

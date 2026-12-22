@@ -8,7 +8,7 @@ import { ActionKind } from '../fight/fightTypes';
 import { MoveKind, MOVES } from '../fight/moves';
 import { FinisherStyle, Gesture } from '../roster/signatureTypes';
 import { ARENA_HALF_WIDTH } from '../core/arena';
-import { FRAME_MARGIN, fovForAspect, frameFighters, MAX_DISTANCE, MIN_DISTANCE, TALL_FOV_DEGREES, WIDE_FOV_DEGREES } from './cameraFraming';
+import { DUEL_MARGIN, DUEL_PITCH, FRAME_MARGIN, fovForAspect, pitchFor, TEAM_PITCH, frameFighters, MAX_DISTANCE, MIN_DISTANCE, TALL_FOV_DEGREES, WIDE_FOV_DEGREES } from './cameraFraming';
 import { NO_INSETS } from './screenInsets';
 import { RESTING_SPRING, kickSpring, stepSpring } from './headSpring';
 import { gesturePose } from './gesturePoses';
@@ -73,6 +73,23 @@ describe('frameFighters', () => {
     expect(frameFighters({ points: [{ x: -100, z: 0 }, { x: 100, z: 0 }], aspect: 16 / 9, fovY: fov, insets: NO_INSETS }).distance).toBe(MAX_DISTANCE);
   });
 
+  it('frames a duel tighter than a team fight of the same width', () => {
+    const duel = [{ x: -3, z: 0 }, { x: 3, z: 0 }];
+    const team = [...duel, { x: 0, z: 0 }, { x: 1, z: 0 }];
+    const near = frameFighters({ points: duel, aspect: 16 / 9, fovY: fov, insets: NO_INSETS }).distance;
+    const far = frameFighters({ points: team, aspect: 16 / 9, fovY: fov, insets: NO_INSETS }).distance;
+    expect(DUEL_MARGIN).toBeLessThan(FRAME_MARGIN);
+    expect(far).toBeGreaterThan(near);
+  });
+
+  it('keeps a duel low, between 15 and 20 degrees, and looks down more steeply on a team fight', () => {
+    expect(pitchFor(2)).toBe(DUEL_PITCH);
+    expect((DUEL_PITCH * 180) / Math.PI).toBeGreaterThanOrEqual(15);
+    expect((DUEL_PITCH * 180) / Math.PI).toBeLessThanOrEqual(20);
+    expect(pitchFor(4)).toBe(TEAM_PITCH);
+    expect(TEAM_PITCH).toBeGreaterThan(DUEL_PITCH);
+  });
+
   it('pulls back further on a portrait screen', () => {
     const points = [{ x: -6, z: 0 }, { x: 6, z: 0 }];
     const wide = frameFighters({ points, aspect: 16 / 9, fovY: fov, insets: NO_INSETS }).distance;
@@ -93,7 +110,7 @@ describe('frameFighters', () => {
     const points = [{ x: -ARENA_HALF_WIDTH + 0.5, z: 2 }, { x: ARENA_HALF_WIDTH - 0.5, z: -2 }];
     const f = frameFighters({ points, aspect, fovY, insets });
     const visibleHalfWidth = f.distance * Math.tan(fovY / 2) * aspect;
-    expect(visibleHalfWidth).toBeGreaterThanOrEqual(ARENA_HALF_WIDTH - 0.5 + FRAME_MARGIN - 1e-6);
+    expect(visibleHalfWidth).toBeGreaterThanOrEqual(ARENA_HALF_WIDTH - 0.5 + DUEL_MARGIN - 1e-6);
   });
 
   it('keeps the old framing with no insets and leaves room for covered areas', () => {

@@ -25,6 +25,7 @@ import { canGoFullscreen, enterFullscreen } from './ui/fullscreen';
 import { preventPageScroll } from './ui/pageScroll';
 import { TouchControls } from './ui/touchControls';
 import { applyRenderLook } from './view/renderLook';
+import { loadFighterKit } from './view/fighterKit';
 
 const APP_ELEMENT_ID = 'app';
 const MS_PER_SECOND = 1000;
@@ -34,6 +35,8 @@ const container = document.getElementById(APP_ELEMENT_ID);
 if (!container) throw new PlatformError(`Missing #${APP_ELEMENT_ID} element`);
 const renderer = createGameRenderer(container);
 applyRenderLook(renderer);
+/** Fighters are built at match start; the sculpted kit loads meanwhile and they fall back to primitives without it. */
+void loadFighterKit();
 const hub = new InputHub(window);
 const audio = new GameAudio(new AudioMixer(browserAudioContext));
 const portal = new PortalSession(adapterForTarget(), TARGET.rewardedAds, (muted) => audio.setPortalMute(muted));

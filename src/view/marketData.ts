@@ -1,6 +1,5 @@
 /**
- * Deterministic fake market content for The Trading Floor's set dressing: ticker entries, candlestick series and the
- * positions of paper slips drifting down over the floor.
+ * Deterministic fake market content for The Trading Floor's set dressing: ticker entries and candlestick series.
  * Every value comes from the stable hash2 of floorPatterns.ts, so the same seed always gives the same board and two
  * players see the same room; nothing here touches the fight simulation.
  * The module is pure (numbers in, numbers out); marketTextures.ts draws the results and tradingFloorSet.ts places them.
@@ -24,16 +23,11 @@ const WICK_MOVE = 0.03;
 const CANDLE_DRIFT = 0.15;
 const CENTER = 0.5;
 const HALF = 2;
-const FULL_TURN = Math.PI * 2;
 /** Hash streams, so the different values drawn from one index do not repeat each other. */
 const STREAM_CHANGE = 11;
 const STREAM_BODY = 23;
 const STREAM_HIGH = 37;
 const STREAM_LOW = 41;
-const STREAM_SLIP_X = 53;
-const STREAM_SLIP_Z = 59;
-const STREAM_SLIP_PHASE = 61;
-const STREAM_SLIP_SPIN = 67;
 
 /** One ticker entry: a symbol and its move in percent (positive up). */
 export interface TickerEntry {
@@ -47,29 +41,6 @@ export interface Candle {
   readonly high: number;
   readonly low: number;
   readonly close: number;
-}
-
-/** The box paper slips fall through, in meters, and how they fall. */
-export interface SlipVolume {
-  readonly minX: number;
-  readonly maxX: number;
-  readonly minZ: number;
-  readonly maxZ: number;
-  /** Height a slip starts at, and the floor height it reaches before starting again. */
-  readonly top: number;
-  readonly floor: number;
-  /** Fall speed in meters per second, and the sideways sway's amplitude (meters) and rate (radians per second). */
-  readonly fallSpeed: number;
-  readonly sway: number;
-  readonly swayRate: number;
-}
-
-/** Where one paper slip is at a moment, and its turn around the vertical axis (radians). */
-export interface SlipPose {
-  readonly x: number;
-  readonly y: number;
-  readonly z: number;
-  readonly spin: number;
 }
 
 /** The ticker's entries for seed: every symbol once, in order, with a move between -MAX and +MAX percent. */
@@ -99,17 +70,4 @@ export function candleSeries(seed: number, count: number): Candle[] {
 export function candleRange(candles: readonly Candle[]): { readonly low: number; readonly high: number } {
   if (candles.length === 0) return { low: CHART_START, high: CHART_START };
   return { low: Math.min(...candles.map((c) => c.low)), high: Math.max(...candles.map((c) => c.high)) };
-}
-
-/** Where paper slip index is at time (seconds): it falls from top to floor at its own phase, swaying, then repeats. */
-export function slipPose(index: number, time: number, v: Readonly<SlipVolume>): SlipPose {
-  const drop = v.top - v.floor;
-  const phase = hash2(STREAM_SLIP_PHASE, index);
-  const fallen = (phase * drop + time * v.fallSpeed) % drop;
-  const baseX = v.minX + hash2(STREAM_SLIP_X, index) * (v.maxX - v.minX);
-  const z = v.minZ + hash2(STREAM_SLIP_Z, index) * (v.maxZ - v.minZ);
-  const swing = Math.sin(time * v.swayRate + phase * FULL_TURN) * v.sway;
-  const x = Math.min(v.maxX, Math.max(v.minX, baseX + swing));
-  const spin = hash2(STREAM_SLIP_SPIN, index) * FULL_TURN + time * v.swayRate * CENTER;
-  return { x, y: v.top - fallen, z, spin };
 }

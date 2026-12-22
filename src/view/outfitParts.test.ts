@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { Build, Neckwear, Outfit } from '../roster/lookTypes';
 import { bodyDims } from './buildShapes';
 import { neckwearParts } from './neckwearParts';
+import { TorsoStyle } from './kitPlan';
 import { outfitLayout } from './outfitParts';
 import { Anchor, ColorSlot, Shape, type PartSpec } from './partSpec';
 
@@ -42,10 +43,26 @@ describe('outfitLayout', () => {
 
   it('drapes the toga over one shoulder only and leaves the arms bare', () => {
     const layout = outfitLayout(Outfit.Toga, AVG);
-    const torsoParts = layout.parts.filter((p) => p.anchor === Anchor.Torso);
+    const torsoParts = [...layout.parts, ...layout.detail].filter((p) => p.anchor === Anchor.Torso);
     expect(torsoParts.length).toBeGreaterThan(0);
     expect(torsoParts.every((p) => p.position[0] <= 0) || torsoParts.every((p) => p.position[0] >= 0)).toBe(true);
     expect(layout.sleeves).toBe(ColorSlot.Skin);
+  });
+
+  it('names a sculpted torso cut for every outfit and sporty limbs only for the jersey', () => {
+    for (const outfit of Object.values(Outfit)) {
+      const kit = outfitLayout(outfit, AVG).kit;
+      expect(kit.sport, outfit).toBe(outfit === Outfit.Jersey);
+    }
+    expect(outfitLayout(Outfit.Suit, AVG).kit.style).toBe(TorsoStyle.Suit);
+    expect(outfitLayout(Outfit.Toga, AVG).kit.style).toBe(TorsoStyle.Toga);
+  });
+
+  it('keeps flat details the sculpted torso models apart from the costume parts', () => {
+    const suit = outfitLayout(Outfit.Suit, AVG);
+    expect(suit.parts).toEqual([]);
+    expect(suit.detail.length).toBeGreaterThan(0);
+    expectValid(suit.detail);
   });
 
   it('scales coat tails with the build', () => {

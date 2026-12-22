@@ -1,6 +1,6 @@
 /**
  * Turns pure costume part specs into Three.js meshes on the fighter rig, and owns each fighter's materials.
- * Primitive geometry is shared by every fighter at unit size and scaled per part; banded toon materials (softer bands for skin) are cached
+ * Primitive geometry is shared by every fighter at unit size and scaled per part; banded toon materials on the one fighter ramp are cached
  * per fighter by bands and colour, never shared across fighters, so a hit flash only lights up the fighter that was hit.
  * A part naming a rig point that does not exist raises RigBuildError instead of silently disappearing.
  */
@@ -9,7 +9,7 @@ import { RigBuildError } from '../core/errors';
 import { Build, Headwear, Neckwear, Outfit, Prop } from '../roster/lookTypes';
 import type { FighterLook } from '../roster/rosterTypes';
 import { Anchor, ColorSlot, Shape, type Paint, type PartSpec } from './partSpec';
-import { bandsForPaint, type ToonBands } from './surfaceLooks';
+import { FIGHTER_BANDS, type ToonBands } from './surfaceLooks';
 import { createFighterMaterial, type FighterMaterial } from './toonMaterials';
 
 /** Trousers are the main colour darkened by this factor. */
@@ -34,10 +34,10 @@ export class MaterialSet {
     };
   }
 
-  /** The toon material for a colour slot or fixed colour (softer bands for the skin slot), created on first use. */
+  /** The toon material for a colour slot or fixed colour, on the fighter ramp, created on first use. */
   get(paint: Paint): FighterMaterial {
     const color = typeof paint === 'number' ? paint : paint === ColorSlot.Fixed ? 0 : this.slots[paint];
-    const bands = bandsForPaint(paint);
+    const bands = FIGHTER_BANDS;
     const key = `${bands.steps}:${bands.shadowLevel}:${color}`;
     let m = this.byColor.get(key);
     if (!m) {

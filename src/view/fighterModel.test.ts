@@ -24,6 +24,14 @@ function rigFor(id: string): FighterRig {
   return buildFighterRig(def, toneOf(id), new THREE.Texture(), creditFor(id), TEAM);
 }
 
+/** Turns the head upright in the world, as the match view does when it turns heads to the camera. */
+function faceUp(rig: FighterRig): void {
+  rig.root.updateMatrixWorld(true);
+  const parent = new THREE.Quaternion();
+  rig.head.parent?.getWorldQuaternion(parent);
+  rig.head.quaternion.copy(parent.invert());
+}
+
 function lowestMeshY(root: THREE.Object3D, skip: THREE.Object3D | null): number {
   root.updateMatrixWorld(true);
   const skipped = new Set<THREE.Object3D>();
@@ -56,8 +64,9 @@ describe('fighter rigs', () => {
       rig.stars.visible = false;
       setFall(rig, KO_FALL);
       const sinkAllowed = bodyDims(f.look.build).torsoDepth / 2 + FLOOR_EPSILON;
-      // The head and its hat turn to face the camera every frame, so their rest pose says nothing about a fall.
-      expect(lowestMeshY(rig.root, rig.head), f.id).toBeGreaterThanOrEqual(-sinkAllowed);
+      // The head and its hat turn upright to face the camera every frame, as the match view turns them.
+      faceUp(rig);
+      expect(lowestMeshY(rig.root, rig.card.mesh), f.id).toBeGreaterThanOrEqual(-sinkAllowed);
     }
   });
 
