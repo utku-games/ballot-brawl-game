@@ -5,6 +5,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.34.0] - 2026-12-23
+
 ### Added
 - Look pass 6 captures in `docs/review/look-pass-6/` and the round-5 review in `docs/review/look-pass-5/review.md`.
 - Soft contact blob shadows under every fighter.
