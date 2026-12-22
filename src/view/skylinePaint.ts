@@ -1,6 +1,7 @@
 /**
- * Paints a city skyline card as RGBA pixels: a row of flat-coloured towers with lit window grids, stepped crowns,
- * rooftop water tanks and masts, and a warm rim on the side facing the sunset; the sky above is left transparent.
+ * Paints a city skyline card as RGBA pixels: a row of towers, each its own tone between the body and rim colours, with lit
+ * window grids, stepped, spired or domed crowns, rooftop water tanks and masts, a warm rim on the side facing the sunset
+ * and a lift toward the rim colour at the base where the city meets the haze; the sky above is left transparent.
  * The far and mid layers of the Rooftop's backdrop are two specs of the same painter, hazier and sparser far away.
  * Pure: integer hashes only, so a spec always paints the same picture and tests can read exact pixels.
  */
@@ -51,9 +52,21 @@ const MAST_H = 14;
 const SALT_WIDTH = 11;
 const SALT_HEIGHT = 23;
 const SALT_ROOF = 37;
-const SALT_CROWN = 41;
 const SALT_WINDOW = 53;
+const SALT_TONE = 61;
+const SALT_SHAPE = 67;
 const HALF = 2;
+/** Strongest pull of a tower's tone toward the rim colour, and the haze lift reached at the card's bottom edge. */
+const TONE_SPREAD = 0.35;
+const BASE_HAZE = 0.45;
+/** Share of the card, from the bottom, over which the haze lift fades in. */
+const HAZE_BAND = 0.35;
+/** Crowns: below this pick a tower is stepped, below the next a spire, below the next a dome, else flat. */
+const STEPPED_SHARE = 0.4;
+const SPIRE_SHARE = 0.6;
+const DOME_SHARE = 0.75;
+/** A spire's height as a share of the tower's width. */
+const SPIRE_RISE = 0.9;
 
 type Pixels = Uint8Array;
 
@@ -68,6 +81,42 @@ function setPixel(px: Pixels, spec: Readonly<SkylineSpec>, x: number, y: number,
 
 function fillRect(px: Pixels, spec: Readonly<SkylineSpec>, x0: number, y0: number, w: number, h: number, color: number): void {
   for (let y = y0; y < y0 + h; y += 1) for (let x = x0; x < x0 + w; x += 1) setPixel(px, spec, x, y, color);
+}
+
+/** Mixes two 0xRRGGBB colours, t = 0 gives a. */
+function mix(a: number, b: number, t: number): number {
+  const channel = (shift: number): number => {
+    const ca = (a >> shift) & BYTE;
+    const cb = (b >> shift) & BYTE;
+    return Math.round(ca + (cb - ca) * t) << shift;
+  };
+  return channel(RED_SHIFT) | channel(GREEN_SHIFT) | channel(0);
+}
+
+/** A tower's body, lifted toward the rim colour near the card's bottom edge (the haze at street level). */
+function bodyRows(px: Pixels, spec: Readonly<SkylineSpec>, x0: number, top: number, w: number, tone: number): void {
+  const bandTop = spec.height * (1 - HAZE_BAND);
+  for (let y = Math.max(0, top); y < spec.height; y += 1) {
+    const haze = y <= bandTop ? 0 : ((y - bandTop) / (spec.height - bandTop)) * BASE_HAZE;
+    fillRect(px, spec, x0, y, w, 1, mix(tone, spec.rim, haze));
+  }
+}
+
+function crown(px: Pixels, spec: Readonly<SkylineSpec>, x0: number, top: number, w: number, kind: number, tone: number): void {
+  const middle = x0 + w / HALF;
+  if (kind < SPIRE_SHARE) {
+    const rise = Math.round(w * SPIRE_RISE);
+    for (let i = 0; i < rise; i += 1) {
+      const half = Math.max(1, Math.round((w / HALF) * (1 - i / rise)));
+      fillRect(px, spec, Math.round(middle - half), top - i - 1, half * HALF, 1, tone);
+    }
+    return;
+  }
+  const radius = Math.floor(w / HALF) - 1;
+  for (let i = 0; i < radius; i += 1) {
+    const half = Math.round(Math.sqrt(radius * radius - i * i));
+    fillRect(px, spec, Math.round(middle - half), top - i - 1, half * HALF, 1, tone);
+  }
 }
 
 function pick(spec: Readonly<SkylineSpec>, tower: number, salt: number): number {
@@ -99,12 +148,15 @@ function roofPiece(px: Pixels, spec: Readonly<SkylineSpec>, x0: number, top: num
 function tower(px: Pixels, spec: Readonly<SkylineSpec>, x0: number, w: number, index: number): void {
   const share = spec.minHeight + pick(spec, index, SALT_HEIGHT) * (spec.maxHeight - spec.minHeight);
   const top = Math.round(spec.height * (1 - share));
-  const stepped = pick(spec, index, SALT_CROWN) < 1 / HALF && w > CROWN_INSET * (HALF + 1) * HALF;
-  fillRect(px, spec, x0, top + (stepped ? CROWN_STEP : 0), w, spec.height, spec.body);
-  if (stepped) fillRect(px, spec, x0 + CROWN_INSET, top, w - CROWN_INSET * HALF, CROWN_STEP, spec.body);
+  const tone = mix(spec.body, spec.rim, pick(spec, index, SALT_TONE) * TONE_SPREAD);
+  const shape = pick(spec, index, SALT_SHAPE);
+  const stepped = shape < STEPPED_SHARE && w > CROWN_INSET * (HALF + 1) * HALF;
+  bodyRows(px, spec, x0, top + (stepped ? CROWN_STEP : 0), w, tone);
+  if (stepped) fillRect(px, spec, x0 + CROWN_INSET, top, w - CROWN_INSET * HALF, CROWN_STEP, tone);
+  else if (shape < DOME_SHARE && shape >= STEPPED_SHARE) crown(px, spec, x0, top, w, shape, tone);
   fillRect(px, spec, x0, top + (stepped ? CROWN_STEP : 0), RIM, spec.height, spec.rim);
   windows(px, spec, x0, top, w, index);
-  roofPiece(px, spec, x0, top, w, index);
+  if (shape >= DOME_SHARE) roofPiece(px, spec, x0, top, w, index);
 }
 
 /** The painted card, row by row from the top, RGBA bytes; transparent where there is only sky. */

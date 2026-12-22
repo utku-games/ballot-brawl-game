@@ -22,12 +22,17 @@ import { FINISHERS, MoveKind } from '../fight/moves';
 import type { FighterDef } from '../roster/rosterTypes';
 import { gesturePose } from '../view/gesturePoses';
 import { computePose, Mood, type Pose as JointPose } from '../view/poseLogic';
+import { FIGHT_STANCE } from '../view/poseTypes';
 
 const COLUMNS = 6;
-const SPACING_X = 1.55;
-const CAMERA_HEIGHT = 1.45;
-const CAMERA_DISTANCE = 5.4;
-const LOOK_HEIGHT = 1.75;
+const SPACING_X = 1.4;
+/** A low camera close to the line, so the figures fill the frame and the floor band stays short. */
+const CAMERA_HEIGHT = 1.15;
+const CAMERA_DISTANCE = 5.6;
+const LOOK_HEIGHT = 1.5;
+/** Idle lineup: every other figure holds its signature gesture this far in, and figures turn a little toward the middle. */
+const GESTURE_HOLD_S = 0.6;
+const TURN_IN = 0.22;
 const TEAM_COLOR = 0x3a8dff;
 const PUNCH_ARM = 1.45;
 const MS_PER_SECOND = 1000;
@@ -81,6 +86,13 @@ function applyPose(rig: FighterRig, pose: Pose): void {
   }
 }
 
+/** The idle lineup's stance for figure `index`: fighting stances, mirrored on alternate figures, between held signature gestures. */
+function idleStance(def: FighterDef, index: number): JointPose {
+  if (index % 2 === 1) return gesturePose(def.signature.gesture, GESTURE_HOLD_S);
+  const stance = { ...FIGHT_STANCE };
+  return index % 4 === 0 ? stance : { ...stance, armL: stance.armR, armR: stance.armL, legL: stance.legR, legR: stance.legL };
+}
+
 /** Turns a head card toward the camera, as the match view does every frame. */
 function faceCamera(rig: FighterRig, cameraQuat: THREE.Quaternion): void {
   const parent = new THREE.Quaternion();
@@ -107,6 +119,10 @@ function start(): void {
     const rig = buildFighterRig(def, toneOf(def.id), faceTexture(def.id), creditFor(def.id), TEAM_COLOR);
     rig.root.position.set((i - (COLUMNS - 1) / 2) * SPACING_X, 0, 0);
     applyPose(rig, pose);
+    if (pose === Pose.Idle) {
+      setJoints(rig, idleStance(def, i));
+      rig.root.rotation.y = -Math.sign(i - (COLUMNS - 1) / 2) * TURN_IN;
+    }
     view.scene.add(rig.root);
     return rig;
   });

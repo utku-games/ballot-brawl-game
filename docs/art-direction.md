@@ -97,11 +97,11 @@ Each arena keeps one palette across floor, walls, trim, sky and fog (`src/view/a
 
 | Arena | Floor | Walls | Trim and accent | Light mood |
 | --- | --- | --- | --- | --- |
-| The Chamber | wood `#7a5232` | green `#2e4a34` | brass `#c9a45a`, benches `#2f7d4a` | warm `#ffe9c4` key, green-grey fog `#24382b` |
-| The Trading Floor | dark grid `#23262e` | navy `#101827` | ticker green `#30d07a`, gold `#e8b23a` | cool `#d8e6ff` key, night fog `#0b1222` |
-| The Grand Gallery | marble `#d9d3c4` | oxblood `#7a2e2e` | gold `#d4af37`, ivory `#f2ece0` | soft `#fff2dc` key, warm fog `#4a2a28` |
-| The Studio | black gloss `#1e1a24` | violet `#6a2a8a` | gold `#ffc84a`, red `#b0182a` | stage `#fff0e0` key, violet fog `#120e1a` |
-| The Rooftop | concrete `#5a5e66` | slate `#1c2233` | safety yellow `#ffc84a` | sunset `#ffd0a0` key, sky `#1a2a5a` to `#e88a5a` |
+| The Chamber | wood `#7a5232` | green `#2e4a34`, panelled below, pilasters above | brass `#c9a45a`, benches `#2f7d4a` with backrests | warm `#ffe9c4` key, green-grey haze `#5a7262` |
+| The Trading Floor | scuffed carpet tiles | navy `#101827` | ticker green `#30d07a`, gold `#e8b23a` | cool `#d8e6ff` key, blue haze `#24345a` |
+| The Grand Gallery | veined marble `#d9d3c4` | oxblood `#7a2e2e`, attic and coffered ceiling | gold `#d4af37`, ivory `#f2ece0` | soft `#fff2dc` key, warm haze `#9a6a58` |
+| The Studio | black gloss `#1e1a24` | violet `#6a2a8a` | gold `#ffc84a`, red `#b0182a` | stage `#fff0e0` key, violet haze `#34244a` |
+| The Rooftop | stained concrete `#6a6660` with helipad paint | slate `#1c2233` | safety yellow `#ffc84a` | sunset `#ffd0a0` key, sky `#1a2a5a` to `#e88a5a`, haze `#c8867a` |
 
 ## Lighting and atmosphere
 
@@ -111,9 +111,9 @@ Each arena keeps one palette across floor, walls, trim, sky and fog (`src/view/a
 - **Ambient occlusion:** contact shade under every fighter and in set crevices; the engine's SSAO where the budget
   allows.
 - **Tone mapping and grade:** the engine's tone mapping, then the arena grade (saturation 1.1, contrast 1.06,
-  vignette 0.3).
-- **Fog:** depth fog from 25 m to 70 m (90 m on the Rooftop) in the arena's fog colour, so back walls sit behind the
-  fight.
+  vignette 0.42; 0.3 did not read on the darker arenas).
+- **Fog:** depth fog from 8 m to 34 m (14 m to 72 m on the Rooftop) in a haze lighter than the arena's walls, so back
+  walls, about 16 m from the camera, visibly lose contrast behind the fight (`ARENA_FOG_*` in `arenaKinds.ts`).
 - **Bloom:** threshold 1.6, only screens, lamps, projectiles and hit effects glow.
 - **Painted, not photographed.** Lighting supports the hand-drawn read: shading bands stay few and clean, the rim light
   becomes part of the outline, and the grade keeps colours saturated rather than filmic.

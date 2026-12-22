@@ -3,6 +3,7 @@
  * thin paper-white border drawn in its shader and a light rim, so it reads as a drawn sticker rather than a flat paste-on.
  * Only the grid cells inside the face silhouette (grown to make room for the border) are kept, so the card is a solid
  * head shape; the alpha test trims it to the smooth border edge and the ink outline pass draws the dark line round it.
+ * Cards draw after the impact stars (which skip the depth test), so a star never covers a face; bodies still hide them.
  */
 import * as THREE from 'three';
 import type { FaceLandmarks } from '../roster/credits';
@@ -24,6 +25,8 @@ const BORDER: StickerBorder = { color: 0xf7f2e6, width: 0.032, samples: 12 };
 const BORDER_CELLS = 2;
 /** A soft light rim on the face so it separates from dark backdrops without looking pasted on. */
 const FACE_RIM = { color: 0xfff4e0, strength: 0.25, power: 3 };
+/** Draw order of every head card: after the impact stars (sparkStars.ts STAR_RENDER_ORDER and the one above it). */
+export const HEAD_CARD_RENDER_ORDER = 30;
 /** Expression change below which the mesh is not rebuilt. */
 const CHANGE_EPSILON = 0.004;
 
@@ -45,6 +48,7 @@ export class HeadCard {
     addRimLight(material, FACE_RIM);
     this.mesh = new THREE.Mesh(this.geometry, material);
     this.mesh.castShadow = true;
+    this.mesh.renderOrder = HEAD_CARD_RENDER_ORDER;
   }
 
   /** Warps the face toward an expression; cheap no-op when nothing changed. */

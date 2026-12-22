@@ -1,7 +1,8 @@
 /**
  * Spacing steers for the CPU, so fights stay readable from the arena's front camera.
- * A fighter drifts into its rival's depth lane (fully in a 1v1, partly in team fights), so pairs meet side-on instead
- * of stacked, and keeps a minimum distance from its teammates, so a team spreads out instead of piling into one scrum.
+ * In a 1v1 a fighter drifts into its rival's depth lane, so the pair meets side-on instead of stacked. In team fights each
+ * fighter holds its own depth lane (teammates spread front to back, the same order on both sides, so pairs meet in
+ * separate lanes), and teammates keep a minimum distance, so a team fight reads as separate duels, not one scrum.
  * Pure: takes the match state and returns a steering vector to add to the walking direction.
  */
 import type { FighterState, MatchState } from '../fight/fightTypes';
@@ -18,6 +19,8 @@ const LANE_PULL = 0.9;
 const TEAM_LANE_PULL = 0.55;
 /** Fighters on the floor up to which a fight counts as a 1v1. */
 const DUEL_FIGHTERS = 2;
+/** Team fights: the front and back lanes sit this far either side of the floor's centre line, meters. */
+export const TEAM_LANE_HALF = 1.8;
 
 export interface Steer {
   x: number;
@@ -45,10 +48,19 @@ export function allyPush(fighters: readonly FighterState[], self: Readonly<Fight
   return { x, z };
 }
 
-/** A pull along depth toward the rival's lane, so the pair meets side-on to the camera; weaker in team fights. */
+/** The depth lane fighter `self` holds in a team fight: its place among living teammates, spread over ±TEAM_LANE_HALF. */
+export function teamLane(fighters: readonly FighterState[], self: Readonly<FighterState>): number {
+  const mates = fighters.filter((f) => f.team === self.team && isAlive(f)).map((f) => f.slotId).sort();
+  const index = Math.max(0, mates.indexOf(self.slotId));
+  if (mates.length <= 1) return 0;
+  return -TEAM_LANE_HALF + (index * TEAM_LANE_HALF * 2) / (mates.length - 1);
+}
+
+/** A pull along depth: toward the rival's lane in a 1v1, toward the fighter's own team lane in team fights. */
 export function lanePull(state: Readonly<MatchState>, self: Readonly<FighterState>, target: Readonly<FighterState>): Steer {
-  const pull = state.fighters.filter(isAlive).length > DUEL_FIGHTERS ? TEAM_LANE_PULL : LANE_PULL;
-  const dz = target.z - self.z;
+  const team = state.fighters.filter(isAlive).length > DUEL_FIGHTERS;
+  const pull = team ? TEAM_LANE_PULL : LANE_PULL;
+  const dz = (team ? teamLane(state.fighters, self) : target.z) - self.z;
   return { x: 0, z: pull * Math.max(-1, Math.min(1, dz / LANE_RANGE)) };
 }
 

@@ -25,8 +25,9 @@ const STAR_SIZE = 0.9;
 const POP_PEAK = 1.25;
 const POP_SHARE = 0.25;
 const POOL = 8;
-/** Draw order above the fighters and the hit sparks; the outline draws first, the fill and lines over it. */
-const RENDER_ORDER = 20;
+/** Draw order above the fighter bodies and the hit sparks but below the head cards; the outline draws first, the fill and lines over it. */
+export const STAR_RENDER_ORDER = 20;
+const RENDER_ORDER = STAR_RENDER_ORDER;
 const HALF = 0.5;
 
 function starShape(outer: number, inner: number): THREE.Shape {

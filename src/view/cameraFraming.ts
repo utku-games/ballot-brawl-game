@@ -29,16 +29,18 @@ export interface Framing {
   yawShift: number;
 }
 
-/** Empty space kept around team fights (three or more fighters) and the arena's edges, meters: wide so figures stay apart. */
+/** Empty space kept around team fights (three or more fighters) and the arena's edges, meters. */
 export const FRAME_MARGIN = 1.6;
+/** Team fights are framed at least this wide along the fight axis, so a momentary huddle does not zoom in on one clump. */
+export const TEAM_MIN_SPREAD = 4.5;
 /** Empty space kept around a 1v1, meters: tight, so the two fighters fill about half the screen height. */
 export const DUEL_MARGIN = 1.1;
 /** Fighters on screen up to which the tight duel margin applies. */
 const DUEL_FIGHTERS = 2;
 /** Camera pitch below horizontal for a 1v1, radians (about 15 degrees): low, so fighters read side-on. */
 export const DUEL_PITCH = 0.27;
-/** Pitch for team fights (about 22 degrees): higher, so fighters at different depths separate on screen. */
-export const TEAM_PITCH = 0.38;
+/** Pitch for team fights (about 20 degrees): enough to separate the front and back lanes, low enough to keep the fight side-on. */
+export const TEAM_PITCH = 0.35;
 
 /** The camera's pitch for this many fighters on the floor. */
 export function pitchFor(fighters: number): number {
@@ -85,7 +87,8 @@ export function frameFighters(input: Readonly<FramingInput>): Framing {
   const minZ = Math.min(...zs);
   const maxZ = Math.max(...zs);
   const margin = input.points.length <= DUEL_FIGHTERS ? DUEL_MARGIN : FRAME_MARGIN;
-  const halfWidth = (maxX - minX) / 2 + margin;
+  const spread = input.points.length <= DUEL_FIGHTERS ? maxX - minX : Math.max(TEAM_MIN_SPREAD, maxX - minX);
+  const halfWidth = spread / 2 + margin;
   const halfDepth = ((maxZ - minZ) / 2) * DEPTH_WEIGHT + margin;
   const { top, bottom, left, right } = input.insets;
   const tanY = Math.tan(input.fovY / 2) * (1 - top - bottom);

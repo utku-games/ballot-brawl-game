@@ -1,5 +1,5 @@
 /**
- * Inverted-hull ink outline for fighters: a back-face copy of the merged body pushed out along its normals.
+ * Inverted-hull ink outline for fighters and the instanced crowd: a back-face copy of the body pushed out along its normals.
  * The push grows with distance from the camera, so the line stays an even few pixels thick at any framing.
  * The hull shares the body's geometry and skeleton, so it costs one extra draw call and follows every pose.
  */
@@ -33,6 +33,39 @@ export function hullMaterial(): THREE.MeshBasicMaterial {
   material.customProgramCacheKey = () => HULL_NAME;
   shared = material;
   return material;
+}
+
+let sharedCrowd: THREE.MeshBasicMaterial | null = null;
+const CROWD_HULL_NAME = 'crowd_ink_hull';
+
+/** The hull material for instanced crowd layers: the same ink and width, with normals turned by each instance's matrix. */
+export function crowdHullMaterial(): THREE.MeshBasicMaterial {
+  if (sharedCrowd) return sharedCrowd;
+  const material = new THREE.MeshBasicMaterial({ color: HULL_INK, side: THREE.BackSide });
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.hullWidth = { value: HULL_WIDTH };
+    shader.vertexShader = `uniform float hullWidth;\n${shader.vertexShader}`.replace(
+      '#include <project_vertex>',
+      `#include <project_vertex>
+      vec3 hullNormal = normalize(normalMatrix * mat3(instanceMatrix) * normal);
+      mvPosition.xyz += hullNormal * hullWidth * -mvPosition.z;
+      gl_Position = projectionMatrix * mvPosition;`,
+    );
+  };
+  material.customProgramCacheKey = () => CROWD_HULL_NAME;
+  sharedCrowd = material;
+  return material;
+}
+
+/** An ink hull for an instanced crowd layer, sharing its geometry and its instance matrices, so it moves with it. */
+export function addInstancedHull(layer: THREE.InstancedMesh): THREE.InstancedMesh {
+  const hull = new THREE.InstancedMesh(layer.geometry, crowdHullMaterial(), layer.count);
+  hull.instanceMatrix = layer.instanceMatrix;
+  hull.name = CROWD_HULL_NAME;
+  hull.frustumCulled = false;
+  hull.castShadow = false;
+  layer.parent?.add(hull);
+  return hull;
 }
 
 /** Adds an ink hull beside a merged skinned body, bound to the same skeleton; returns it. */

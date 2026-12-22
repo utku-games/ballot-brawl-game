@@ -7,6 +7,19 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Look pass 5 shots and counts in `docs/review/look-pass-5/`.
+- Crowd: an ink outline on every spectator (an instanced hull per layer), a wider spread of builds and heights, a turn
+  toward a neighbour or the fight, and a crowd at the rail of a lower terrace behind the Rooftop slab, in view of the
+  team camera.
+- Authored floors: stained concrete on the Rooftop, veined marble in the Gallery and scuffed carpet tiles on the
+  Trading Floor (`src/view/floorPatterns.ts`).
+- The Chamber's bench backrests and brass rails, and pilasters on its upper wall; the Gallery's attic, coffered ceiling
+  with a skylight and a varied picture hang in place of the red void.
+- A near layer at the walled arenas' front edge (`src/view/nearLayer.ts`): despatch boxes, low desks, plinths with
+  urns and floor lights.
+- Team fights: each fighter holds its own depth lane, in the same order on both sides, and the team camera keeps a
+  4.5 m minimum spread at a lower 20 degree pitch.
+- Skyline towers each take their own tone and a stepped, spired, domed or flat crown, with a haze lift at street level.
 - Look pass 4 review: blind-review medians 3/3/3/3/2/3/5 in `docs/review/look-pass-4/review.md`.
 - Spectators from the asset store's `brawl-spectator-kit` (utku-assets v0.16.0): varied seated and standing people with
   faces, hair or hats, calm or cheering, an idle bob and reactions to hits and knockouts; traders on the Trading Floor
@@ -33,6 +46,12 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- Fog starts at 8 m in a haze lighter than the walls (14 m on the Rooftop) and the vignette is 0.42, so back walls
+  fall off behind the fight.
+- Head cards draw after the impact stars, so a star never covers a face.
+- Fighter toon bands are crisper (shadow 0.52) and white kits are held under a paper ceiling so their bands show.
+- The key legend sits between the power meters and fades after 7 s.
+- The lineup scene's camera is lower and closer, and its fighters alternate fighting and signature stances.
 - The arcade HUD: mirrored framed health bars with a lagging damage segment, square portraits, gold outlined timer
   digits over a flashing KO badge and segmented power meters in both bottom corners; every banner uses the gold callout
   style.

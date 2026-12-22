@@ -20,7 +20,7 @@ export const ARENA_GRADE: ColorGrade = {
   ...NEUTRAL_GRADE,
   saturation: 1.1,
   contrast: 1.06,
-  vignette: 0.3,
+  vignette: 0.42,
   vignetteSoftness: 0.6,
 };
 

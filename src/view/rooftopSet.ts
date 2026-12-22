@@ -1,7 +1,8 @@
 /**
  * The Rooftop's set: the open fighting slab with its safety-yellow edge, a worn concrete surface with a painted helipad,
- * lower neighbouring roofs dressed with rooftop plant from the asset store, and a painted sunset skyline in two layers.
- * The neighbouring roofs sit well below and away from the slab, so fighters knocked off still fall clear of them.
+ * lower neighbouring roofs dressed with rooftop plant from the asset store, a lower terrace behind the slab where a crowd
+ * stands at the rail to watch, and a painted sunset skyline in two layers.
+ * The neighbouring roofs and the terrace sit well away from the slab, so fighters knocked off still fall clear of them.
  * buildRooftopSet adds the pieces to the arena group; nothing here animates.
  */
 import * as THREE from 'three';
@@ -73,6 +74,18 @@ const ONLOOKERS: readonly StandingRow[] = [
   { x0: SIDE_INNER_X + 0.8, x1: SIDE_INNER_X + 4, y: SIDE_ROOF_TOP, z: 0.8, spacing: 0.9, seed: 6 },
 ];
 
+/**
+ * The lower terrace behind the slab: its top (below the slab, so the slab's back edge hides its front face from the match
+ * camera and only the parapet and the crowd show), front edge, depth and half width, and its row of standing onlookers.
+ */
+const TERRACE_TOP = -1.2;
+const TERRACE_FRONT_Z = -12.5;
+const TERRACE_DEPTH = 4;
+const TERRACE_HALF_WIDTH = 9;
+const TERRACE_CROWD: readonly StandingRow[] = [
+  { x0: -TERRACE_HALF_WIDTH + 0.6, x1: TERRACE_HALF_WIDTH - 0.6, y: TERRACE_TOP, z: TERRACE_FRONT_Z - 0.8, spacing: 0.8, seed: 8 },
+];
+
 /** Rooftop plant on the neighbouring roofs, facing the fight; railings line the back roof's front edge. */
 const RAILING_LENGTH = 4;
 const RAILING_COUNT = 7;
@@ -125,6 +138,7 @@ export function buildRooftopSet(group: THREE.Group, _style: ArenaStyle, m: Arena
   addBuilding(group, m, -ROOF_SPAN_X, -SIDE_INNER_X, BACK_FRONT_Z + 0.01, SIDE_ROOF_FRONT, SIDE_ROOF_TOP);
   addBuilding(group, m, SIDE_INNER_X, ROOF_SPAN_X, BACK_FRONT_Z + 0.01, SIDE_ROOF_FRONT, SIDE_ROOF_TOP);
   group.add(sunsetCard(SUNSET, SKY_BAND), skylineCard(FAR_SKYLINE, FAR_BAND), skylineCard(MID_SKYLINE, MID_BAND));
-  group.add(buildCrowd(standingCrowd(ONLOOKERS)));
+  addBuilding(group, m, -TERRACE_HALF_WIDTH, TERRACE_HALF_WIDTH, TERRACE_FRONT_Z - TERRACE_DEPTH, TERRACE_FRONT_Z, TERRACE_TOP);
+  group.add(buildCrowd(standingCrowd([...ONLOOKERS, ...TERRACE_CROWD])));
   placeStoreProps(group, plantPlacements(), null);
 }
