@@ -23,12 +23,16 @@ const TITLE_GOLD = '#ffd43a';
 const LAG = '#ffe0a0';
 /** Power meter segments: one gap every this share of the bar. */
 const SEGMENT = '12.5%';
+/** Backing plate behind each team's HUD block, so busy set screens never run through the portraits and bars. */
+const PLATE = 'rgba(14,12,30,0.78)';
+const PLATE_EDGE = 'rgba(255,255,255,0.12)';
 
 export const HUD_CSS = `
 .hud { position: fixed; inset: 0; pointer-events: none; font-family: ${THEME.bodyFont}; color: ${THEME.ink};
   padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 0 max(10px, env(safe-area-inset-left)); }
 .hud-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
-.hud-team { display: flex; flex-direction: column; gap: 4px; width: clamp(150px, 40vw, 520px); }
+.hud-team { display: flex; flex-direction: column; gap: 4px; width: clamp(150px, 40vw, 520px); padding: 5px 8px;
+  background: ${PLATE}; border: 1px solid ${PLATE_EDGE}; border-radius: 8px; box-shadow: 0 4px 14px rgba(0,0,0,0.45); }
 .hud-team.right { align-items: flex-end; }
 .hud-row { display: flex; align-items: center; gap: 6px; width: 100%; }
 .hud-team.right .hud-row { flex-direction: row-reverse; }

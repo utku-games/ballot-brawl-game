@@ -18,8 +18,8 @@
     },
     {
       "counters": {
-        "drawCalls": 249,
-        "triangles": 267244,
+        "drawCalls": 254,
+        "triangles": 268357,
         "frames": 30
       },
       "errors": [],
@@ -29,8 +29,8 @@
     },
     {
       "counters": {
-        "drawCalls": 224,
-        "triangles": 493104,
+        "drawCalls": 220,
+        "triangles": 493213,
         "frames": 30
       },
       "errors": [],
@@ -49,5 +49,13 @@
       "file": "lineup-legends.jpg",
       "query": "shot=lineup-legends&category=legends&pose=idle"
     }
-  ]
+  ],
+  "recaptured": {
+    "shots": [
+      "trading-exchange",
+      "rooftop-team"
+    ],
+    "gpu": "software",
+    "note": "after the HUD plate and dashed ring fixes"
+  }
 }
