@@ -12,6 +12,9 @@ All notable changes to this project are documented here. The format follows
 - A dark backing plate behind each team's HUD block, so set screens never run through portraits and bars.
 
 ### Changed
+- Stage props come from utku-assets v0.26.0, whose roof and trading-floor props carry JPEG textures instead of
+  PNG: the download falls from 7.0 MB raw (5.18 MB gzip) to 4.6 MB raw (2.70 MB gzip), within the 5 MB budget, with
+  the same geometry and look.
 - Team fights spread each pair to its own side along the fight axis, with tighter depth lanes and a closer, tighter team
   camera.
 - The player marker is a small flat arrowhead on the floor on the camera side of the fighter; the team ring is thinner.
