@@ -142,7 +142,9 @@ studio asset store, utku-assets, pinned by tag in `store-assets.json`. `npm run 
 Trading Floor falls back to simple desks and the Rooftop shows its roofs and skyline only. The fighters' sculpted bodies
 come from the same store (`brawl-fighter-kit`); without it they fall back to primitive bodies. Crowds are built from
 `brawl-spectator-kit` (`spectatorKit.ts`, `crowdKitView.ts`, with looks from `spectatorLooks.ts` and motion from
-`crowdMotion.ts`); without it they fall back to the capsule crowd.
+`crowdMotion.ts`, and one of ten bodies per seat from `spectatorBodies.ts`); without it they fall back to the capsule crowd.
+Floors and back walls take a painted tile from `brawl-surface-atlas` once it loads (`surfaceTiles.ts`, `surfaceAtlas.ts`);
+without it the floors keep their procedural patterns and the walls their plain colour.
 
 ## Costumes
 
