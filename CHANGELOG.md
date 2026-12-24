@@ -5,6 +5,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.35.0] - 2026-12-24
+
 ### Added
 - Ten spectator bodies in place of four: crowds now mix average and heavy builds, clappers, long coats and one-armed
   cheers, picked per seat from the look's new `body` value (`spectatorBodies.ts`; brawl-spectator-kit 1.1.0).
