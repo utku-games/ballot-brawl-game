@@ -5,6 +5,19 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.35.0] - 2026-12-24
+
+### Added
+- Ten spectator bodies in place of four: crowds now mix average and heavy builds, clappers, long coats and one-armed
+  cheers, picked per seat from the look's new `body` value (`spectatorBodies.ts`; brawl-spectator-kit 1.1.0).
+- Painted floor and back-wall tiles from the store's `brawl-surface-atlas` (`surfaceTiles.ts`, `surfaceAtlas.ts`):
+  each arena's floor pattern gives way to its painted tile once the atlas loads (the Studio's plain floor becomes
+  stage boards), and the Chamber, Trading Floor, Studio and Gallery back walls get panelling, slats, acoustic flats
+  and damask; the procedural floors stay as the fallback.
+
+### Changed
+- Store pin v0.26.0 to v0.31.0, with `brawl-surface-atlas` added; the web build is 2.85 MB gzip (was 2.70, budget under 5).
+
 ## [0.34.0] - 2026-12-23
 
 ### Added

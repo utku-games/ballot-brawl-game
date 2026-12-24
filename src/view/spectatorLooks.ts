@@ -1,5 +1,5 @@
 /**
- * Pure choice of how each spectator looks: calm or cheering pose, hair style and colour, trouser or hat colour, build,
+ * Pure choice of how each spectator looks: calm or cheering pose, body, hair style and colour, trouser or hat colour, build,
  * height, which way they turn and the phase of their idle bob, all from a stable hash of the spectator's id.
  * The same seat always gets the same person, so a crowd reads as varied individuals and tests can check exact results.
  * Also lays out standing onlookers along a row, for arenas without benches.
@@ -26,6 +26,8 @@ export interface SpectatorLook {
   phase: number;
   /** Turn about the vertical axis, radians: some face a neighbour, some the fight. */
   turn: number;
+  /** 0..1, picks which of the kit's bodies for the pose this spectator wears (spectatorBodies.ts). */
+  body: number;
 }
 
 /** Share of spectators who cheer with their arms up. */
@@ -53,6 +55,7 @@ const STREAM_BUILD = 113;
 const STREAM_HEIGHT = 127;
 const STREAM_PHASE = 131;
 const STREAM_TURN = 137;
+const STREAM_BODY = 139;
 
 export function pickFrom<T>(list: readonly T[], value: number): T {
   return list[Math.min(list.length - 1, Math.floor(value * list.length))] as T;
@@ -69,5 +72,6 @@ export function spectatorLook(id: number): SpectatorLook {
     height: HEIGHT_MIN + hash2(id, STREAM_HEIGHT) * HEIGHT_SPAN,
     phase: hash2(id, STREAM_PHASE) * FULL_TURN,
     turn: (hash2(id, STREAM_TURN) - CENTER) * TWICE * MAX_TURN,
+    body: hash2(id, STREAM_BODY),
   };
 }
