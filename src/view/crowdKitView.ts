@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import type { Seat } from './crowdLayout';
 import { nextExcitement, spectatorPose } from './crowdMotion';
+import { spectatorBody } from './spectatorBodies';
 import { HairStyle } from './spectatorLooks';
 import { SpectatorNode, SpectatorRole, type SpectatorKit } from './spectatorKit';
 import { COSTUME_BANDS } from './surfaceLooks';
@@ -34,8 +35,7 @@ interface Layer {
 }
 
 function bodyNode(seat: Readonly<Seat>): SpectatorNode {
-  if (seat.standing) return seat.look.cheer ? SpectatorNode.StandingCheer : SpectatorNode.Standing;
-  return seat.look.cheer ? SpectatorNode.SeatedCheer : SpectatorNode.Seated;
+  return spectatorBody(seat.standing, seat.look.cheer, seat.look.body);
 }
 
 function roleColor(seat: Readonly<Seat>, role: SpectatorRole): number | null {

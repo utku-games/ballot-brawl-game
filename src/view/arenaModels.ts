@@ -1,7 +1,7 @@
 /**
  * Builds the arena scenery: the fighting floor sized from the shared arena bounds, a border, and themed set pieces
  * behind it (green benches with a seated crowd and a carved Speaker's chair, an exchange floor from tradingFloorSet.ts, a rooftop from rooftopSet.ts, or the gallery from gallerySet.ts).
- * Surfaces use the engine's material presets named in each arena's style (wood, polished marble, velvet, gold trim), with a procedural floor pattern; every arena shares one small material set, so it stays cheap on phones.
+ * Surfaces use the engine's material presets named in each arena's style (wood, polished marble, velvet, gold trim), with a procedural floor pattern that the store's painted atlas replaces once loaded (surfaceAtlas.ts); every arena shares one small material set, so it stays cheap on phones.
  * Each arena kind adds its own set pieces through a small builder function.
  */
 import * as THREE from 'three';
@@ -17,6 +17,7 @@ import { addNearLayer } from './nearLayer';
 import { buildRooftopSet } from './rooftopSet';
 import { buildTradingFloorSet, type ArenaAnimator } from './tradingFloorSet';
 import { DISPOSED_FLAG, OWN_MATERIAL_FLAG, SHARED_FLAG } from './stageProps';
+import { BACK_WALL, paintArenaSurfaces } from './surfaceAtlas';
 
 const BORDER = 0.6;
 /** The Chamber: bench row height step, depth and front position, seat spacing, and the room's dressing. */
@@ -45,7 +46,7 @@ function buildFloor(group: THREE.Group, m: ArenaMaterials): void {
   place(group, box(ARENA_HALF_WIDTH * 2 + BORDER * 2, FLOOR_THICKNESS, ARENA_HALF_DEPTH * 2 + BORDER * 2, m.edge), 0, -FLOOR_THICKNESS / 2 - 0.01, 0);
   place(group, box(ARENA_HALF_WIDTH * 2, FLOOR_THICKNESS, ARENA_HALF_DEPTH * 2, m.floor), 0, -FLOOR_THICKNESS / 2, 0);
   place(group, box(WALL_WIDTH, 0.2, 30, m.edge), 0, -FLOOR_THICKNESS - 0.1, 0);
-  place(group, box(WALL_WIDTH, WALL_HEIGHT, 0.5, m.wall), 0, WALL_HEIGHT / 2 - FLOOR_THICKNESS, BACK_Z - 1);
+  place(group, box(WALL_WIDTH, WALL_HEIGHT, 0.5, m.wall), 0, WALL_HEIGHT / 2 - FLOOR_THICKNESS, BACK_Z - 1).name = BACK_WALL;
   place(group, box(WALL_WIDTH, 0.3, 0.6, m.trim), 0, WALL_HEIGHT - 1, BACK_Z - 0.8);
 }
 
@@ -134,6 +135,7 @@ export function buildArena(kind: ArenaKind): ArenaScene {
   if (!arenaHasRingOuts(kind)) buildFloor(group, materials);
   const animateSet = BUILDERS[kind](group, style, materials) ?? STILL;
   addNearLayer(group, kind, materials);
+  paintArenaSurfaces(group, materials, style, kind);
   const crowdGroups: THREE.Object3D[] = [];
   group.traverse((o) => { if (o.name === CROWD_KEY) crowdGroups.push(o); });
   return {
