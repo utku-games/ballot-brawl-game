@@ -11,3 +11,4 @@ scripts/faces/cache/
 !.env.example
 coverage
 public/utku_assets/
+dist-desktop

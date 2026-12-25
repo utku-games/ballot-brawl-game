@@ -33,6 +33,10 @@ All notable changes to this project are documented here. The format follows
 - Phone play: a **left-handed** touch layout (title screen, saved), a short buzz on each fight button press where the
   phone can vibrate, the screen kept awake during matches (Screen Wake Lock, `ui/screenWakeLock.ts`), and a hint to
   turn a portrait phone sideways.
+- An offline **desktop app** build: the `desktop` build target and `npm run build:desktop [platform] [arch]`, which
+  packages it in an unsigned Electron shell (`scripts/desktop/`, pinned Electron 45.8.2 and @electron/packager
+  20.3.1, fetched by npm exec, not dependencies). It has a smoke check (`BALLOT_DESKTOP_SMOKE=1`); see
+  `docs/desktop.md`. Signing needs the owner.
 - **Input display** setting: Player 1's last eight inputs (stick direction and buttons) at the left edge of a fight
   (`input/inputHistory.ts`, `ui/inputDisplay.ts`).
 
