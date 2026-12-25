@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import plan from './review.json' with { type: 'json' };
-import { HIT_FRAME_PUNCHES, LOAD_MS, PUNCH_GAP_MS, REVIEW_SHOTS, ShotEntry, StepKind, UnknownShotError, shotFor, stepsDuration } from './reviewShots.ts';
+import { HIT_FRAME_PUNCHES, LOAD_MS, PUNCH_GAP_MS, REVIEW_SHOTS, ShotEntry, StepKind, Strike, UnknownShotError, shotFor, stepsDuration } from './reviewShots.ts';
 
 const FPS_SUFFIX = '-fps';
 
@@ -42,7 +42,7 @@ describe('review shots', () => {
   });
 
   it('ends fights with pressure on a hit step, so the picture lands on a hit frame', () => {
-    expect(shotFor('trading-exchange').finish).toEqual([{ kind: StepKind.Hit, punches: HIT_FRAME_PUNCHES }]);
+    expect(shotFor('trading-exchange').finish).toEqual([{ kind: StepKind.Hit, punches: HIT_FRAME_PUNCHES, strike: Strike.Punch }]);
     expect(stepsDuration(shotFor('trading-exchange').finish)).toBe(HIT_FRAME_PUNCHES * PUNCH_GAP_MS);
     expect(shotFor('chamber-intro').finish).toEqual([]);
     expect(shotFor('lineup-legends').finish).toEqual([]);
@@ -51,5 +51,9 @@ describe('review shots', () => {
   it('refuses missing and unknown ids', () => {
     expect(() => shotFor(null)).toThrow(UnknownShotError);
     expect(() => shotFor('nowhere')).toThrow(/known: chamber-intro/);
+  });
+
+  it('lands a kick, not a punch, on the kick-hit camera', () => {
+    expect(shotFor('kick-hit').finish).toEqual([{ kind: StepKind.Hit, punches: HIT_FRAME_PUNCHES, strike: Strike.Kick }]);
   });
 });

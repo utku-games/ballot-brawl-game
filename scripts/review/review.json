@@ -13,6 +13,8 @@
     "trading-exchange-fps": "shot=trading-exchange&duel=cristiano-ronaldo~lionel-messi&mode=fps",
     "rooftop-team-fps": "shot=rooftop-team&duel=albert-einstein~nikola-tesla&mode=fps",
     "polling-station-fps": "shot=polling-station&duel=cristiano-ronaldo~lionel-messi&mode=fps",
+    "kick-hit": "shot=kick-hit&duel=keir-starmer~emmanuel-macron",
+    "kick-hit-fps": "shot=kick-hit&duel=keir-starmer~emmanuel-macron&mode=fps",
     "lineup-legends-fps": "shot=lineup-legends&category=legends&pose=idle&mode=fps"
   }
 }
