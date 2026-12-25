@@ -42,6 +42,11 @@ export class OnlineMatchNet implements MatchNet {
     this.remote.drop(seat);
   }
 
+  /** Host: seat rejoined, so its controls drive the fighter in slotId again. */
+  restoreGuest(seat: number, slotId: string): void {
+    this.remote.restore(seat, slotId);
+  }
+
   takeRemoteFrames(): Map<string, ControlFrame> {
     return this.remote.take();
   }

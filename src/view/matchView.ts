@@ -1,7 +1,7 @@
 /**
  * The 3D side of a match: builds the arena and one FighterView per fighter, renders interpolated states,
- * draws thrown projectiles, and turns fight events into effects (sparks, dust, head wobble, camera shake, the finisher
- * zoom, quake shockwaves and rush trails).
+ * draws thrown projectiles, and turns fight events into effects (sparks, impact stars, skid dust, head wobble,
+ * camera shake, the finisher zoom, quake shockwaves and rush trails).
  * It owns nothing of the simulation; the match session feeds it states and events every frame.
  * Floor rings take each team's colour and shape from the shared team markers; flashes, shake and zoom are scaled by the
  * match's motion effects (the Reduced motion setting).
@@ -24,23 +24,26 @@ import { faceTexture } from './faceTextures';
 import { FighterView } from './fighterView';
 import { BurstKind, HitEffects } from './hitEffects';
 import { SparkStars } from './sparkStars';
+import { CHEST_HEIGHT, CROWD_DISTANCE, starHeight, starRadius } from './starPlacement';
 import { Mood } from './poseLogic';
 import { ProjectileView } from './projectileView';
 import { ExtrasView } from './extrasView';
 import { HAZARD_SOURCE } from '../fight/hazards';
 import { useArenaEnvironment } from './renderLook';
 import { spreadCards } from './cardSpread';
+import type { PlayerMarker } from './playerMarker';
 
 /** Scratch vectors for the head-card spread. */
 const screenRight = new THREE.Vector3();
 const headPoint = new THREE.Vector3();
 const HIT_HEIGHT = 1.4;
-/** Impact stars sit at chest height and are pulled back toward the hitter, so they never cover the defender's face. */
-const STAR_HEIGHT = 1.05;
+/** Impact stars are pulled back toward the hitter; their height and size come from starPlacement.ts. */
 const STAR_PULLBACK = 0.3;
 /** Star size by move family. */
 const STAR_SIZE: Readonly<Record<MoveFamily, number>> = { [MoveFamily.Punch]: 1, [MoveFamily.Kick]: 1.2, [MoveFamily.Finisher]: 1.7, [MoveFamily.Item]: 1.1 };
 const FLOOR_HEIGHT = 0.1;
+/** A hit kicks dust up from the floor this far behind the defender's feet, meters, where it skids back. */
+const SKID_BEHIND = 0.25;
 /** Hit reactions by move family, so directional moves land like the punch or kick they grew from. */
 const HIT_WOBBLE: Readonly<Record<MoveFamily, number>> = { [MoveFamily.Punch]: 4, [MoveFamily.Kick]: 6, [MoveFamily.Finisher]: 10, [MoveFamily.Item]: 6 };
 const HIT_SHAKE: Readonly<Record<MoveFamily, number>> = { [MoveFamily.Punch]: 0.05, [MoveFamily.Kick]: 0.12, [MoveFamily.Finisher]: 0.45, [MoveFamily.Item]: 0.15 };
@@ -110,8 +113,8 @@ export class MatchView {
     for (const fv of this.fighters.values()) fv.setIntro(on);
   }
 
-  /** Marks player-controlled fighters with a floating arrow of the player's colour. */
-  setMarkers(markers: ReadonlyMap<string, number>): void {
+  /** Marks player-controlled fighters with a floor marker of the player's colour and shape. */
+  setMarkers(markers: ReadonlyMap<string, Readonly<PlayerMarker>>): void {
     for (const [slot, fv] of this.fighters) fv.setMarker(markers.get(slot) ?? null);
   }
 
@@ -174,9 +177,13 @@ export class MatchView {
         const dx = (target.x - attacker.x) / len;
         const dz = (target.z - attacker.z) / len;
         this.fighters.get(e.target)?.hit(dx, dz, HIT_WOBBLE[familyOf(e.move)], this.motion.flash);
-        this.stars.pop(e.x - dx * STAR_PULLBACK, STAR_HEIGHT, e.z - dz * STAR_PULLBACK, teamMarker(attacker.team).hex, STAR_SIZE[familyOf(e.move)]);
+        const sx = e.x - dx * STAR_PULLBACK;
+        const sz = e.z - dz * STAR_PULLBACK;
+        const radius = starRadius(STAR_SIZE[familyOf(e.move)], this.stars.liveNear(sx, sz, CROWD_DISTANCE));
+        this.stars.pop(sx, starHeight(radius), sz, teamMarker(attacker.team).hex, radius);
+        this.effects.burst(BurstKind.Skid, target.x + dx * SKID_BEHIND, FLOOR_HEIGHT, target.z + dz * SKID_BEHIND);
       }
-      this.effects.burst(HIT_BURST[familyOf(e.move)], e.x, STAR_HEIGHT, e.z);
+      this.effects.burst(HIT_BURST[familyOf(e.move)], e.x, CHEST_HEIGHT, e.z);
       this.shake(HIT_SHAKE[familyOf(e.move)]);
       this.arena.excite(HIT_CHEER);
     } else if (e.kind === 'block') {

@@ -1,11 +1,12 @@
 /**
  * The Training flow: pick a fighter, then fight a dummy that never ends the match, with a bar showing the dummy mode,
- * the combo readout and a Moves button, and a menu (on pause) to open the move list, switch the dummy, fill the power
- * meter, restart or quit.
+ * the combo readout, the current combo trial and a Moves button, and a menu (on pause) to open the move list, skip to
+ * the next trial, switch the dummy, fill the power meter, restart or quit; cleared trials are saved per fighter.
  * The overlay's panels and buttons come from the pure training presenter and the tick rules from TrainingRules; this
  * module only wires them to the app shell, the match session and the DOM screens.
  * It also shows a move list on its own for the pause menu of other modes.
  */
+import type { FightEvent } from '../fight/fightTypes';
 import type { InputDevice } from '../input/controlScheme';
 import { buttonLabels } from '../input/buttonLabels';
 import type { Screen } from '../ui/screenKit';
@@ -13,6 +14,7 @@ import { trainingBar, trainingOverlayScreen, type OverlayButton, type TrainingBa
 import type { MatchPlan } from './matchPlan';
 import type { MatchRules } from './matchRules';
 import type { MatchSession } from './matchSession';
+import { TrialRun, trialText, trialsFor, type ComboTrial } from './training/comboTrials';
 import { moveListFor, type MoveList } from './training/moveList';
 import {
   BACK_LABEL, CLOSED_OVERLAY, fightRuns, overlayAfter, overlayItems, TrainingCommand, TrainingPanel, type OverlayState,
@@ -20,12 +22,16 @@ import {
 import { TRAINING_PLAYER_SLOT, TRAINING_SLOTS, trainingPlan } from './training/trainingPlan';
 import { readoutText } from './training/trainingReadout';
 import { DEFAULT_DUMMY, dummyLabel, nextDummyMode, TrainingRules, type DummyMode } from './training/trainingRules';
+import { loadClearedTrials, storeClearedTrials } from './trialSave';
 
 const MOVES_BUTTON = 'Moves';
 const MENU_HEADING = 'TRAINING';
 const MOVES_HEADING_SUFFIX = ': moves';
 const BAR_SEPARATOR = ' · ';
 const PAUSE_HINT_SUFFIX = ': menu';
+const CLEARED_PREFIX = 'Cleared: ';
+/** Ticks the bar shows a just-cleared trial before moving to the next one (2 s at 60 Hz). */
+const CLEARED_FLASH_TICKS = 120;
 /** Overlay commands that Escape or gamepad B press: leaving a move list, or resuming from the menu. */
 const BACK_COMMANDS: ReadonlySet<TrainingCommand> = new Set([TrainingCommand.Back, TrainingCommand.Resume]);
 
@@ -58,6 +64,9 @@ export class TrainingFlow {
   private overlay: OverlayState = CLOSED_OVERLAY;
   private fighterId: string | null = null;
   private mode: DummyMode = DEFAULT_DUMMY;
+  private trials: TrialRun | null = null;
+  /** The trial just cleared and the ticks left to show it. */
+  private flash: { trial: ComboTrial; ticks: number } | null = null;
 
   constructor(private readonly shell: TrainingShell) {}
 
@@ -72,6 +81,8 @@ export class TrainingFlow {
     this.bar = null;
     this.session = null;
     this.rules = null;
+    this.trials = null;
+    this.flash = null;
     this.overlay = CLOSED_OVERLAY;
   }
 
@@ -84,13 +95,17 @@ export class TrainingFlow {
   private play(fighterId: string): void {
     this.fighterId = fighterId;
     const rules = new TrainingRules(TRAINING_SLOTS, TRAINING_PLAYER_SLOT, this.mode);
+    const trials = new TrialRun(trialsFor(fighterId, this.shell.device()), loadClearedTrials(fighterId));
     const wrapped: MatchRules = {
       step: (state, inputs) => {
         const next = rules.step(state, inputs);
+        this.checkTrial(fighterId, trials, rules, next.events);
         this.refreshBar();
         return next;
       },
     };
+    this.trials = trials;
+    this.flash = null;
     const plan = trainingPlan(fighterId, this.shell.seed());
     this.session = this.shell.startTraining(plan, wrapped, () => this.dispatch(TrainingCommand.Pause));
     this.rules = rules;
@@ -99,10 +114,22 @@ export class TrainingFlow {
     this.refreshBar();
   }
 
+  /** Checks one tick against the current trial, saving and flashing it once cleared. */
+  private checkTrial(fighterId: string, trials: TrialRun, rules: TrainingRules, events: readonly FightEvent[]): void {
+    if (this.flash) this.flash = this.flash.ticks > 1 ? { ...this.flash, ticks: this.flash.ticks - 1 } : null;
+    const cleared = trials.observe(rules.combo, events, TRAINING_PLAYER_SLOT);
+    if (!cleared) return;
+    storeClearedTrials(fighterId, trials.clearedIds());
+    this.flash = { trial: cleared, ticks: CLEARED_FLASH_TICKS };
+  }
+
   private refreshBar(): void {
     if (!this.bar || !this.rules) return;
     const pause = `${buttonLabels(this.shell.device()).pause}${PAUSE_HINT_SUFFIX}`;
     this.bar.setText([dummyLabel(this.mode), readoutText(this.rules.combo), pause].join(BAR_SEPARATOR));
+    if (!this.trials) return;
+    if (this.flash) this.bar.setTrial(`${CLEARED_PREFIX}${this.flash.trial.text}`, true);
+    else this.bar.setTrial(trialText(this.trials), false);
   }
 
   /** Runs a command's side effect; true when it left the current session (restart or quit). */
@@ -110,6 +137,10 @@ export class TrainingFlow {
     if (command === TrainingCommand.CycleDummy) {
       this.mode = nextDummyMode(this.mode);
       if (this.rules) this.rules.mode = this.mode;
+      this.refreshBar();
+    } else if (command === TrainingCommand.NextTrial) {
+      this.trials?.advance();
+      this.flash = null;
       this.refreshBar();
     } else if (command === TrainingCommand.FillMeter) {
       this.rules?.requestMeterFill();

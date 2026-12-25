@@ -9,8 +9,8 @@ anyone depicted. There is no gore: knocked-out fighters just fall over.
 
 ## Status
 
-Playable: Story, Rivalry Battles, Daily Challenge, Training, Brawl, Party and Online (beta), 60 fighters with their
-own body types and costumes, five arenas. See
+Playable: Story, Rivalry Battles, Daily Challenge, Ranked, Training, Brawl, Party and Online, 60 fighters with their
+own body types and costumes, six arenas. See
 [ROADMAP.md](ROADMAP.md).
 
 ## Modes
@@ -21,9 +21,16 @@ own body types and costumes, five arenas. See
   or heavy hits. Won rivalries are marked as settled.
 - **Training**: pick a fighter and practise on a dummy that never goes down (it can stand, block, walk or fight back);
   the pause menu opens the fighter's move list with the inputs for your controls, fills the power meter for the
-  finisher and shows combo damage.
+  finisher and shows combo damage. Each fighter has six **combo trials** on the Training bar, from chaining two hits
+  to landing its own kit move, signature special and finisher; cleared trials are saved, and **Next combo trial** on
+  the pause menu skips ahead.
 - **Daily Challenge**: one fight a day, the same for everyone (fighter, opponents, arena and twist), scored and
   shareable, with your best of the day saved.
+- **Ranked**: a ladder of one-on-one fights against the CPU, from Bronze through Silver, Gold, Platinum and Diamond to
+  Champion. A win earns rank points (more on a winning streak), a loss costs some but never drops you out of your
+  tier, and the CPU gets tougher as you climb. Each UTC month is a season: when it ends, your best tier becomes a
+  season reward title kept on the ladder and Trophies screens, and half your points carry over. Everything is kept on
+  your device; there are no accounts or servers.
 - **Party**: a free-for-all for three or four fighters, each on their own side; the last one standing wins. Every
   slot can be Player 1, Player 2 or CPU, with items and hazards and any arena (The Rooftop adds ring-outs).
 - **Brawl**: 1v1 up to 4v4, every slot set to Player 1, Player 2 or CPU. Pick The Rooftop arena for ring-outs:
@@ -37,12 +44,14 @@ own body types and costumes, five arenas. See
   screen tracks leagues won, rivalries settled and bosses unlocked. The score comes from the damage you take
   across the run (plus stage clears and perfect fights), with an S to D rank and a saved best score.
 
-## Online (beta)
+## Online
 
 Online play connects up to four browsers directly (WebRTC through [PeerJS](https://peerjs.com) and its free public
 signalling server; no game server of our own) for a 1v1, a 2v2 or a Party, with CPU fighters in any free slots.
 One player hosts a room and shares the code or the invite link, the others join; everyone picks a fighter and the
-host picks the mode and arena. The host's page runs the fight and streams every
+host picks the mode and arena. **Quick match** finds a 1v1 opponent in a public room without sharing a code.
+If your connection drops during a 2v2 or Party, the CPU plays your fighter and the online menu offers
+**Rejoin the fight**, which puts you back on your fighter while the match is still running. The host's page runs the fight and streams every
 tick to the guests, which send their controls back, so guests feel the network delay and the host does not.
 A few strict networks (some offices and mobile carriers) block direct connections; a TURN relay fixes that (see
 [docs/online-relay.md](docs/online-relay.md)).
@@ -95,6 +104,14 @@ The title screen's **Controls** button picks Auto, Touch, Keyboard or Gamepad (s
 on phones and a small key legend on desktop, and follows whichever device was used last (a tap anywhere brings the
 buttons back); Keyboard and Gamepad hide the on-screen buttons and show that device's legend (both players' keys in a local two-player match); Touch always shows them.
 
+The keys above are the defaults. **Keys** on the title screen remaps every keyboard action of both players (saved);
+a key already in use swaps with it, and Esc, P, Enter, Space and Tab stay for pausing and the menus. **Input display**
+(off by default) lists Player 1's recent inputs at the left edge during fights, which helps with combos in Training.
+
+On phones, **Touch: Left-handed** on the title screen mirrors the touch controls (joystick on the right, buttons on
+the left). Fight buttons buzz briefly on phones that can vibrate, the screen stays awake during a match where the
+browser supports it, and holding the phone upright shows a hint to turn it sideways.
+
 Punch or Kick while moving toward the opponent performs a charge move, and while moving away an evasive one; each
 fighter's kit of these moves comes from their stats. Every fighter also has a named signature special on the Special
 button (one of seven mechanics), which recharges after use. A Punch, Kick or Special pressed just before your
@@ -122,7 +139,7 @@ CI, coverage floors and the engine bump procedure: [docs/development.md](docs/de
 
 The target look, palette, budgets and review cameras are in [docs/art-direction.md](docs/art-direction.md).
 
-`npm run review -- --out <folder>` takes the four review cameras headless (screenshots plus `metrics.json` with frame
+`npm run review -- --out <folder>` takes the six review cameras headless (screenshots plus `metrics.json` with frame
 rate, draw calls and triangles); run `npx playwright-core install chromium` once first.
 
 The Chamber (parliament benches with a seated crowd), The Trading Floor (an exchange board with a candlestick chart,
@@ -133,7 +150,9 @@ of them except The Rooftop's ring-outs. The scenery lives in `src/view/arenaMode
 in `tradingFloorSet.ts`, its statues in `marketStatues.ts`, its fake market numbers in `marketData.ts` (pure,
 deterministic) and its screens in `marketTextures.ts` (canvas). The Rooftop's set is in `rooftopSet.ts`: lower
 neighbouring roofs with rooftop plant and onlookers, a helipad, a painted sunset sky (`sunsetPaint.ts`) and a skyline in
-two layers (`skylinePaint.ts`).
+two layers (`skylinePaint.ts`). The Polling Station (`pollingStationSet.ts`) is a school hall on election day built
+from the existing kits: the spectator kit in a two-row stand, the store's desks and chairs as registration desks, the
+surface atlas's tiled floor and brick wall, and plain-shape voting booths, a tally board, bunting and ballot boxes.
 Worn floors with painted lines come from `floorWear.ts`.
 
 The modelled props (rooftop AC units, water tanks, vents, masts and railings; trading desks and chairs) come from the
@@ -166,6 +185,7 @@ the production build.
 The site is static. `npm run deploy:preview` builds locally and uploads `dist/` to Vercel (run
 `npx vercel login` once); `npm run deploy` publishes to production.
 Zips for itch.io, CrazyGames and Poki come from `npm run build:<portal>` (see [docs/portals.md](docs/portals.md)).
+An unsigned offline desktop app comes from `npm run build:desktop` (Electron; see [docs/desktop.md](docs/desktop.md)).
 The itch.io page text, cover and screenshots are in [docs/store/](docs/store/itch.md).
 
 ## Images and licence

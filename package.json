@@ -1,7 +1,7 @@
 {
   "name": "ballot-brawl",
   "private": true,
-  "version": "0.35.0",
+  "version": "0.36.0",
   "type": "module",
   "engines": {
     "node": ">=22.18.0"
@@ -12,6 +12,8 @@
     "build:itch": "npm run typecheck && node scripts/portal/buildPortal.ts itch",
     "build:crazygames": "npm run typecheck && node scripts/portal/buildPortal.ts crazygames",
     "build:poki": "npm run typecheck && node scripts/portal/buildPortal.ts poki",
+    "build:portal-desktop": "npm run typecheck && node scripts/portal/buildPortal.ts desktop",
+    "build:desktop": "node scripts/desktop/buildDesktop.ts",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit && tsc --noEmit -p scripts && tsc --noEmit -p scripts/review",
     "test": "vitest run",

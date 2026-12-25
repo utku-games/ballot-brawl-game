@@ -14,6 +14,7 @@ import { buildArena, disposeArena } from './arenaModels';
 import { installFakeCanvas, type CanvasRecord } from './fakeCanvas';
 import { candleSeries, tickerEntries, TICKER_SYMBOLS } from './marketData';
 import { aspectOf, boardTexture, listTexture, monitorTexture, tickerTexture } from './marketTextures';
+import { LYING_SLIPS_NAME } from './tradingFloorSet';
 
 /** Pieces may touch the floor's edge line; this much overlap is allowed. */
 /** Paper slips rest flat on the floor, no higher than this in metres. */
@@ -25,10 +26,13 @@ beforeEach(() => { canvas = installFakeCanvas(); });
 afterEach(() => { canvas.restore(); });
 
 /** Meshes whose material shows a canvas screen. */
+/** The Rooftop's facade cards glow through an emissive map too, but they are painted once and never change. */
+const STATIC_GLOW = 'facade_card';
+
 function screens(group: THREE.Group): THREE.Mesh[] {
   const out: THREE.Mesh[] = [];
   group.traverse((o) => {
-    if (o instanceof THREE.Mesh && (o.material as THREE.MeshStandardMaterial).emissiveMap) out.push(o);
+    if (o instanceof THREE.Mesh && o.name !== STATIC_GLOW && (o.material as THREE.MeshStandardMaterial).emissiveMap) out.push(o);
   });
   return out;
 }
@@ -60,15 +64,15 @@ describe('The Trading Floor set', () => {
     const floorBox = new THREE.Box3(new THREE.Vector3(-ARENA_HALF_WIDTH, 0.03, -ARENA_HALF_DEPTH), new THREE.Vector3(ARENA_HALF_WIDTH, 50, ARENA_HALF_DEPTH));
     floorBox.expandByScalar(-EDGE_TOLERANCE);
     const intruders: string[] = [];
-    const slips: THREE.Mesh[] = [];
     scene.group.traverse((o) => {
       if (!(o instanceof THREE.Mesh)) return;
-      if (o.geometry instanceof THREE.PlaneGeometry && o.rotation.x !== 0) slips.push(o);
       if (new THREE.Box3().setFromObject(o).intersectsBox(floorBox)) intruders.push(`${o.geometry.type} at ${o.position.toArray().map((v) => v.toFixed(2)).join(',')}`);
     });
     expect(intruders).toEqual([]);
-    expect(slips.length).toBeGreaterThan(0);
-    for (const s of slips) expect(s.position.y).toBeLessThan(SLIP_REST_HEIGHT);
+    const slips = scene.group.getObjectByName(LYING_SLIPS_NAME) as THREE.Mesh;
+    expect(slips).toBeInstanceOf(THREE.Mesh);
+    slips.geometry.computeBoundingBox();
+    expect((slips.geometry.boundingBox as THREE.Box3).max.y).toBeLessThan(SLIP_REST_HEIGHT);
     disposeArena(scene.group);
   });
 

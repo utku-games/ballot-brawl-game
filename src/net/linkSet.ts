@@ -69,6 +69,11 @@ export class LinkSet<L extends Sender> {
     entry.liveness.setPeerAway(away);
   }
 
+  /** True while seat's page is hidden. */
+  isAway(seat: number): boolean {
+    return this.entries.get(seat)?.away ?? false;
+  }
+
   /** True while any connected seat's page is hidden. */
   anyAway(): boolean {
     return [...this.entries.values()].some((e) => e.away);

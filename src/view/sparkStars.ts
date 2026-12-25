@@ -19,10 +19,12 @@ const LINE_OUTER = 0.95;
 const LINE_WIDTH = 0.05;
 /** Seconds a star stays on screen. */
 export const STAR_SECONDS = 0.3;
-/** World size of a star at full scale, meters, for a punch; kicks and finishers scale it. */
-const STAR_SIZE = 0.9;
 /** Scale at the peak of the pop-in, and the share of the life the pop-in takes. */
 const POP_PEAK = 1.25;
+/** Scale a star is born at, so the very frame of the hit already shows it. */
+export const POP_START = 0.55;
+/** Outermost point of a star's geometry (its impact lines) at the pop peak, in units of the star's scale. */
+export const STAR_EXTENT = LINE_OUTER * POP_PEAK;
 const POP_SHARE = 0.25;
 const POOL = 8;
 /** Draw order above the fighter bodies and the hit sparks but below the head cards; the outline draws first, the fill and lines over it. */
@@ -58,10 +60,10 @@ function lineShapes(): THREE.Shape[] {
   return shapes;
 }
 
-/** Scale of a star at `t` seconds into its life: a fast pop past full size, then a shrink away. */
+/** Scale of a star at `t` seconds into its life: born at POP_START, a fast pop past full size, then a shrink away. */
 export function starScale(t: number): number {
   const u = Math.min(1, Math.max(0, t / STAR_SECONDS));
-  if (u < POP_SHARE) return (u / POP_SHARE) * POP_PEAK;
+  if (u < POP_SHARE) return POP_START + (u / POP_SHARE) * (POP_PEAK - POP_START);
   return POP_PEAK * (1 - ((u - POP_SHARE) / (1 - POP_SHARE)) ** 2);
 }
 
@@ -95,16 +97,21 @@ export class SparkStars {
       root.add(back, front);
       root.visible = false;
       scene.add(root);
-      this.stars.push({ root, fill, age: STAR_SECONDS, size: STAR_SIZE, spin: 0 });
+      this.stars.push({ root, fill, age: STAR_SECONDS, size: 0, spin: 0 });
     }
   }
 
-  /** Pops a star at a point in a team colour; `size` scales it (1 for a punch). */
-  pop(x: number, y: number, z: number, color: number, size: number): void {
+  /** True when a star that is still showing sits within `distance` meters of (x, z) across the floor. */
+  liveNear(x: number, z: number, distance: number): boolean {
+    return this.stars.some((s) => s.root.visible && Math.hypot(s.root.position.x - x, s.root.position.z - z) < distance);
+  }
+
+  /** Pops a star at a point in a team colour; `radius` is its outermost reach at the pop peak, meters. */
+  pop(x: number, y: number, z: number, color: number, radius: number): void {
     const star = this.stars[this.next];
     this.next = (this.next + 1) % this.stars.length;
     star.age = 0;
-    star.size = STAR_SIZE * size;
+    star.size = radius / STAR_EXTENT;
     star.spin = Math.random() * Math.PI;
     star.root.position.set(x, y, z);
     star.root.visible = true;

@@ -1,7 +1,7 @@
 /**
  * The game's top-level state machine: title, rivalry battles, matches, pause and credits; Brawl and Party run through
  * BrawlFlow, Story through StoryFlow, Audio settings through AudioSettingsFlow, online duels through OnlineFlow, the Daily
- * Challenge through DailyFlow, shared replays through ReplayFlow and Training (with the move list, also offered by the pause menu) through TrainingFlow.
+ * Challenge through DailyFlow, the Ranked ladder through RankedFlow, shared replays through ReplayFlow and Training (with the move list, also offered by the pause menu) through TrainingFlow.
  * It owns the current screen or match session, the menu backdrop and the save data, and routes each frame to whichever is active.
  * Menus are navigable by mouse, touch, keyboard and gamepad through the MenuNavigator; touch fight buttons appear only
  * during matches, the Reduced motion setting (default from the system) tones down each match's effects, and inPlay
@@ -42,6 +42,15 @@ import type { MatchRules } from './matchRules';
 import { MatchSession, type MatchOutcome } from './matchSession';
 import { OnlineFlow } from './onlineFlow';
 import { DailyFlow } from './dailyFlow';
+import { RankedFlow } from './rankedFlow';
+import { KeysFlow } from './keysFlow';
+import { loadKeys } from './keySave';
+import { activeLayouts, setActiveLayouts } from '../input/keyBindings';
+import { keysHint } from '../input/keyRemap';
+import { InputHistory } from '../input/inputHistory';
+import { InputDisplay } from '../ui/inputDisplay';
+import { browserWakeLock, ScreenWakeLock } from '../ui/screenWakeLock';
+import { rewardLines } from '../ranked/rankedView';
 import { ReplayFlow } from './replayFlow';
 import { TrainingFlow } from './trainingFlow';
 import { AudioSettingsFlow } from './audioSettingsFlow';
@@ -90,6 +99,14 @@ export class GameApp {
   private readonly nav: MenuNavigator;
   private readonly online: OnlineFlow;
   private readonly daily: DailyFlow;
+  private readonly ranked: RankedFlow;
+  private readonly keys: KeysFlow;
+  /** Player 1's recent inputs, shown during fights while the Input display setting is on. */
+  private readonly inputHistory = new InputHistory();
+  private readonly inputDisplay: InputDisplay;
+  private inputShown = false;
+  /** Keeps a phone's screen on during matches. */
+  private readonly wakeLock = new ScreenWakeLock(browserWakeLock());
   private readonly story: StoryFlow;
   private readonly replays: ReplayFlow;
   private readonly training: TrainingFlow;
@@ -100,6 +117,10 @@ export class GameApp {
   private readonly breaks = new BreakGate();
 
   constructor(private readonly deps: AppDeps) {
+    setActiveLayouts(loadKeys());
+    this.keys = new KeysFlow({ show: (make, arena) => this.show(make, arena) }, window);
+    this.inputDisplay = new InputDisplay(deps.container);
+    deps.touch?.setLeftHanded(this.save.leftHanded === true);
     this.backdrop = new MenuBackdrop(deps.renderer);
     this.audioSettings = new AudioSettingsFlow(this.save, deps.audio, { show: (make, arena) => this.show(make, arena), showOverlay: (make) => this.showOverlay(make) });
     this.nav = new MenuNavigator(() => deps.audio.play(Sfx.MenuMove));
@@ -116,6 +137,15 @@ export class GameApp {
       show: (make, arena) => this.show(make, arena),
       showOverlay: (make) => this.showOverlay(make),
       startMatch: (plan, onEnd) => this.startMatch(plan, onEnd),
+      showTitle: () => this.showTitle(),
+      cheer: () => this.deps.audio.play(Sfx.Victory),
+      today: () => utcDateKey(new Date()),
+    });
+    this.ranked = new RankedFlow({
+      show: (make, arena) => this.show(make, arena),
+      showOverlay: (make) => this.showOverlay(make),
+      startMatch: (plan, onEnd) => this.startMatch(plan, onEnd),
+      pickFighter: (onPick, onBack) => this.pickOnlineFighter(onPick, onBack),
       showTitle: () => this.showTitle(),
       cheer: () => this.deps.audio.play(Sfx.Victory),
       today: () => utcDateKey(new Date()),
@@ -180,12 +210,28 @@ export class GameApp {
   frame(dt: number): void {
     const frames = this.deps.hub.poll();
     this.controls.update(this.save.controls, this.deps.hub.lastDevice);
+    this.updateInputDisplay(frames[PlayerId.One]);
+    this.wakeLock.want(this.session !== null, !document.hidden);
     if (this.session && !this.overlay) this.session.frame(dt, frames);
     else if (this.session?.online) this.session.frame(dt, IDLE_FRAMES);
     else if (this.session) this.session.frame(0, frames);
     else this.backdrop.render(dt);
     this.nav.frame(dt, frames[PlayerId.One], this.menuRoot());
     this.deps.audio.update();
+  }
+
+  /** Feeds Player 1's frame to the input display during a live fight with the setting on; hides it otherwise. */
+  private updateInputDisplay(frame: Readonly<ControlFrame>): void {
+    const on = this.save.inputDisplay === true && this.session !== null && !this.session.watchingReplay;
+    if (!on) {
+      if (this.inputShown) this.inputDisplay.hide();
+      this.inputHistory.clear();
+      this.inputShown = false;
+      return;
+    }
+    const changed = this.overlay === null && this.inputHistory.push(frame);
+    if (changed || !this.inputShown) this.inputDisplay.show(this.inputHistory.entries);
+    this.inputShown = true;
   }
 
   private menuRoot(): HTMLElement | null {
@@ -281,18 +327,23 @@ export class GameApp {
       onStory: () => this.story.open(),
       onRivalry: () => this.showRivalries(),
       onDaily: () => this.daily.open(),
+      onRanked: () => this.ranked.open(),
       onTraining: () => this.training.open(),
       onBrawl: () => this.brawls.openBrawl(),
       onParty: () => this.brawls.openParty(),
       onOnline: () => this.online.open(null),
       onCredits: () => this.show((q) => creditsScreen(q, () => this.showTitle()), null),
-      onTrophies: () => this.show((q) => trophiesScreen(q, this.save, () => this.showTitle()), ArenaKind.Museum),
+      onTrophies: () => this.show((q) => trophiesScreen(q, this.save, rewardLines(this.ranked.current().rewards), () => this.showTitle()), ArenaKind.Museum),
       onToggleMute: () => this.audioSettings.toggleMute(),
       onAudio: () => this.audioSettings.open(false, () => this.showTitle()),
       onCycleControls: () => this.cycleControls(),
       onToggleMotion: () => this.toggleMotion(),
+      onKeys: () => this.keys.open(() => this.showTitle()),
+      onToggleInputDisplay: () => this.toggleInputDisplay(),
+      onToggleLeftHanded: () => this.toggleLeftHanded(),
       onFullscreen: () => void this.goFullscreen(),
     }, { muted: this.save.muted, controls: this.save.controls, reducedMotion: this.reducedMotion(), touch,
+      inputDisplay: this.save.inputDisplay === true, leftHanded: this.save.leftHanded === true, keysHint: keysHint(activeLayouts()),
       offerFullscreen: touch && !isFullscreen() && !isInstalledApp() }), ArenaKind.Parliament);
   }
 
@@ -312,6 +363,21 @@ export class GameApp {
   /** True when match effects and menu animations are reduced: the saved choice, else the system preference. */
   private reducedMotion(): boolean {
     return isReducedMotion(this.save.motion ?? DEFAULT_MOTION, window.matchMedia(REDUCED_MOTION_QUERY).matches);
+  }
+
+  /** Flips the touch layout, applies it to the touch controls, saves it and returns whether it is now left-handed. */
+  private toggleLeftHanded(): boolean {
+    this.save.leftHanded = this.save.leftHanded !== true;
+    storeSave(this.save);
+    this.deps.touch?.setLeftHanded(this.save.leftHanded);
+    return this.save.leftHanded;
+  }
+
+  /** Flips the Input display setting, saves it and returns whether it is now on. */
+  private toggleInputDisplay(): boolean {
+    this.save.inputDisplay = this.save.inputDisplay !== true;
+    storeSave(this.save);
+    return this.save.inputDisplay;
   }
 
   /** Flips the Reduced motion setting, saves it and returns whether motion is now reduced. */

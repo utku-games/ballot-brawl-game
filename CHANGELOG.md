@@ -5,6 +5,87 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.36.0] - 2026-12-26
+
+### Added
+- A sixth review camera, `kick-hit`, lands a kick in The Chamber, so kicks are reviewed too.
+- A fifth review camera, `polling-station`, frames The Polling Station from the 1v1 fight start (shot and `-fps` run
+  in `scripts/review/review.json`), so the sixth arena gets the same look and frame-rate checks as the others.
+- Online play is out of beta. **Quick match** on the online menu finds a 1v1 opponent in one of six public rooms per
+  game version (`net/quickMatch.ts`): it joins a waiting player, opens an empty room and waits, or moves on from a full one.
+- **Rejoin the fight**: in a 2v2 or Party, a guest whose connection drops mid-match is offered Rejoin on the online
+  menu and gets its own fighter back from the CPU while the match is still running. The host gives every guest a
+  one-use secret ticket at the start (`net/rejoinBook.ts`, new `Ticket`, `Rejoin` and `Resume` messages; protocol
+  version 8, so older pages are turned away by their Hello).
+- Guests now see the hold banner when the fight waits for another guest whose page is hidden, not only for the host.
+- **Combo trials** in Training: six goals per fighter built from its own moves (two-hit chain, three- and four-hit
+  combos, its forward kit move, its signature special and its finisher), shown on the Training bar and saved per fighter
+  in local storage (`game/training/comboTrials.ts`, `game/trialSave.ts`). Counter specials tell you to set the dummy
+  to CPU attacks; **Next combo trial** on the pause menu skips ahead. A test clears all six for every fighter in
+  simulated Training.
+- **Ranked**: a local ladder against the CPU with six tiers (Bronze to Champion), rank points with a streak bonus, tier
+  floors that a loss never drops you below, and a CPU that gets harder by tier (`src/ranked/`). Each UTC month is a
+  season; its best tier becomes a reward title on the ladder and Trophies screens and half the points carry over.
+  Stored on the device only (`game/rankedSave.ts`), with no accounts or servers.
+- **Keys**: remap every keyboard action of both players from the title screen (`input/keyRemap.ts`,
+  `game/keysFlow.ts`); a key in use swaps, the menu keys stay reserved, and the move list, Training bar, key legend
+  and title hint print the remapped keys.
+- **The Polling Station**, a sixth arena: a school hall on election day with voting booths, a glowing tally board,
+  bunting, a spectator stand, registration desks and ballot boxes, built from the existing kits (spectator kit, store
+  desks and chairs, the surface atlas's Tiles floor and Brick wall), with its own music track "Recount". It is in
+  Brawl, Party, Online, Daily Challenge and Ranked. Online protocol version 9, so older pages are turned away by
+  their Hello; the Daily Challenge of some dates moves to a different arena.
+- Phone play: a **left-handed** touch layout (title screen, saved), a short buzz on each fight button press where the
+  phone can vibrate, the screen kept awake during matches (Screen Wake Lock, `ui/screenWakeLock.ts`), and a hint to
+  turn a portrait phone sideways.
+- An offline **desktop app** build: the `desktop` build target and `npm run build:desktop [platform] [arch]`, which
+  packages it in an unsigned Electron shell (`scripts/desktop/`, pinned Electron 45.8.2 and @electron/packager
+  20.3.1, fetched by npm exec, not dependencies). It has a smoke check (`BALLOT_DESKTOP_SMOKE=1`); see
+  `docs/desktop.md`. Signing needs the owner.
+- **Input display** setting: Player 1's last eight inputs (stick direction and buttons) at the left edge of a fight
+  (`input/inputHistory.ts`, `ui/inputDisplay.ts`).
+
+### Changed
+- The Trading Floor's forty lying paper slips merge into one mesh and each statue into one mesh
+  (`view/marketStatues.ts`), so the stage fits the phone draw-call budget with no change to how it looks.
+- The Rooftop sunset reads: the sky card spans only the slice the match camera sees, so the ramp runs from deep blue
+  to the orange horizon glow; the near towers carry a hot sunset rim; skyline windows light at varied brightness with
+  some towers left dark; the side roofs' bare back corners get a parapet,
+  water tanks, a vent and an AC unit; the sky card reaches down behind the skyline gaps with the sun glow low between
+  the towers and a warmer haze, so a peach band glows behind the city; and every neighbouring parapet carries a
+  sunlit yellow cap and a yellow band along its face. The Rooftop's plain boxes merge into one mesh per material
+  (`view/boxBatch.ts`), which brings the team camera back under the phone draw-call budget.
+- The hit flash is a softer warm white, so a fighter who is hit keeps its costume colour instead of flashing to a
+  blank white body.
+- The Rooftop skyline gains a near layer of dark towers with many lit windows in front of the hazy ones, so the city
+  reads in depth instead of as a flat pink wash.
+- Impact stars are compact and sit at chest height under every face card, shrink when two hits land close together in
+  team fights (`view/starPlacement.ts`), hit sparks fly flat instead of up into the faces, and a hit kicks a puff of
+  dust from the defender's feet.
+- Strike keys read at a glance: a punch pulls its arm in at the end of the wind-up and snaps it long on the first
+  active frame, and a kick does the same with its leg (`view/strikeStretch.ts`).
+- Each stage dresses its own crowd: the Chamber benches wear richer suits and the Polling Station stand
+  election-day casuals in the hall's brick, red, blue and mustard (`view/crowdLayout.ts`), so the back rows no longer read as identical grey figures.
+- The Polling Station is framed for the match camera: booths, tally board and bunting move into view and clear of the
+  HUD, the booths are painted plywood with notices and the board a chalkboard with tally marks (`view/hallPaint.ts`),
+  and the spectator stand is packed tighter up to the booths.
+- The Rooftop gets a lived-in skyline layer: the terrace and the neighbouring roofs show painted lit facades with warm
+  windows (`view/facadePaint.ts`), the parapet gets piers and a festoon of bulbs hangs on poles over the crowd
+  (`view/rooftopDressing.ts`).
+- The host closes a guest's half-open connection whose data channel never opens in time, and mid-match it turns
+  away any newcomer that is not a dropped guest with its ticket.
+- The online flow is split so each part has room under 500 lines: `onlineRoomCore.ts` (lobby, offers, matches,
+  drops), `onlineFlow.ts` (menu, host, join, quick match, rejoin) and `onlineConnect.ts` (the PeerJS connect calls);
+  the online tests share `onlineTestKit.ts`. The web build is 2.86 MB gzip (budget under 5).
+
+### Fixed
+- A hit's skid dust stays low along the floor in small puffs, instead of large pale clouds that smeared across the
+  fighters' legs.
+- In the left-handed touch layout Player 1's power meter moves to the bottom-right corner, which touch screens leave
+  empty, so the Kick and Punch buttons no longer cover it (`ui/touchStyles.ts`).
+- The floor marker under Player 2's fighter is now a diamond point, so it no longer differs from Player 1's
+  triangle point by colour alone.
+
 ## [0.35.0] - 2026-12-24
 
 ### Added

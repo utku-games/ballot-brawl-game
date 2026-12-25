@@ -1,7 +1,8 @@
 /**
- * Paints a city skyline card as RGBA pixels: a row of towers, each its own tone between the body and rim colours, with lit
- * window grids, stepped, spired or domed crowns, rooftop water tanks and masts, a warm rim on the side facing the sunset
- * and a lift toward the rim colour at the base where the city meets the haze; the sky above is left transparent.
+ * Paints a city skyline card as RGBA pixels: a row of towers, each its own tone between the body and rim colours, with
+ * windows lit at varied brightness (some towers mostly dark), stepped, spired or domed crowns, rooftop water tanks and
+ * masts, a warm rim on the side facing the sunset and a lift toward the rim colour at the base where the city meets
+ * the haze; the sky above is left transparent.
  * The far and mid layers of the Rooftop's backdrop are two specs of the same painter, hazier and sparser far away.
  * Pure: integer hashes only, so a spec always paints the same picture and tests can read exact pixels.
  */
@@ -38,8 +39,8 @@ const CELL_H = 8;
 const PANE_W = 3;
 const PANE_H = 4;
 const MARGIN = 3;
-/** Sunlit rim width in pixels. */
-const RIM = 2;
+/** Sunlit rim width in pixels: wide enough to read on the near layer at play distance. */
+const RIM = 5;
 /** A crown step: its height and how far it insets on each side, pixels. */
 const CROWN_STEP = 4;
 const CROWN_INSET = 3;
@@ -123,10 +124,26 @@ function pick(spec: Readonly<SkylineSpec>, tower: number, salt: number): number 
   return hash2(spec.seed * salt + tower, salt);
 }
 
+/** Each tower lights between this share and the next of the spec's lit share, so some towers stand dark and some blaze. */
+const TOWER_LIT_MIN = 0.25;
+const TOWER_LIT_SPAN = 1.5;
+/** A lit pane dims toward the tower body by up to this share, so windows vary from bright to a faint glow. */
+const PANE_DIM = 0.6;
+const SALT_DIM = 71;
+const SALT_TOWER_LIT = 79;
+
+/** The share of panes a tower lights: the spec's share scaled per tower, from mostly dark to brighter than average. */
+export function towerLitShare(spec: Readonly<SkylineSpec>, tower: number): number {
+  return spec.litShare * (TOWER_LIT_MIN + pick(spec, tower, SALT_TOWER_LIT) * TOWER_LIT_SPAN);
+}
+
 function windows(px: Pixels, spec: Readonly<SkylineSpec>, x0: number, top: number, w: number, tower: number): void {
+  const share = towerLitShare(spec, tower);
   for (let y = top + MARGIN + CROWN_STEP; y + PANE_H < spec.height; y += CELL_H) {
     for (let x = x0 + MARGIN; x + PANE_W <= x0 + w - MARGIN; x += CELL_W) {
-      if (hash2(spec.seed * SALT_WINDOW + x, y + tower) < spec.litShare) fillRect(px, spec, x, y, PANE_W, PANE_H, spec.window);
+      if (hash2(spec.seed * SALT_WINDOW + x, y + tower) >= share) continue;
+      const dim = hash2(spec.seed * SALT_DIM + x, y + tower) * PANE_DIM;
+      fillRect(px, spec, x, y, PANE_W, PANE_H, mix(spec.window, spec.body, dim));
     }
   }
 }

@@ -8,13 +8,14 @@ from a framing camera. This file is the contract between subsystems.
 | Layer | Folder | May import | Notes |
 |---|---|---|---|
 | Entry | `src/main.ts` | everything | wires the app into the page |
-| Game | `src/game/` | ui, view, input, audio, offline, portal, daily, story, fight, ai, roster, core | phase machine and match session; Brawl and Party menus in `game/brawlFlow.ts`; shared replays in `game/replay/` and Training in `game/training/` (pure) |
-| UI | `src/ui/` | input, portal (build target switches), daily, story, roster, core | DOM menus, HUD, touch controls |
+| Game | `src/game/` | ui, view, input, audio, offline, portal, daily, ranked, story, fight, ai, roster, core | phase machine and match session; Brawl and Party menus in `game/brawlFlow.ts`; shared replays in `game/replay/` and Training in `game/training/` (pure) |
+| UI | `src/ui/` | input, portal (build target switches), daily, ranked, story, roster, core | DOM menus, HUD, touch controls |
 | View | `src/view/` | fight, roster, core | Three.js models, animation, camera, effects; arenas build into an `ArenaScene` (scenery group plus a per-frame `animate`, used by The Trading Floor's ticker and paper slips) |
-| Input | `src/input/` | fight, core | keyboard, gamepad and touch to `FighterInput` |
+| Input | `src/input/` | fight, core | keyboard, gamepad and touch to `FighterInput`; key remapping rules `keyRemap.ts` (pure) and the layouts in use `keyBindings.ts`; the input display's history `inputHistory.ts` (pure) |
 | Audio | `src/audio/` | core | `GameAudio` on `AudioMixer` (separate music and effects gain buses built from the engine's `MusicSequencer` and `playLayer`), the volume model `volumeModel.ts` (pure) |
 | Net | `src/net/` | fight, input, roster, view (arena kinds), core | online protocol, links and buffers (pure), build-time server settings `netConfig.ts` and `iceServers.ts`, link failures and connect deadlines `linkFailure.ts` (pure), the PeerJS adapter `peerLink.ts` and the `navigator.onLine` reader `onlineStatus.ts` |
 | Daily | `src/daily/` | ai (difficulty), fight, rivalry, roster, view (arena kinds), core | Daily Challenge: date to challenge, scoring and best-of-day rule (pure) |
+| Ranked | `src/ranked/` | ai (difficulty), daily (date hash), rivalry, roster, view (arena kinds), core | Ranked ladder: tiers, points, seasons and rewards, the next fight, and the screen texts (pure) |
 | Story | `src/story/` | fight, roster, core | ladder, difficulty curve, scoring (pure) |
 | AI | `src/ai/` | fight, core | CPU brain (pure, seeded) |
 | Fight | `src/fight/` | roster, core | deterministic simulation (pure) |
@@ -61,6 +62,12 @@ engine `FixedStepClock`; frame data is counted in ticks.
   twist lists in order, so changing those lists may change a date's challenge. `game/dailyPlan.ts` turns it into a
   normal `MatchPlan`; `daily/dailyScore.ts` scores the result and `daily/dailyBest.ts` keeps the best of the day
   (stored by `game/dailySave.ts` under its own local storage key), and `share/shareCards.ts` builds its card.
+- Ranked: `ranked/rankedLadder.ts` holds the tiers (rank point floors), points per result (a capped streak bonus on
+  wins, losses held at the current tier's floor) and monthly UTC seasons; `rollSeason` turns a finished season's
+  peak tier into a saved reward and carries half the points. `ranked/rankedMatch.ts` hashes the season and fight
+  number into the opponent, arena and seed (the tier sets the CPU difficulty and damage), `game/rankedPlan.ts`
+  builds the `MatchPlan` and `game/rankedSave.ts` stores the ladder under its own local storage key, read back
+  through `ranked/rankedParse.ts`. It is local only: no accounts, no server.
 
 ## Training
 
@@ -117,7 +124,19 @@ engine `FixedStepClock`; frame data is counted in ticks.
   See `docs/online-relay.md`.
 - Drops: a guest that leaves or goes silent closes a 1v1 room as before; in 2v2 and Party its seat frees up in the
   lobby, and mid-match its fighter is handed to the CPU while the match goes on. The host leaving ends the room for
-  every guest. The host holds the fight while any guest's page is hidden.
+  every guest. The host holds the fight while any guest's page is hidden, and tells each guest (`Away`) whenever the
+  fight is held for the host or for another guest, so every page shows the banner.
+- Rejoin (protocol 8): at the start of a 2v2 or Party the host gives each guest a secret `Ticket`
+  (`net/rejoinBook.ts`, pure). A guest whose link drops mid-match is offered Rejoin on the online menu; its new link
+  sends `Rejoin` with seat and ticket, and the host gives that seat its fighter back and sends `Resume` with the
+  running lineup. A ticket works once, only after its seat dropped, and is void once the room is back in the lobby;
+  mid-match the host turns every other newcomer away with `Full`. A 1v1 still ends when either side drops.
+- Quick match (`net/quickMatch.ts`, pure): a handful of public PeerJS ids per protocol version act as open 1v1 rooms.
+  The searcher joins slot 0, hosts it when nobody holds it, moves on from a full or unreachable one and joins a slot
+  another searcher claimed a moment before. The host also closes a guest's half-open connection whose data channel
+  never opens in time.
+- Flow layout: `game/onlineRoomCore.ts` holds the lobby, offers, matches and drops; `game/onlineFlow.ts` extends it
+  with the menu, hosting, joining, quick match and rejoin; `game/onlineConnect.ts` wraps the PeerJS connect calls.
 
 ## Accessibility
 

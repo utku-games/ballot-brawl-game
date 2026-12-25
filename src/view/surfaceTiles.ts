@@ -38,6 +38,7 @@ export const WALL_TILES: Readonly<Partial<Record<ArenaKind, WallTile>>> = {
   [ArenaKind.TradingFloor]: WallTile.Slats,
   [ArenaKind.Studio]: WallTile.Flats,
   [ArenaKind.Museum]: WallTile.Damask,
+  [ArenaKind.PollingStation]: WallTile.Brick,
 };
 
 /** Metres of back wall one wall tile covers, so panels and slats keep a real size on the 7 m wall. */

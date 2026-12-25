@@ -6,11 +6,11 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { buildCrowd } from './crowdView';
-import { seatsOnBenches } from './crowdLayout';
+import { seatsOnBenches, SUIT_COLORS } from './crowdLayout';
 
 describe('buildCrowd', () => {
   it('uses two instanced meshes however many seats there are', () => {
-    const seats = seatsOnBenches([{ top: 0.5, z: -6 }, { top: 1, z: -7 }], 9, 0.75, []);
+    const seats = seatsOnBenches([{ top: 0.5, z: -6 }, { top: 1, z: -7 }], 9, 0.75, [], SUIT_COLORS);
     const crowd = buildCrowd(seats);
     const meshes = crowd.children as THREE.InstancedMesh[];
     expect(meshes).toHaveLength(2);

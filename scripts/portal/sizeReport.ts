@@ -56,6 +56,7 @@ export const PORTAL_LIMITS: Readonly<Record<PortalTarget, PortalLimits>> = {
     maxPathLength: null, maxInitialBytes: CRAZYGAMES_MAX_INITIAL_MB * BYTES_PER_MB,
   },
   [PortalTarget.Poki]: NO_LIMITS,
+  [PortalTarget.Desktop]: NO_LIMITS,
 };
 
 /** A build's totals and the limits it breaks. */

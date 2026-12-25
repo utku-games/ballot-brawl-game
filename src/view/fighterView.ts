@@ -4,8 +4,8 @@
  * The simulation state is read only; between ticks the position is blended so motion stays smooth above 60 Hz,
  * and the photo head always turns to face the camera so every face stays readable, even lying on the floor.
  * Hits squash the head, flash the body and make the face wince; knockouts close the eyes and circle stars overhead;
- * the match result makes winners grin and cheer and the losing side slump; big knockouts launch the fighter into the air,
- * and a held item shows in the right hand.
+ * the match result makes winners grin and cheer and the losing side slump; big knockouts launch the fighter into the air;
+ * a held item shows in the right hand, and a punch or kick stretches its limb at the hit (strikeStretch.ts).
  */
 import * as THREE from 'three';
 import { dampAngle, dampValue } from '@utku/engine';
@@ -15,16 +15,21 @@ import type { FaceCredit } from '../roster/credits';
 import type { FighterDef } from '../roster/rosterTypes';
 import type { FinisherStyle, Gesture } from '../roster/signatureTypes';
 import type { Expression } from './faceWarp';
+import { partGeometry } from './bobbleheadParts';
 import { buildFighterRig, MARKER_FRONT, setFall, type FighterRig } from './fighterModel';
+import { MARKER_PART, type PlayerMarker } from './playerMarker';
 import { kickSpring, RESTING_SPRING, stepSpring, type SpringState } from './headSpring';
 import { computePose, launchArc, Mood, ringOutDrop, type Pose } from './poseLogic';
 import { itemParts } from './extraParts';
+import { limbStretch } from './strikeStretch';
 import { attachParts, fixedColorMaterials, type MaterialSet } from './outfitMeshes';
 import { Anchor } from './partSpec';
 
 const TURN_RATE = 18;
 const FLASH_DECAY = 6;
-const FLASH_COLOR = new THREE.Color(0xffffff);
+/** Hit flash: a warm white added at this strength at most, so the costume's colour and cloth still show through it. */
+const FLASH_COLOR = new THREE.Color(0xfff0d8);
+const FLASH_STRENGTH = 0.38;
 /** Marker pulse: angular speed (radians per second) and size swing. */
 const MARKER_SPIN = 3;
 const MARKER_PULSE = 0.12;
@@ -72,10 +77,12 @@ export class FighterView {
     this.rig.root.scale.setScalar(sizeScale);
   }
 
-  /** Shows the player marker in the given colour, or hides it for CPU fighters. */
-  setMarker(color: number | null): void {
-    this.rig.marker.visible = color !== null;
-    if (color !== null) this.rig.markerMaterial.color.setHex(color);
+  /** Shows the player marker in the given colour and shape, or hides it for CPU fighters. */
+  setMarker(mark: Readonly<PlayerMarker> | null): void {
+    this.rig.marker.visible = mark !== null;
+    if (mark === null) return;
+    this.rig.markerMaterial.color.setHex(mark.color);
+    this.rig.marker.geometry = partGeometry(MARKER_PART[mark.shape]);
   }
 
   /** Shifts the head card sideways across the screen (meters), to keep it from stacking on a neighbour's. */
@@ -162,6 +169,9 @@ export class FighterView {
       style: this.style, gesture: this.gesture, intro: this.intro,
     });
     this.applyPose(pose);
+    const reach = limbStretch({ kind: cur.action.kind, move: cur.action.move, frame: cur.action.frame, style: this.style });
+    this.rig.armR.scale.y = reach.armR;
+    this.rig.legR.scale.y = reach.legR;
     if (cur.moving) this.spring = kickSpring(this.spring, Math.sin(time * 11) * STEP_WOBBLE, 0);
     this.spring = stepSpring(this.spring, dt);
     this.faceCamera(cameraQuat, pose.tilt);
@@ -216,7 +226,7 @@ export class FighterView {
 
   private updateFlash(dt: number): void {
     this.flash = Math.max(0, this.flash - FLASH_DECAY * dt);
-    for (const m of this.rig.flashMaterials) m.emissive.copy(FLASH_COLOR).multiplyScalar(this.flash * 0.8);
+    for (const m of this.rig.flashMaterials) m.emissive.copy(FLASH_COLOR).multiplyScalar(this.flash * FLASH_STRENGTH);
   }
 
   /** Frees the head card and this fighter's own materials; shared geometry stays for other fighters. */

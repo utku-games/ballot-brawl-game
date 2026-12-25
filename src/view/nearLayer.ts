@@ -2,7 +2,7 @@
  * The near layer of the walled arenas: low pieces at the floor's front edge, a little either side of centre, that sit in
  * the bottom of the match camera's view without reaching the fighters' heads (art direction: near layer).
  * The Chamber gets despatch boxes, the Trading Floor low desks with a glowing screen, the Gallery marble plinths with a
- * gold urn, and the Studio floor lights; the open Rooftop has no front edge to dress.
+ * gold urn, the Studio floor lights and the Polling Station ballot boxes; the open Rooftop has no front edge to dress.
  * addNearLayer adds them to the arena group in the arena's shared materials; nothing here animates.
  */
 import * as THREE from 'three';
@@ -54,12 +54,20 @@ const floorLight: Piece = (group, m, x) => {
   place(group, box(0.42, 0.42, 0.06, m.glow(STUDIO_LIGHT)), x, 0.55, NEAR_Z - 0.2).rotation.x = -0.4;
 };
 
+/** A ballot box: a dark box on a low table with a red slot lid. */
+const ballotBox: Piece = (group, m, x) => {
+  place(group, box(1.2, 0.5, 0.6, m.panel), x, 0.25, NEAR_Z).castShadow = true;
+  place(group, box(0.55, 0.45, 0.45, m.dark), x, 0.725, NEAR_Z);
+  place(group, box(0.6, 0.05, 0.5, m.accent), x, 0.975, NEAR_Z);
+};
+
 const PIECES: Readonly<Record<ArenaKind, Piece | null>> = {
   [ArenaKind.Parliament]: despatchBox,
   [ArenaKind.TradingFloor]: lowDesk,
   [ArenaKind.Museum]: plinthUrn,
   [ArenaKind.Studio]: floorLight,
   [ArenaKind.Rooftop]: null,
+  [ArenaKind.PollingStation]: ballotBox,
 };
 
 /** Adds the arena's near-layer pieces either side of centre at the floor's front edge. */

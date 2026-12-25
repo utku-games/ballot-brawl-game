@@ -1,11 +1,12 @@
 /**
  * Collects every input device once per frame and hands out one ControlFrame per local player.
- * Player 1 combines the WASD keys, the first gamepad and the touch controls; Player 2 the arrow keys and the second gamepad.
+ * Player 1 combines its keys (WASD unless remapped), the first gamepad and the touch controls; Player 2 the arrow keys and the second gamepad.
  * Presses are consumed when polled, so each tap is seen by exactly one simulation tick; the device that last produced input is remembered for the Controls setting.
  */
 import { createKeyTracker, NAVIGATOR_PAD_PROVIDER, type KeyTracker, type PadProvider } from '@utku/engine';
 import { mergeFrames, PlayerId, type ControlFrame } from './controlFrame';
-import { CAPTURED_KEYS, KEY_LAYOUTS, keyboardFrame } from './keyboardMapping';
+import { activeLayouts, LIVE_CAPTURED_KEYS } from './keyBindings';
+import { keyboardFrame } from './keyboardMapping';
 import { frameIsActive, InputDevice } from './controlScheme';
 import { heldButtons, padFrame } from './padMapping';
 
@@ -23,7 +24,7 @@ export class InputHub {
   private device: InputDevice | null = null;
 
   constructor(target: Window, private readonly pads: PadProvider = NAVIGATOR_PAD_PROVIDER) {
-    this.keys = createKeyTracker(target, CAPTURED_KEYS);
+    this.keys = createKeyTracker(target, LIVE_CAPTURED_KEYS);
   }
 
   setTouch(source: FrameSource | null): void {
@@ -46,7 +47,7 @@ export class InputHub {
     const pads = this.pads();
     const frames = {} as Record<PlayerId, ControlFrame>;
     for (const player of [PlayerId.One, PlayerId.Two]) {
-      let frame = keyboardFrame(KEY_LAYOUTS[player], this.keys.held, presses);
+      let frame = keyboardFrame(activeLayouts()[player], this.keys.held, presses);
       if (frameIsActive(frame)) this.device = InputDevice.Keyboard;
       const index = PAD_FOR_PLAYER[player];
       const pad = pads[index];

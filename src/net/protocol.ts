@@ -9,13 +9,15 @@ import { MAX_TEAM_SIZE, MAX_TEAMS, MIN_TEAMS } from '../fight/fightConstants';
 import type { MatchState } from '../fight/fightTypes';
 import type { ControlFrame } from '../input/controlFrame';
 import { ROSTER } from '../roster/roster';
+import { TOKEN_PATTERN } from './rejoinBook';
 import { ArenaKind } from '../view/arenaKinds';
 
 /**
  * Bumped whenever a message or the match state changes shape; all sides must match.
  * 6: signature specials and their cooldown. 7: rooms for up to four players (seats, roster, mode, group starts).
+ * 8: rejoin tickets, so a guest that dropped mid-match can take its fighter back.
  */
-export const PROTOCOL_VERSION = 7;
+export const PROTOCOL_VERSION = 9;
 
 /** Most guests in one room besides the host. */
 export const MAX_GUESTS = 3;
@@ -51,6 +53,12 @@ export enum MsgKind {
   Cancel = 'cancel',
   /** Host: the room has no free seat (or a fight is under way); the guest is turned away. */
   Full = 'full',
+  /** Host: the guest's secret for taking its seat back if its link drops during this match. */
+  Ticket = 'ticket',
+  /** Guest: right after Hello on a new link, asks for its dropped seat back with its ticket. */
+  Rejoin = 'rejoin',
+  /** Host: the match still running, sent to a guest that rejoined so it can show the fight again. */
+  Resume = 'resume',
 }
 
 /** What the host's room plays: a 1v1 duel, two teams of two, or a Party free-for-all of three or four sides. */
@@ -107,7 +115,10 @@ export type NetMessage =
   | { kind: MsgKind.Mode; mode: OnlineMode; sides: number }
   | ({ kind: MsgKind.StartGroup } & Lineup)
   | { kind: MsgKind.Cancel }
-  | { kind: MsgKind.Full };
+  | { kind: MsgKind.Full }
+  | { kind: MsgKind.Ticket; token: string }
+  | { kind: MsgKind.Rejoin; seat: number; token: string }
+  | ({ kind: MsgKind.Resume } & Lineup);
 
 type Fields = Record<string, unknown>;
 
@@ -191,9 +202,14 @@ function lineupSlot(v: unknown): LineupSlot {
   return { fighterId: fighter(s.fighterId), seat: s.seat === null ? null : seat(s.seat) };
 }
 
-function parseStartGroup(m: Fields): NetMessage {
+function parseLineup(m: Fields): Lineup {
   const teams = list(m.teams, MIN_TEAMS, MAX_TEAMS).map((t) => list(t, 1, MAX_TEAM_SIZE).map(lineupSlot));
-  return { kind: MsgKind.StartGroup, teams, arena: arena(m.arena), extras: flag(m.extras), seed: finite(m.seed) };
+  return { teams, arena: arena(m.arena), extras: flag(m.extras), seed: finite(m.seed) };
+}
+
+function token(v: unknown): string {
+  if (typeof v !== 'string' || !TOKEN_PATTERN.test(v)) fail('bad rejoin token');
+  return v;
 }
 
 function rosterMember(v: unknown): RosterMember {
@@ -233,9 +249,12 @@ export function parseMessage(data: unknown): NetMessage {
     case MsgKind.Welcome: return { kind: MsgKind.Welcome, seat: seat(m.seat) };
     case MsgKind.Roster: return { kind: MsgKind.Roster, members: list(m.members, 1, MAX_MEMBERS).map(rosterMember) };
     case MsgKind.Mode: return parseMode(m);
-    case MsgKind.StartGroup: return parseStartGroup(m);
+    case MsgKind.StartGroup: return { kind: MsgKind.StartGroup, ...parseLineup(m) };
     case MsgKind.Cancel: return { kind: MsgKind.Cancel };
     case MsgKind.Full: return { kind: MsgKind.Full };
+    case MsgKind.Ticket: return { kind: MsgKind.Ticket, token: token(m.token) };
+    case MsgKind.Rejoin: return { kind: MsgKind.Rejoin, seat: seat(m.seat), token: token(m.token) };
+    case MsgKind.Resume: return { kind: MsgKind.Resume, ...parseLineup(m) };
     default: return fail('unknown kind');
   }
 }

@@ -57,6 +57,20 @@ const PARLIAMENT: Readonly<Song> = {
   drums: MARCH_DRUMS, bassVoice: SAW_BASS, leadVoice: SQUARE_LEAD, chordVoice: STAB,
 };
 
+const POLLING_STATION: Readonly<Song> = {
+  id: 'polling-station', title: 'Recount', rootMidi: 60,
+  chords: [{ root: 0, minor: false }, { root: 9, minor: true }, { root: 5, minor: false }, { root: 7, minor: false }],
+  chordStyle: ChordStyle.Stab,
+  bass: [0, _, 7, _, 0, _, 7, _, 0, _, 7, _, 0, 5, 7, _],
+  lead: [
+    [7, _, 7, 9, 12, _, 9, _, 7, _, 4, _, 7, _, _, _],
+    [9, _, 12, _, 9, _, 7, _, 4, _, 5, _, 4, _, _, _],
+    [5, _, 9, _, 12, _, 14, _, 12, _, 9, _, 5, _, _, _],
+    [7, _, 11, _, 14, _, 11, _, 7, _, 11, 12, 14, _, _, _],
+  ],
+  drums: MARCH_DRUMS, bassVoice: SAW_BASS, leadVoice: SQUARE_LEAD, chordVoice: STAB,
+};
+
 const TRADING_FLOOR: Readonly<Song> = {
   id: 'trading-floor', title: 'Bull Run', rootMidi: 64,
   chords: [{ root: 0, minor: true }, { root: 5, minor: true }, { root: 10, minor: false }, { root: 3, minor: false }],
@@ -121,6 +135,7 @@ export const ARENA_TRACKS: Readonly<Record<ArenaKind, Readonly<Track>>> = {
   [ArenaKind.Museum]: { song: MUSEUM, bpm: 112 },
   [ArenaKind.Studio]: { song: STUDIO, bpm: 118 },
   [ArenaKind.Rooftop]: { song: ROOFTOP, bpm: 140 },
+  [ArenaKind.PollingStation]: { song: POLLING_STATION, bpm: 126 },
 };
 
 /** Every track, for checks. */

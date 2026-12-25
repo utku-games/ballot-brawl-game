@@ -1,7 +1,9 @@
 /**
  * Stylesheet for the on-screen touch controls: the floating joystick and the Punch, Kick, Defend, Finisher and Swap buttons.
  * Buttons are large, thumb-reachable and sit inside the safe area on notched phones.
- * The Finisher button glows only while the power meter is full, and short landscape phones get smaller buttons.
+ * The Finisher button glows only while the power meter is full, short landscape phones get smaller buttons, the
+ * left-handed layout mirrors the pad and small buttons to the left and moves Player 1's power meter to the free right corner
+ * (where the rival's meter sits on a desktop), and a portrait phone sees a hint to turn sideways.
  */
 import { THEME } from './theme';
 
@@ -33,7 +35,16 @@ export const TOUCH_CSS = `
   font-size: 11px; }
 .touch-pause { left: 50%; margin-left: -22px; top: calc(max(8px, env(safe-area-inset-top)) + 52px);
   width: 44px; height: 44px; font-size: 16px; }
+.touch.left-handed .touch-pad { right: auto; left: max(14px, env(safe-area-inset-left)); }
+.touch.left-handed .touch-swap, .touch.left-handed .touch-taunt { right: auto; left: calc(max(14px, env(safe-area-inset-left)) + 172px); }
+.touch.left-handed .touch-hint { left: auto; right: max(18px, env(safe-area-inset-right)); }
+@media (pointer: coarse) { body:has(.touch.left-handed) .hud-power:not(.rival) { left: auto; right: max(12px, env(safe-area-inset-right));
+  align-items: flex-end; } }
+.touch-rotate { display: none; position: absolute; left: 50%; top: 40%; transform: translateX(-50%); padding: 10px 16px;
+  border-radius: 12px; background: rgba(10,8,30,0.8); font: 700 15px ${THEME.bodyFont}; color: #fff; pointer-events: none; }
+@media (orientation: portrait) and (max-width: 600px) { .touch-rotate { display: block; } }
 @media (max-height: 500px) and (orientation: landscape) {
+  .touch.left-handed .touch-swap, .touch.left-handed .touch-taunt { left: calc(max(14px, env(safe-area-inset-left)) + 140px); }
   .touch-pad { grid-template-columns: repeat(2, 62px); grid-auto-rows: 62px; gap: 8px; }
   .touch-btn, .touch-btn.finisher { font-size: 11px; } .touch-small { width: 46px; height: 46px; } .touch-taunt { font-size: 10px; }
   .touch-swap, .touch-taunt { right: calc(max(14px, env(safe-area-inset-right)) + 140px); }

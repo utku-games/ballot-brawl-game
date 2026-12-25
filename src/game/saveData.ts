@@ -1,6 +1,6 @@
 /**
  * Saved progress: the best story score and rank per category, the leagues and rivalries the player has won, and the
- * mute, Audio (volumes, subtitles), Controls and Reduced motion settings, kept in local storage.
+ * mute, Audio (volumes, subtitles), Controls, Reduced motion, Input display and touch layout settings, kept in local storage.
  * Reading tolerates missing or corrupt data by falling back to empty records, so a private window still plays.
  * Writes go through the engine storage helpers, which swallow quota and access errors.
  */
@@ -42,10 +42,14 @@ export interface SaveData {
    * from before it existed. Optional so progress records built elsewhere need not carry it.
    */
   motion?: MotionPreference;
+  /** True to show Player 1's recent inputs during fights; off for saves from before it existed. */
+  inputDisplay?: boolean;
+  /** True for the mirrored, left-handed touch layout; off for saves from before it existed. */
+  leftHanded?: boolean;
 }
 
 const EMPTY_SAVE: Readonly<SaveData> = { best: {}, rivalriesWon: [], leaguesWon: [], muted: false, audio: { ...DEFAULT_AUDIO }, controls: DEFAULT_SCHEME,
-  motion: DEFAULT_MOTION };
+  motion: DEFAULT_MOTION, inputDisplay: false, leftHanded: false };
 
 export function loadSave(): SaveData {
   const raw: unknown = readJson<unknown>(browserStorage(), SAVE_KEY, EMPTY_SAVE);
@@ -56,7 +60,7 @@ export function loadSave(): SaveData {
   const { audio, muted } = migrateAudio(data);
   return {
     best: parseBest(data.best), rivalriesWon: won, leaguesWon: leagues, muted, audio,
-    controls: parseScheme(data.controls), motion: parseMotion(data.motion),
+    controls: parseScheme(data.controls), motion: parseMotion(data.motion), inputDisplay: data.inputDisplay === true, leftHanded: data.leftHanded === true,
   };
 }
 

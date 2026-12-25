@@ -68,6 +68,9 @@ describe('link set', () => {
     set.setAway(2, true);
     set.setAway(7, true);
     expect(set.anyAway()).toBe(true);
+    expect(set.isAway(2)).toBe(true);
+    expect(set.isAway(1)).toBe(false);
+    expect(set.isAway(7)).toBe(false);
     for (let t = PING_EVERY_MS; t <= LOST_AFTER_MS; t += PING_EVERY_MS) {
       set.heard(1, t);
       set.heard(3, t);

@@ -1,5 +1,5 @@
 /**
- * The build targets the game ships to (the direct web site, itch.io, CrazyGames and Poki) and what each one switches on.
+ * The build targets the game ships to (the direct web site, itch.io, CrazyGames, Poki and the offline desktop app) and what each one switches on.
  * A target fixes the base path, whether the offline service worker and web fonts are built in, which portal SDK script
  * is injected, and whether online play, share links, outbound links and the rewarded Story continue are offered.
  * The module has no imports and no enums, so the Vite config and the Node build scripts can load it as well as the game.
@@ -10,6 +10,7 @@ export const WEB_TARGET = 'web';
 export const ITCH_TARGET = 'itch';
 export const CRAZYGAMES_TARGET = 'crazygames';
 export const POKI_TARGET = 'poki';
+export const DESKTOP_TARGET = 'desktop';
 
 /** Every build target. */
 export const PortalTarget = {
@@ -17,6 +18,7 @@ export const PortalTarget = {
   Itch: ITCH_TARGET,
   CrazyGames: CRAZYGAMES_TARGET,
   Poki: POKI_TARGET,
+  Desktop: DESKTOP_TARGET,
 } as const;
 
 export type PortalTarget = (typeof PortalTarget)[keyof typeof PortalTarget];
@@ -84,6 +86,14 @@ export const TARGET_CONFIGS: Readonly<Record<PortalTarget, TargetConfig>> = {
   [PortalTarget.Poki]: {
     ...PORTAL_BASE, sdkScript: POKI_SDK_URL, online: false, shareLinks: false, outboundLinks: false,
     rewardedAds: true,
+  },
+  /**
+   * The desktop app (scripts/desktop): the game's files inside an Electron shell, so it plays with no network. The shell
+   * serves them itself, so there is no service worker; online play still works when the computer is online, share
+   * links would point at the app's own address so they are hidden, and credit links open in the system browser.
+   */
+  [PortalTarget.Desktop]: {
+    ...PORTAL_BASE, sdkScript: null, online: true, shareLinks: false, outboundLinks: true, rewardedAds: false,
   },
 };
 

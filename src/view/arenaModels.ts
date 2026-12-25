@@ -1,6 +1,6 @@
 /**
  * Builds the arena scenery: the fighting floor sized from the shared arena bounds, a border, and themed set pieces
- * behind it (green benches with a seated crowd and a carved Speaker's chair, an exchange floor from tradingFloorSet.ts, a rooftop from rooftopSet.ts, or the gallery from gallerySet.ts).
+ * behind it (green benches with a seated crowd and a carved Speaker's chair, an exchange floor from tradingFloorSet.ts, a rooftop from rooftopSet.ts, the gallery from gallerySet.ts, or the polling station from pollingStationSet.ts).
  * Surfaces use the engine's material presets named in each arena's style (wood, polished marble, velvet, gold trim), with a procedural floor pattern that the store's painted atlas replaces once loaded (surfaceAtlas.ts); every arena shares one small material set, so it stays cheap on phones.
  * Each arena kind adds its own set pieces through a small builder function.
  */
@@ -9,11 +9,12 @@ import { ARENA_HALF_DEPTH, ARENA_HALF_WIDTH } from '../core/arena';
 import { arenaHasRingOuts, ArenaKind, ARENA_STYLES, type ArenaStyle } from './arenaKinds';
 import { BACK_Z, FLOOR_THICKNESS, WALL_HEIGHT, WALL_WIDTH, arenaMaterials, box, place, type ArenaMaterials } from './arenaKit';
 import { addPanelling, addSconces, addSpeakerChair, addWindows } from './arenaDressing';
-import { seatsOnBenches, type BenchRow, type SeatGap } from './crowdLayout';
+import { seatsOnBenches, SUIT_COLORS, type BenchRow, type SeatGap } from './crowdLayout';
 import { buildCrowd, CROWD_KEY } from './crowdView';
 import type { KitCrowd } from './crowdKitView';
 import { buildGallerySet } from './gallerySet';
 import { addNearLayer } from './nearLayer';
+import { buildPollingStationSet } from './pollingStationSet';
 import { buildRooftopSet } from './rooftopSet';
 import { buildTradingFloorSet, type ArenaAnimator } from './tradingFloorSet';
 import { DISPOSED_FLAG, OWN_MATERIAL_FLAG, SHARED_FLAG } from './stageProps';
@@ -70,7 +71,7 @@ function buildParliament(group: THREE.Group, _style: ArenaStyle, m: ArenaMateria
     place(group, box(PILASTER_WIDTH, pilasterHeight, 0.18, m.edge), x, PILASTER_BOTTOM + pilasterHeight / 2 - FLOOR_THICKNESS, BACK_Z - 0.7);
   }
   addSpeakerChair(group, m, 0, BACK_Z - 0.2);
-  group.add(buildCrowd(seatsOnBenches(BENCH_ROWS, ARENA_HALF_WIDTH, SEAT_SPACING, [CHAIR_GAP])));
+  group.add(buildCrowd(seatsOnBenches(BENCH_ROWS, ARENA_HALF_WIDTH, SEAT_SPACING, [CHAIR_GAP], SUIT_COLORS)));
   place(group, box(1.2, 0.9, 0.6, m.trim), -ARENA_HALF_WIDTH - 1.5, 0.45, 0);
   place(group, box(1.2, 0.9, 0.6, m.trim), ARENA_HALF_WIDTH + 1.5, 0.45, 0);
   return null;
@@ -105,12 +106,19 @@ function buildRooftop(group: THREE.Group, style: ArenaStyle, m: ArenaMaterials):
   return null;
 }
 
+/** A school hall on election day (pollingStationSet.ts). */
+function buildPollingStation(group: THREE.Group, style: ArenaStyle, m: ArenaMaterials): ArenaAnimator | null {
+  buildPollingStationSet(group, style, m);
+  return null;
+}
+
 const BUILDERS: Readonly<Record<ArenaKind, (group: THREE.Group, style: ArenaStyle, m: ArenaMaterials) => ArenaAnimator | null>> = {
   [ArenaKind.Parliament]: buildParliament,
   [ArenaKind.TradingFloor]: buildTradingFloor,
   [ArenaKind.Museum]: buildMuseum,
   [ArenaKind.Studio]: buildStudio,
   [ArenaKind.Rooftop]: buildRooftop,
+  [ArenaKind.PollingStation]: buildPollingStation,
 };
 
 /** A built arena: its scenery, the per-frame animation of its moving set pieces and crowd, and the crowd's reactions. */

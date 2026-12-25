@@ -2,11 +2,13 @@
  * The Trading Floor's set: a big exchange board with a candlestick chart, a scrolling LED ticker across the back wall,
  * two side boards with ticker lists, a row of modelled trading desks with monitors and chairs from the asset store
  * (simple boxes where the store cannot load), a worn floor with painted lines, gold bull and bronze bear statues
- * beside the floor, and paper slips lying scattered on the floor around its edge (none hang in the air).
+ * beside the floor, and paper slips lying scattered on the floor around its edge (none hang in the air), merged into
+ * one mesh so they cost a single draw call.
  * Everything stands outside the fighting floor except the falling slips, which are small, thin and never collide.
  * buildTradingFloorSet adds the pieces to the arena group and returns the per-frame animation (ticker and slips).
  */
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { createSurfaceMaterial } from '@utku/engine';
 import { ARENA_HALF_DEPTH, ARENA_HALF_WIDTH } from '../core/arena';
 import { BACK_Z, WALL_WIDTH, box, place, type ArenaMaterials } from './arenaKit';
@@ -80,6 +82,16 @@ const SLIP_HEIGHT = 0.27;
 const SLIP_COLOR = 0xf2efe4;
 /** Every slip lies on the floor: slips drifting through the air read as cards hanging mid-air in a still frame. */
 const LYING_SLIPS = 40;
+/** Name of the merged mesh holding every lying slip. */
+export const LYING_SLIPS_NAME = 'lying_slips';
+
+/** Raised when the lying slips cannot be merged into one geometry. */
+export class SlipMergeError extends Error {
+  constructor() {
+    super('the trading floor could not merge its lying paper slips');
+    this.name = 'SlipMergeError';
+  }
+}
 const LYING_HEIGHT = 0.012;
 /** Lying slips sit in a band from LYING_MIN_OUT to LYING_MIN_OUT + LYING_BAND meters outside the floor's edge. */
 const LYING_MIN_OUT = 0.15;
@@ -150,17 +162,27 @@ function aroundFloor(u: number, out: number): { x: number; z: number } {
   return { x: side === HALF ? -w : w, z: along * d };
 }
 
-/** Slips lying flat in a band around the floor's edge, spread by the golden ratio so they never clump. */
+/** Slips lying flat in a band around the floor's edge, spread by the golden ratio so they never clump; all of them are
+ * one merged mesh, so the forty slips cost one draw call. */
 function addLyingSlips(group: THREE.Group, slip: THREE.BufferGeometry, paper: THREE.Material): void {
+  const placer = new THREE.Object3D();
+  const parts: THREE.BufferGeometry[] = [];
   for (let i = 0; i < LYING_SLIPS; i += 1) {
     const u = (i * GOLDEN_FRACTION) % 1;
     const { x, z } = aroundFloor(u, LYING_MIN_OUT + (((i * 7) % LYING_SLIPS) / LYING_SLIPS) * LYING_BAND);
-    const mesh = new THREE.Mesh(slip, paper);
-    mesh.rotation.set(-Math.PI / HALF, 0, u * Math.PI * HALF * LYING_SLIPS);
-    mesh.position.set(x, LYING_HEIGHT, z);
-    mesh.receiveShadow = true;
-    group.add(mesh);
+    placer.rotation.set(-Math.PI / HALF, 0, u * Math.PI * HALF * LYING_SLIPS);
+    placer.position.set(x, LYING_HEIGHT, z);
+    placer.updateMatrix();
+    parts.push(slip.clone().applyMatrix4(placer.matrix));
   }
+  const merged = mergeGeometries(parts);
+  for (const g of parts) g.dispose();
+  slip.dispose();
+  if (!merged) throw new SlipMergeError();
+  const mesh = new THREE.Mesh(merged, paper);
+  mesh.name = LYING_SLIPS_NAME;
+  mesh.receiveShadow = true;
+  group.add(mesh);
 }
 
 /** Modelled desks and chairs from the asset store; each desk's three screens show one of its own charts. */
