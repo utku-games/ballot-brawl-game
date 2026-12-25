@@ -1,7 +1,7 @@
 /**
  * The Rooftop's set: the open fighting slab with its safety-yellow edge, a worn concrete surface with a painted helipad,
  * lower neighbouring roofs dressed with rooftop plant from the asset store, a lower terrace behind the slab where a crowd
- * stands at the rail to watch under a festoon of bulbs, lit facades (rooftopDressing.ts) and a painted sunset skyline in two layers.
+ * stands at the rail to watch under a festoon of bulbs, lit facades (rooftopDressing.ts) and a painted sunset skyline in three layers.
  * The neighbouring roofs and the terrace sit well away from the slab, so fighters knocked off still fall clear of them.
  * buildRooftopSet adds the pieces to the arena group; nothing here animates.
  */
@@ -46,9 +46,16 @@ const SLAB_WEAR: WearSpec = {
   ],
 };
 
-/** The near layer of the backdrop: dusky violet towers with a warm sunset rim and a few lit windows. */
+/** The nearest layer: dark, close towers with a hot sunset rim and many lit windows, which the haze barely touches. */
+const NEAR_SKYLINE: SkylineSpec = {
+  width: 1024, height: 256, seed: 29, body: 0x1a1628, rim: 0x8a4a52, window: 0xffc86a, litShare: 0.5,
+  minHeight: 0.4, maxHeight: 0.74, minWidth: 40, maxWidth: 96, roofShare: 0.6,
+};
+const NEAR_BAND: SkylineBand = { radius: 34, bottom: -20, top: 14, arc: Math.PI * 1.3, repeats: 3 };
+
+/** The middle layer of the backdrop: dusky violet towers with a warm sunset rim and lit windows. */
 const MID_SKYLINE: SkylineSpec = {
-  width: 1024, height: 256, seed: 7, body: 0x2c2440, rim: 0x6a3e52, window: 0xffd27a, litShare: 0.34,
+  width: 1024, height: 256, seed: 7, body: 0x2c2440, rim: 0x6a3e52, window: 0xffd27a, litShare: 0.42,
   minHeight: 0.25, maxHeight: 0.8, minWidth: 30, maxWidth: 78, roofShare: 0.55,
 };
 const MID_BAND: SkylineBand = { radius: 50, bottom: -22, top: 4, arc: Math.PI * 1.4, repeats: 3 };
@@ -138,7 +145,7 @@ export function buildRooftopSet(group: THREE.Group, _style: ArenaStyle, m: Arena
   addBuilding(group, m, -ROOF_SPAN_X, ROOF_SPAN_X, BACK_FRONT_Z - BACK_ROOF_DEPTH, BACK_FRONT_Z, BACK_ROOF_TOP);
   addBuilding(group, m, -ROOF_SPAN_X, -SIDE_INNER_X, BACK_FRONT_Z + 0.01, SIDE_ROOF_FRONT, SIDE_ROOF_TOP);
   addBuilding(group, m, SIDE_INNER_X, ROOF_SPAN_X, BACK_FRONT_Z + 0.01, SIDE_ROOF_FRONT, SIDE_ROOF_TOP);
-  group.add(sunsetCard(SUNSET, SKY_BAND), skylineCard(FAR_SKYLINE, FAR_BAND), skylineCard(MID_SKYLINE, MID_BAND));
+  group.add(sunsetCard(SUNSET, SKY_BAND), skylineCard(FAR_SKYLINE, FAR_BAND), skylineCard(MID_SKYLINE, MID_BAND), skylineCard(NEAR_SKYLINE, NEAR_BAND));
   addBuilding(group, m, -TERRACE_HALF_WIDTH, TERRACE_HALF_WIDTH, TERRACE_FRONT_Z - TERRACE_DEPTH, TERRACE_FRONT_Z, TERRACE_TOP);
   group.add(buildCrowd(standingCrowd([...ONLOOKERS, ...TERRACE_CROWD])));
   placeStoreProps(group, plantPlacements(), null);

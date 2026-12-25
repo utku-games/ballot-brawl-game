@@ -46,6 +46,8 @@ All notable changes to this project are documented here. The format follows
 ### Changed
 - The hit flash is a softer warm white, so a fighter who is hit keeps its costume colour instead of flashing to a
   blank white body.
+- The Rooftop skyline gains a near layer of dark towers with many lit windows in front of the hazy ones, so the city
+  reads in depth instead of as a flat pink wash.
 - Impact stars are compact and sit at chest height under every face card, shrink when two hits land close together in
   team fights (`view/starPlacement.ts`), hit sparks fly flat instead of up into the faces, and a hit kicks a puff of
   dust from the defender's feet.
