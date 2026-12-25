@@ -15,7 +15,9 @@ import type { FaceCredit } from '../roster/credits';
 import type { FighterDef } from '../roster/rosterTypes';
 import type { FinisherStyle, Gesture } from '../roster/signatureTypes';
 import type { Expression } from './faceWarp';
+import { partGeometry } from './bobbleheadParts';
 import { buildFighterRig, MARKER_FRONT, setFall, type FighterRig } from './fighterModel';
+import { MARKER_PART, type PlayerMarker } from './playerMarker';
 import { kickSpring, RESTING_SPRING, stepSpring, type SpringState } from './headSpring';
 import { computePose, launchArc, Mood, ringOutDrop, type Pose } from './poseLogic';
 import { itemParts } from './extraParts';
@@ -72,10 +74,12 @@ export class FighterView {
     this.rig.root.scale.setScalar(sizeScale);
   }
 
-  /** Shows the player marker in the given colour, or hides it for CPU fighters. */
-  setMarker(color: number | null): void {
-    this.rig.marker.visible = color !== null;
-    if (color !== null) this.rig.markerMaterial.color.setHex(color);
+  /** Shows the player marker in the given colour and shape, or hides it for CPU fighters. */
+  setMarker(mark: Readonly<PlayerMarker> | null): void {
+    this.rig.marker.visible = mark !== null;
+    if (mark === null) return;
+    this.rig.markerMaterial.color.setHex(mark.color);
+    this.rig.marker.geometry = partGeometry(MARKER_PART[mark.shape]);
   }
 
   /** Shifts the head card sideways across the screen (meters), to keep it from stacking on a neighbour's. */

@@ -1,6 +1,6 @@
 /**
  * Helpers for the menu accessibility tests: a simplified accessible-name computation and every menu screen built from
- * fixed sample data (title, audio, story with its rewarded continue, rivalry, daily, ranked, brawl, party, online, replay, training, results, pause, credits).
+ * fixed sample data (title, audio, story with its rewarded continue, rivalry, daily, ranked, keys, brawl, party, online, replay, training, results, pause, credits).
  * Each builder takes a parent element and returns the built screen, so the tests can check names, roles and reachability.
  * Only test files import this module.
  */
@@ -29,6 +29,8 @@ import { lobbyScreen, onlineMenuScreen, onlineResultScreen, statusScreen } from 
 import { partySetupScreen } from './partyScreens';
 import { categoryScreen, fighterPickScreen } from './pickScreens';
 import { rankedLadderScreen, rankedResultScreen } from './rankedScreens';
+import { keysScreen } from './keysScreen';
+import { defaultLayouts } from '../../input/keyRemap';
 import { replayEndScreen, replayErrorScreen } from './replayScreens';
 import { rivalryListScreen, rivalryResultScreen, rivalrySideScreen } from './rivalryScreens';
 import { fightResultScreen, ladderScreen, storyEndScreen } from './storyScreens';
@@ -44,7 +46,7 @@ const noop = (): void => undefined;
 
 /** Title actions that do nothing but report fixed settings. */
 export const TITLE_ACTIONS: TitleActions = {
-  onStory: noop, onRivalry: noop, onDaily: noop, onRanked: noop, onTraining: noop, onBrawl: noop, onParty: noop, onOnline: noop,
+  onStory: noop, onRivalry: noop, onDaily: noop, onRanked: noop, onKeys: noop, onToggleInputDisplay: () => true, onTraining: noop, onBrawl: noop, onParty: noop, onOnline: noop,
   onTrophies: noop, onCredits: noop, onToggleMute: () => true, onAudio: noop, onCycleControls: () => ControlScheme.Keyboard,
   onToggleMotion: () => true, onFullscreen: noop,
 };
@@ -64,7 +66,7 @@ const card = brawlCard([ROSTER[0].id, ROSTER[1].id], [ROSTER[0].id], false);
 
 /** Every menu screen, by name, built into a parent. */
 export const SCREEN_BUILDERS: Readonly<Record<string, (parent: HTMLElement) => Screen>> = {
-  title: (p) => titleScreen(p, TITLE_ACTIONS, { muted: false, controls: ControlScheme.Auto, reducedMotion: false, touch: false, offerFullscreen: true }),
+  title: (p) => titleScreen(p, TITLE_ACTIONS, { muted: false, controls: ControlScheme.Auto, reducedMotion: false, inputDisplay: false, keysHint: 'P1: WASD move.', touch: false, offerFullscreen: true }),
   category: (p) => categoryScreen(p, { [Category.Politicians]: { score: 900, rank: 'A' } }, noop, noop),
   fighterPick: (p) => fighterPickScreen(p, { title: 'Choose a fighter', fighters: ROSTER, allowRandom: true, lockReason: (d) => (d.boss ? 'Win the league' : null) }, noop, noop),
   ladder: (p) => ladderScreen(p, story(), noop, noop),
@@ -80,6 +82,7 @@ export const SCREEN_BUILDERS: Readonly<Record<string, (parent: HTMLElement) => S
   dailyResult: (p) => dailyResultScreen(p, { won: true, score: 500, best: 500, improved: true, card, replay: 'abc' }, { onAgain: noop, onMenu: noop }),
   rankedLadder: (p) => rankedLadderScreen(p, ladderView(freshLadder(SEASON), rankedFight(SEASON, 0, Tier.Bronze, null)), { onFight: noop, onBack: noop }),
   rankedResult: (p) => rankedResultScreen(p, rankedResultView(applyResult(freshLadder(SEASON), true), true), { onAgain: noop, onLadder: noop, onMenu: noop }),
+  keys: (p) => keysScreen(p, { layouts: defaultLayouts(), listening: null, message: '' }, { onPick: noop, onReset: noop, onBack: noop }),
   brawlSetup: (p) => brawlSetupScreen(p, togglePlayerTwo(defaultBrawl(ArenaKind.Parliament), 1, 0), { onChange: noop, onPickFighter: noop, onStart: noop, onBack: noop }),
   partySetup: (p) => partySetupScreen(p, defaultParty(ArenaKind.Rooftop), { onChange: noop, onPickFighter: noop, onStart: noop, onBack: noop }),
   brawlResult: (p) => brawlResultScreen(p, 'LEFT TEAM WINS!', card, 'abc', ACTIONS3),

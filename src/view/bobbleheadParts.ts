@@ -15,7 +15,7 @@ const RADIAL_SEGMENTS = 10;
 const HAND_SCALE = 1.5;
 
 export type BodyPart = 'limb' | 'leg' | 'torso' | 'neck' | 'hand' | 'shoe';
-export type SharedPart = 'star' | 'marker' | 'shadow';
+export type SharedPart = 'star' | 'marker' | 'markerTwo' | 'shadow';
 
 function buildBody(d: Readonly<BodyDims>): Record<BodyPart, THREE.BufferGeometry> {
   const limb = new THREE.CapsuleGeometry(d.limbRadius, d.armLength - d.limbRadius * 2, CAPSULE_SEGMENTS, RADIAL_SEGMENTS);
@@ -47,11 +47,17 @@ export function bodyGeometry(build: Build, dims: Readonly<BodyDims>, name: BodyP
   return set[name];
 }
 
-/** The player marker: a small flat arrowhead lying on the floor in front of the ring, pointing at the fighter, meters. */
+/**
+ * The player marker: a small flat arrowhead lying on the floor in front of the ring, pointing at the fighter, meters.
+ * Player 1's is a triangle and Player 2's a diamond (a four-sided point), so the two never differ by colour alone.
+ */
 const MARKER_RADIUS = 0.1;
 const MARKER_LENGTH = 0.2;
 /** Height kept of the arrowhead's thickness, so it lies flat. */
 const MARKER_FLATTEN = 0.3;
+/** Sides of Player 1's (triangle) and Player 2's (diamond) marker point. */
+const MARKER_SIDES_ONE = 3;
+const MARKER_SIDES_TWO = 4;
 /** The soft contact shadow disc under each fighter, meters and segments. */
 const SHADOW_RADIUS = 0.62;
 const SHADOW_SEGMENTS = 24;
@@ -76,7 +82,8 @@ let shared: Record<SharedPart, THREE.BufferGeometry> | null = null;
 export function partGeometry(name: SharedPart): THREE.BufferGeometry {
   shared ??= {
     star: new THREE.OctahedronGeometry(0.07),
-    marker: new THREE.ConeGeometry(MARKER_RADIUS, MARKER_LENGTH, 3).rotateX(-Math.PI / 2).scale(1, MARKER_FLATTEN, 1),
+    marker: new THREE.ConeGeometry(MARKER_RADIUS, MARKER_LENGTH, MARKER_SIDES_ONE).rotateX(-Math.PI / 2).scale(1, MARKER_FLATTEN, 1),
+    markerTwo: new THREE.ConeGeometry(MARKER_RADIUS, MARKER_LENGTH, MARKER_SIDES_TWO).rotateX(-Math.PI / 2).scale(1, MARKER_FLATTEN, 1),
     shadow: softDisc(),
   };
   return shared[name];

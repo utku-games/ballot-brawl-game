@@ -30,6 +30,7 @@ import { ExtrasView } from './extrasView';
 import { HAZARD_SOURCE } from '../fight/hazards';
 import { useArenaEnvironment } from './renderLook';
 import { spreadCards } from './cardSpread';
+import type { PlayerMarker } from './playerMarker';
 
 /** Scratch vectors for the head-card spread. */
 const screenRight = new THREE.Vector3();
@@ -110,8 +111,8 @@ export class MatchView {
     for (const fv of this.fighters.values()) fv.setIntro(on);
   }
 
-  /** Marks player-controlled fighters with a floating arrow of the player's colour. */
-  setMarkers(markers: ReadonlyMap<string, number>): void {
+  /** Marks player-controlled fighters with a floor marker of the player's colour and shape. */
+  setMarkers(markers: ReadonlyMap<string, Readonly<PlayerMarker>>): void {
     for (const [slot, fv] of this.fighters) fv.setMarker(markers.get(slot) ?? null);
   }
 

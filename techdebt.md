@@ -108,8 +108,8 @@ markers in `src/` or `scripts/`, no source file over 500 lines and no function o
 - Accessibility (see `docs/accessibility.md`): a gamepad cannot type a room code (no on-screen keyboard), and the
   replay and Training bars over a running fight are reached by mouse, touch or Tab only, not by the gamepad. Gamepad B
   is the taunt button, so the keyboard's taunt key (H) also means Back in menus. Locked fighters are disabled buttons,
-  so keyboard users cannot focus one to hear why it is locked. The floating P1/P2 arrow over a fighter still differs
-  by colour only (the HUD row has a P1/P2 tag). Reduced motion does not tone down hit sparks or the flying knockout
+  so keyboard users cannot focus one to hear why it is locked. Only keyboard keys can be remapped, not gamepad
+  buttons, and the input display shows Player 1 only. Reduced motion does not tone down hit sparks or the flying knockout
   arc, and online each page applies its own setting (the host's slow motion sets the fight's pace). Nothing has been
   tried with a real screen reader or gamepad yet; spatial focus moves are covered by unit tests only.
 - Audio settings: `src/audio/audioMixer.ts` rebuilds the engine `SynthAudio` graph (compressor, master and bus gains)
