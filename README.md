@@ -21,7 +21,9 @@ own body types and costumes, five arenas. See
   or heavy hits. Won rivalries are marked as settled.
 - **Training**: pick a fighter and practise on a dummy that never goes down (it can stand, block, walk or fight back);
   the pause menu opens the fighter's move list with the inputs for your controls, fills the power meter for the
-  finisher and shows combo damage.
+  finisher and shows combo damage. Each fighter has six **combo trials** on the Training bar, from chaining two hits
+  to landing its own kit move, signature special and finisher; cleared trials are saved, and **Next combo trial** on
+  the pause menu skips ahead.
 - **Daily Challenge**: one fight a day, the same for everyone (fighter, opponents, arena and twist), scored and
   shareable, with your best of the day saved.
 - **Party**: a free-for-all for three or four fighters, each on their own side; the last one standing wins. Every

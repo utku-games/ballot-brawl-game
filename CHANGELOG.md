@@ -13,6 +13,11 @@ All notable changes to this project are documented here. The format follows
   one-use secret ticket at the start (`net/rejoinBook.ts`, new `Ticket`, `Rejoin` and `Resume` messages; protocol
   version 8, so older pages are turned away by their Hello).
 - Guests now see the hold banner when the fight waits for another guest whose page is hidden, not only for the host.
+- **Combo trials** in Training: six goals per fighter built from its own moves (two-hit chain, three- and four-hit
+  combos, its forward kit move, its signature special and its finisher), shown on the Training bar and saved per fighter
+  in local storage (`game/training/comboTrials.ts`, `game/trialSave.ts`). Counter specials tell you to set the dummy
+  to CPU attacks; **Next combo trial** on the pause menu skips ahead. A test clears all six for every fighter in
+  simulated Training.
 
 ### Changed
 - The host closes a guest's half-open connection whose data channel never opens in time, and mid-match it turns
