@@ -1,7 +1,7 @@
 /**
  * The Rooftop's set: the open fighting slab with its safety-yellow edge, a worn concrete surface with a painted helipad,
  * lower neighbouring roofs dressed with rooftop plant from the asset store, a lower terrace behind the slab where a crowd
- * stands at the rail to watch, and a painted sunset skyline in two layers.
+ * stands at the rail to watch under a festoon of bulbs, lit facades (rooftopDressing.ts) and a painted sunset skyline in two layers.
  * The neighbouring roofs and the terrace sit well away from the slab, so fighters knocked off still fall clear of them.
  * buildRooftopSet adds the pieces to the arena group; nothing here animates.
  */
@@ -16,6 +16,7 @@ import type { SunsetSpec } from './sunsetPaint';
 import { placeStoreProps, type PropPlacement } from './stageProps';
 import { standingCrowd, type StandingRow } from './crowdLayout';
 import { buildCrowd } from './crowdView';
+import { dressRooftop } from './rooftopDressing';
 
 const HALF = 2;
 /** Depth of the platform slab and the width of its painted edge line, meters. */
@@ -141,4 +142,8 @@ export function buildRooftopSet(group: THREE.Group, _style: ArenaStyle, m: Arena
   addBuilding(group, m, -TERRACE_HALF_WIDTH, TERRACE_HALF_WIDTH, TERRACE_FRONT_Z - TERRACE_DEPTH, TERRACE_FRONT_Z, TERRACE_TOP);
   group.add(buildCrowd(standingCrowd([...ONLOOKERS, ...TERRACE_CROWD])));
   placeStoreProps(group, plantPlacements(), null);
+  dressRooftop(group, {
+    terraceTop: TERRACE_TOP, terraceFrontZ: TERRACE_FRONT_Z, terraceHalfWidth: TERRACE_HALF_WIDTH, parapet: PARAPET,
+    sideTop: SIDE_ROOF_TOP, sideInnerX: SIDE_INNER_X, sideBackZ: BACK_FRONT_Z, sideFrontZ: SIDE_ROOF_FRONT,
+  }, m);
 }

@@ -25,10 +25,13 @@ beforeEach(() => { canvas = installFakeCanvas(); });
 afterEach(() => { canvas.restore(); });
 
 /** Meshes whose material shows a canvas screen. */
+/** The Rooftop's facade cards glow through an emissive map too, but they are painted once and never change. */
+const STATIC_GLOW = 'facade_card';
+
 function screens(group: THREE.Group): THREE.Mesh[] {
   const out: THREE.Mesh[] = [];
   group.traverse((o) => {
-    if (o instanceof THREE.Mesh && (o.material as THREE.MeshStandardMaterial).emissiveMap) out.push(o);
+    if (o instanceof THREE.Mesh && o.name !== STATIC_GLOW && (o.material as THREE.MeshStandardMaterial).emissiveMap) out.push(o);
   });
   return out;
 }
