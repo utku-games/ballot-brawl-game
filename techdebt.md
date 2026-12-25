@@ -36,7 +36,7 @@ markers in `src/` or `scripts/`, no source file over 500 lines and no function o
 ## Code and tests
 
 - Press buffer (`src/fight/pressBuffer.ts`, 2026-12-07): tested in the simulation and checked by hand with mouse
-  taps in a phone-sized frame; not yet felt on a real phone. `MatchSession` itself has no unit tests: the carrying
+  taps in a phone-sized frame; not yet felt on a real phone. The left-handed layout, press buzz, wake lock and portrait hint (2026-12-25) are tested on jsdom only, and the 30 fps phone measurement is still to be made. `MatchSession` itself has no unit tests: the carrying
   of presses between ticks is tested in `pendingFrames.test.ts`, and its wiring was checked in a browser only. CPU inputs go through the same buffer. A press buffered
   on a fighter that is swapped away from in that 0.15 s window still fires for that fighter, now CPU controlled.
 

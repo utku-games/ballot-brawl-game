@@ -1,7 +1,8 @@
 /**
  * Pure rules for the floating touch joystick: the thumb's offset from where it landed becomes a stick vector.
  * The stick appears wherever the left thumb touches down, so players never hunt for a fixed pad on a small screen.
- * A small deadzone stops a resting thumb from creeping, and the remaining travel is rescaled to 0..1.
+ * A small deadzone stops a resting thumb from creeping, and the remaining travel is rescaled to 0..1; the left-handed
+ * layout mirrors the zones, so the stick takes the right half.
  */
 
 /** Fraction of the screen width, from the left, where a touch starts the joystick instead of a button. */
@@ -16,9 +17,14 @@ export interface ScreenPoint {
   y: number;
 }
 
-export function inStickZone(x: number, screenWidth: number): boolean {
-  return x < screenWidth * STICK_ZONE_FRACTION;
+/** True when a touch at x starts the joystick: the left half, or the right half in the left-handed layout. */
+export function inStickZone(x: number, screenWidth: number, leftHanded: boolean): boolean {
+  const left = x < screenWidth * STICK_ZONE_FRACTION;
+  return leftHanded ? !left : left;
 }
+
+/** Milliseconds a fight button press buzzes on phones that can vibrate. */
+export const PRESS_BUZZ_MS = 12;
 
 /** Knob offset from the anchor, clamped to the stick radius, for drawing. */
 export function knobOffset(anchor: Readonly<ScreenPoint>, thumb: Readonly<ScreenPoint>): ScreenPoint {

@@ -49,6 +49,7 @@ import { activeLayouts, setActiveLayouts } from '../input/keyBindings';
 import { keysHint } from '../input/keyRemap';
 import { InputHistory } from '../input/inputHistory';
 import { InputDisplay } from '../ui/inputDisplay';
+import { browserWakeLock, ScreenWakeLock } from '../ui/screenWakeLock';
 import { rewardLines } from '../ranked/rankedView';
 import { ReplayFlow } from './replayFlow';
 import { TrainingFlow } from './trainingFlow';
@@ -104,6 +105,8 @@ export class GameApp {
   private readonly inputHistory = new InputHistory();
   private readonly inputDisplay: InputDisplay;
   private inputShown = false;
+  /** Keeps a phone's screen on during matches. */
+  private readonly wakeLock = new ScreenWakeLock(browserWakeLock());
   private readonly story: StoryFlow;
   private readonly replays: ReplayFlow;
   private readonly training: TrainingFlow;
@@ -117,6 +120,7 @@ export class GameApp {
     setActiveLayouts(loadKeys());
     this.keys = new KeysFlow({ show: (make, arena) => this.show(make, arena) }, window);
     this.inputDisplay = new InputDisplay(deps.container);
+    deps.touch?.setLeftHanded(this.save.leftHanded === true);
     this.backdrop = new MenuBackdrop(deps.renderer);
     this.audioSettings = new AudioSettingsFlow(this.save, deps.audio, { show: (make, arena) => this.show(make, arena), showOverlay: (make) => this.showOverlay(make) });
     this.nav = new MenuNavigator(() => deps.audio.play(Sfx.MenuMove));
@@ -207,6 +211,7 @@ export class GameApp {
     const frames = this.deps.hub.poll();
     this.controls.update(this.save.controls, this.deps.hub.lastDevice);
     this.updateInputDisplay(frames[PlayerId.One]);
+    this.wakeLock.want(this.session !== null, !document.hidden);
     if (this.session && !this.overlay) this.session.frame(dt, frames);
     else if (this.session?.online) this.session.frame(dt, IDLE_FRAMES);
     else if (this.session) this.session.frame(0, frames);
@@ -335,9 +340,10 @@ export class GameApp {
       onToggleMotion: () => this.toggleMotion(),
       onKeys: () => this.keys.open(() => this.showTitle()),
       onToggleInputDisplay: () => this.toggleInputDisplay(),
+      onToggleLeftHanded: () => this.toggleLeftHanded(),
       onFullscreen: () => void this.goFullscreen(),
     }, { muted: this.save.muted, controls: this.save.controls, reducedMotion: this.reducedMotion(), touch,
-      inputDisplay: this.save.inputDisplay === true, keysHint: keysHint(activeLayouts()),
+      inputDisplay: this.save.inputDisplay === true, leftHanded: this.save.leftHanded === true, keysHint: keysHint(activeLayouts()),
       offerFullscreen: touch && !isFullscreen() && !isInstalledApp() }), ArenaKind.Parliament);
   }
 
@@ -357,6 +363,14 @@ export class GameApp {
   /** True when match effects and menu animations are reduced: the saved choice, else the system preference. */
   private reducedMotion(): boolean {
     return isReducedMotion(this.save.motion ?? DEFAULT_MOTION, window.matchMedia(REDUCED_MOTION_QUERY).matches);
+  }
+
+  /** Flips the touch layout, applies it to the touch controls, saves it and returns whether it is now left-handed. */
+  private toggleLeftHanded(): boolean {
+    this.save.leftHanded = this.save.leftHanded !== true;
+    storeSave(this.save);
+    this.deps.touch?.setLeftHanded(this.save.leftHanded);
+    return this.save.leftHanded;
   }
 
   /** Flips the Input display setting, saves it and returns whether it is now on. */

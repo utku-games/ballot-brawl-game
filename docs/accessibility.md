@@ -90,7 +90,8 @@ protanopia, deuteranopia and tritanopia, every pair stays at least 25 CIELAB uni
   (the pause menu offers the same actions in Training).
 - Gamepad B is the taunt button, so the keyboard's taunt key (H) also goes back in menus.
 - Locked fighters cannot take focus, so keyboard users do not hear why they are locked (screen reader browsing does).
-- Only keyboard keys can be remapped; gamepad buttons and the touch layout are fixed.
+- Only keyboard keys can be remapped; gamepad buttons are fixed, and the touch layout can only be mirrored for
+  left-handed play.
 - The input display shows Player 1 only.
 - Reduced motion leaves the hit sparks and the flying knockout arc as they are.
 - Captions are visual only: they are not sent to the live region, since the fight cannot be played with a screen reader.
