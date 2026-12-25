@@ -18,6 +18,10 @@ All notable changes to this project are documented here. The format follows
   in local storage (`game/training/comboTrials.ts`, `game/trialSave.ts`). Counter specials tell you to set the dummy
   to CPU attacks; **Next combo trial** on the pause menu skips ahead. A test clears all six for every fighter in
   simulated Training.
+- **Ranked**: a local ladder against the CPU with six tiers (Bronze to Champion), rank points with a streak bonus, tier
+  floors that a loss never drops you below, and a CPU that gets harder by tier (`src/ranked/`). Each UTC month is a
+  season; its best tier becomes a reward title on the ladder and Trophies screens and half the points carry over.
+  Stored on the device only (`game/rankedSave.ts`), with no accounts or servers.
 
 ### Changed
 - The host closes a guest's half-open connection whose data channel never opens in time, and mid-match it turns

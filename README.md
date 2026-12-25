@@ -9,7 +9,7 @@ anyone depicted. There is no gore: knocked-out fighters just fall over.
 
 ## Status
 
-Playable: Story, Rivalry Battles, Daily Challenge, Training, Brawl, Party and Online, 60 fighters with their
+Playable: Story, Rivalry Battles, Daily Challenge, Ranked, Training, Brawl, Party and Online, 60 fighters with their
 own body types and costumes, five arenas. See
 [ROADMAP.md](ROADMAP.md).
 
@@ -26,6 +26,11 @@ own body types and costumes, five arenas. See
   the pause menu skips ahead.
 - **Daily Challenge**: one fight a day, the same for everyone (fighter, opponents, arena and twist), scored and
   shareable, with your best of the day saved.
+- **Ranked**: a ladder of one-on-one fights against the CPU, from Bronze through Silver, Gold, Platinum and Diamond to
+  Champion. A win earns rank points (more on a winning streak), a loss costs some but never drops you out of your
+  tier, and the CPU gets tougher as you climb. Each UTC month is a season: when it ends, your best tier becomes a
+  season reward title kept on the ladder and Trophies screens, and half your points carry over. Everything is kept on
+  your device; there are no accounts or servers.
 - **Party**: a free-for-all for three or four fighters, each on their own side; the last one standing wins. Every
   slot can be Player 1, Player 2 or CPU, with items and hazards and any arena (The Rooftop adds ring-outs).
 - **Brawl**: 1v1 up to 4v4, every slot set to Player 1, Player 2 or CPU. Pick The Rooftop arena for ring-outs:
