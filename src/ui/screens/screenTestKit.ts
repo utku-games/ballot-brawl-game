@@ -82,7 +82,7 @@ export const SCREEN_BUILDERS: Readonly<Record<string, (parent: HTMLElement) => S
   credits: (p) => creditsScreen(p, noop),
   fullscreenHelp: (p) => fullscreenHelpScreen(p, noop),
   trophies: (p) => trophiesScreen(p, { leaguesWon: [Category.Politicians], rivalriesWon: [] }, noop),
-  onlineMenu: (p) => onlineMenuScreen(p, 'Connection lost', { onHost: noop, onJoin: noop, onBack: noop }),
+  onlineMenu: (p) => onlineMenuScreen(p, 'Connection lost', { onHost: noop, onQuick: noop, onJoin: noop, onRejoin: noop, onBack: noop }),
   onlineStatus: (p) => statusScreen(p, 'Connecting', 'Looking for the room...', 'Cancel', noop),
   lobby: (p) => lobbyScreen(p, {
     host: true, code: 'ABCD', mine: ROSTER[0].id, modeLabel: '1v1', canStart: false, waiting: 'Waiting for a guest', arena: ArenaKind.Rooftop, extras: true,

@@ -3,7 +3,8 @@
  * joining one, and a connection that sends and receives protocol messages over a reliable WebRTC data channel.
  * PeerJS is loaded on demand, so local play never downloads it, and it uses the signalling and ICE servers from the
  * build settings (net/netConfig.ts), which default to PeerJS's free public ones.
- * Failures, including a connection that never opens in time, become a LinkFailure the online screens explain.
+ * Failures, including a connection that never opens in time, become a LinkFailure the online screens explain; the host
+ * also drops a guest's half-open connection whose data channel never opens.
  */
 import type { DataConnection, Peer } from 'peerjs';
 import { GameError } from '../core/errors';
@@ -114,10 +115,13 @@ export class PeerConnection {
 export class HostedRoom {
   constructor(private readonly peer: Peer) {}
 
-  /** Calls onGuest with each guest's connection once it is open. */
+  /** Calls onGuest with each guest's connection once it is open; one that does not open in time is closed. */
   onGuest(onGuest: (conn: PeerConnection) => void): void {
     this.peer.on('connection', (conn) => {
-      conn.on('open', () => onGuest(new PeerConnection(this.peer, conn, false)));
+      const deadline = new ConnectDeadline(ConnectStage.Channel, scheduleTimer, () => conn.close());
+      conn.on('open', () => {
+        if (deadline.settle()) onGuest(new PeerConnection(this.peer, conn, false));
+      });
     });
   }
 
@@ -133,7 +137,12 @@ export class HostedRoom {
 
 /** Opens a room under code; rejects with NetLinkError (CodeTaken when someone already holds it). */
 export async function openRoom(code: string): Promise<HostedRoom> {
-  return new HostedRoom(await createPeer(peerIdFor(code)));
+  return openRoomAt(peerIdFor(code));
+}
+
+/** Opens a room under a PeerJS id (a room code's id or a quick-match slot's). */
+export async function openRoomAt(peerId: string): Promise<HostedRoom> {
+  return new HostedRoom(await createPeer(peerId));
 }
 
 /**
@@ -141,9 +150,14 @@ export async function openRoom(code: string): Promise<HostedRoom> {
  * channel does not open in time, usually because a strict network blocks the route and no relay got through).
  */
 export async function joinRoom(code: string): Promise<PeerConnection> {
+  return joinRoomAt(peerIdFor(code));
+}
+
+/** Joins the room under a PeerJS id, failing as joinRoom does. */
+export async function joinRoomAt(peerId: string): Promise<PeerConnection> {
   const peer = await createPeer(null);
   return new Promise((resolve, reject) => {
-    const conn = peer.connect(peerIdFor(code), { reliable: true, serialization: SERIALIZATION_JSON });
+    const conn = peer.connect(peerId, { reliable: true, serialization: SERIALIZATION_JSON });
     const fail = (failure: LinkFailure): void => {
       peer.destroy();
       reject(new NetLinkError(failure));

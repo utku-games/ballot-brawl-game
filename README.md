@@ -9,7 +9,7 @@ anyone depicted. There is no gore: knocked-out fighters just fall over.
 
 ## Status
 
-Playable: Story, Rivalry Battles, Daily Challenge, Training, Brawl, Party and Online (beta), 60 fighters with their
+Playable: Story, Rivalry Battles, Daily Challenge, Training, Brawl, Party and Online, 60 fighters with their
 own body types and costumes, five arenas. See
 [ROADMAP.md](ROADMAP.md).
 
@@ -37,12 +37,14 @@ own body types and costumes, five arenas. See
   screen tracks leagues won, rivalries settled and bosses unlocked. The score comes from the damage you take
   across the run (plus stage clears and perfect fights), with an S to D rank and a saved best score.
 
-## Online (beta)
+## Online
 
 Online play connects up to four browsers directly (WebRTC through [PeerJS](https://peerjs.com) and its free public
 signalling server; no game server of our own) for a 1v1, a 2v2 or a Party, with CPU fighters in any free slots.
 One player hosts a room and shares the code or the invite link, the others join; everyone picks a fighter and the
-host picks the mode and arena. The host's page runs the fight and streams every
+host picks the mode and arena. **Quick match** finds a 1v1 opponent in a public room without sharing a code.
+If your connection drops during a 2v2 or Party, the CPU plays your fighter and the online menu offers
+**Rejoin the fight**, which puts you back on your fighter while the match is still running. The host's page runs the fight and streams every
 tick to the guests, which send their controls back, so guests feel the network delay and the host does not.
 A few strict networks (some offices and mobile carriers) block direct connections; a TURN relay fixes that (see
 [docs/online-relay.md](docs/online-relay.md)).

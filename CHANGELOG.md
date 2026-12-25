@@ -5,6 +5,22 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- Online play is out of beta. **Quick match** on the online menu finds a 1v1 opponent in one of six public rooms per
+  game version (`net/quickMatch.ts`): it joins a waiting player, opens an empty room and waits, or moves on from a full one.
+- **Rejoin the fight**: in a 2v2 or Party, a guest whose connection drops mid-match is offered Rejoin on the online
+  menu and gets its own fighter back from the CPU while the match is still running. The host gives every guest a
+  one-use secret ticket at the start (`net/rejoinBook.ts`, new `Ticket`, `Rejoin` and `Resume` messages; protocol
+  version 8, so older pages are turned away by their Hello).
+- Guests now see the hold banner when the fight waits for another guest whose page is hidden, not only for the host.
+
+### Changed
+- The host closes a guest's half-open connection whose data channel never opens in time, and mid-match it turns
+  away any newcomer that is not a dropped guest with its ticket.
+- The online flow is split so each part has room under 500 lines: `onlineRoomCore.ts` (lobby, offers, matches,
+  drops), `onlineFlow.ts` (menu, host, join, quick match, rejoin) and `onlineConnect.ts` (the PeerJS connect calls);
+  the online tests share `onlineTestKit.ts`. The web build is 2.86 MB gzip (budget under 5).
+
 ## [0.35.0] - 2026-12-24
 
 ### Added

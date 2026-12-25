@@ -74,7 +74,7 @@ export function titleScreen(parent: HTMLElement, actions: TitleActions, settings
   button(col, 'Training', actions.onTraining);
   button(col, 'Brawl (up to 4v4)', actions.onBrawl);
   button(col, 'Party (free-for-all)', actions.onParty);
-  if (TARGET.online) button(col, 'Online 1v1 (beta)', actions.onOnline);
+  if (TARGET.online) button(col, 'Online', actions.onOnline);
   button(col, 'Trophies', actions.onTrophies);
   button(col, 'Credits', actions.onCredits);
   settingsRow(col, actions, settings);

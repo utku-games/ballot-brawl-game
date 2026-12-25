@@ -117,7 +117,19 @@ engine `FixedStepClock`; frame data is counted in ticks.
   See `docs/online-relay.md`.
 - Drops: a guest that leaves or goes silent closes a 1v1 room as before; in 2v2 and Party its seat frees up in the
   lobby, and mid-match its fighter is handed to the CPU while the match goes on. The host leaving ends the room for
-  every guest. The host holds the fight while any guest's page is hidden.
+  every guest. The host holds the fight while any guest's page is hidden, and tells each guest (`Away`) whenever the
+  fight is held for the host or for another guest, so every page shows the banner.
+- Rejoin (protocol 8): at the start of a 2v2 or Party the host gives each guest a secret `Ticket`
+  (`net/rejoinBook.ts`, pure). A guest whose link drops mid-match is offered Rejoin on the online menu; its new link
+  sends `Rejoin` with seat and ticket, and the host gives that seat its fighter back and sends `Resume` with the
+  running lineup. A ticket works once, only after its seat dropped, and is void once the room is back in the lobby;
+  mid-match the host turns every other newcomer away with `Full`. A 1v1 still ends when either side drops.
+- Quick match (`net/quickMatch.ts`, pure): a handful of public PeerJS ids per protocol version act as open 1v1 rooms.
+  The searcher joins slot 0, hosts it when nobody holds it, moves on from a full or unreachable one and joins a slot
+  another searcher claimed a moment before. The host also closes a guest's half-open connection whose data channel
+  never opens in time.
+- Flow layout: `game/onlineRoomCore.ts` holds the lobby, offers, matches and drops; `game/onlineFlow.ts` extends it
+  with the menu, hosting, joining, quick match and rejoin; `game/onlineConnect.ts` wraps the PeerJS connect calls.
 
 ## Accessibility
 
