@@ -51,11 +51,8 @@ All notable changes to this project are documented here. The format follows
   dust from the defender's feet.
 - Strike keys read at a glance: a punch pulls its arm in at the end of the wind-up and snaps it long on the first
   active frame, and a kick does the same with its leg (`view/strikeStretch.ts`).
-- Costumes are painted cloth: soft fold bands and a fine weave shade every costume part in the fighter's own rest pose
-  (`view/clothShading.ts`), leaving faces, hands and hair clean, so white and plain outfits no longer read as
-  untextured.
-- Each stage dresses its own crowd: the Chamber benches wear richer suits and the Polling Station stand bright
-  election-day casuals (`view/crowdLayout.ts`), so the back rows no longer read as identical grey figures.
+- Each stage dresses its own crowd: the Chamber benches wear richer suits and the Polling Station stand
+  election-day casuals in the hall's brick, red, blue and mustard (`view/crowdLayout.ts`), so the back rows no longer read as identical grey figures.
 - The Polling Station is framed for the match camera: booths, tally board and bunting move into view and clear of the
   HUD, the booths are painted plywood with notices and the board a chalkboard with tally marks (`view/hallPaint.ts`),
   and the spectator stand is packed tighter up to the booths.

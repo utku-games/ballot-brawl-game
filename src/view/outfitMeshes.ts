@@ -2,8 +2,7 @@
  * Turns pure costume part specs into Three.js meshes on the fighter rig, and owns each fighter's materials.
  * Primitive geometry is shared by every fighter at unit size and scaled per part; banded toon materials on the one fighter ramp are cached
  * per fighter by bands and colour, never shared across fighters, so a hit flash only lights up the fighter that was hit.
- * A part naming a rig point that does not exist raises RigBuildError instead of silently disappearing; the merged,
- * vertex-painted material gets the painted cloth shading, which leaves the skin and hair materials' parts clean.
+ * A part naming a rig point that does not exist raises RigBuildError instead of silently disappearing.
  */
 import * as THREE from 'three';
 import { RigBuildError } from '../core/errors';
@@ -11,7 +10,6 @@ import { Build, Headwear, Neckwear, Outfit, Prop } from '../roster/lookTypes';
 import type { FighterLook } from '../roster/rosterTypes';
 import { Anchor, ColorSlot, Shape, type Paint, type PartSpec } from './partSpec';
 import { FIGHTER_BANDS, type ToonBands } from './surfaceLooks';
-import { addClothShading } from './clothShading';
 import { createFighterMaterial, type FighterMaterial } from './toonMaterials';
 
 /** Trousers are the main colour darkened by this factor. */
@@ -24,8 +22,6 @@ export class MaterialSet {
   private readonly byColor = new Map<string, FighterMaterial>();
   private readonly bandsByMaterial = new Map<FighterMaterial, Readonly<ToonBands>>();
   private readonly painted = new Map<string, FighterMaterial>();
-  /** Materials made for the skin and hair slots, which the cloth shading leaves clean. */
-  private readonly bare = new Set<FighterMaterial>();
   private readonly slots: Readonly<Record<Exclude<ColorSlot, ColorSlot.Fixed>, number>>;
 
   constructor(look: Readonly<FighterLook>, tone: number) {
@@ -49,13 +45,7 @@ export class MaterialSet {
       this.byColor.set(key, m);
       this.bandsByMaterial.set(m, bands);
     }
-    if (paint === ColorSlot.Skin || paint === ColorSlot.Hair) this.bare.add(m);
     return m;
-  }
-
-  /** The cloth shading weight of a material of this set: 0 for skin and hair, 1 for costume and props. */
-  clothWeight(material: FighterMaterial): number {
-    return this.bare.has(material) ? 0 : 1;
   }
 
   /** True for a costume material this set made (not a merged, vertex-painted one). */
@@ -77,7 +67,6 @@ export class MaterialSet {
     if (!m) {
       m = createFighterMaterial(WHITE, bands);
       m.vertexColors = true;
-      addClothShading(m);
       this.painted.set(key, m);
     }
     return m;

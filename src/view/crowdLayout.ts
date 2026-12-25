@@ -69,8 +69,9 @@ export function standingCrowd(rows: readonly StandingRow[]): Seat[] {
 
 /** Politicians' suits for the Chamber benches: deep, saturated navy, burgundy, forest and plum, with camel and slate. */
 export const SUIT_COLORS: readonly number[] = [0x22365e, 0x6a2433, 0x24503a, 0x33363e, 0x9a7448, 0x2e4f9a, 0x5a2e5e, 0x4a5a6e];
-/** Election-day voters for the Polling Station stand: bright casual tops in the hall's red and blue and more. */
-export const VOTER_COLORS: readonly number[] = [0xd8483a, 0x2f6fd0, 0xe8b33a, 0x3a9a6a, 0xe86a9a, 0xf0e8d8, 0x7a4aa8, 0x3ab0c8, 0xd87a2a];
+/** Election-day voters for the Polling Station stand: casual tops biased to the hall's brick, bunting red and blue,
+ * mustard and cream, a step less saturated than the fighters' shirts so the crowd never competes with them. */
+export const VOTER_COLORS: readonly number[] = [0xb8483e, 0x3a62a8, 0xc89a40, 0x4a7a5a, 0xa85a5a, 0xe2d6c0, 0x6a5a88, 0x4a8a98, 0xb86a3a];
 export const SKIN_TONES: readonly number[] = [0xf1c7a6, 0xe0a87e, 0xc68a5e, 0x9a6440, 0x6e452a, 0xf6d5bd];
 /** Share of seats left empty, so the benches read as a real, slightly patchy sitting. */
 export const EMPTY_SHARE = 0.15;
