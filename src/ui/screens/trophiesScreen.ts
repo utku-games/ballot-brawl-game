@@ -1,14 +1,15 @@
 /**
  * The Trophies screen: story leagues won, rivalries settled and the bosses those wins unlocked.
  * Every league shows its boss portrait, in colour once beaten and greyed out with a hint until then.
- * It only reads the saved progress through the pure unlock rules.
+ * It only reads the saved progress through the pure unlock rules, and lists the Ranked season rewards it is given.
  */
 import { make } from '@utku/engine';
 import { lockReason, trophies, type Progress } from '../../game/unlocks';
 import { bossOf, CATEGORY_LABEL, CATEGORY_ORDER } from '../../roster/roster';
 import { button, focusFirst, markBack, openScreen, portrait, type Screen } from '../screenKit';
 
-export function trophiesScreen(parent: HTMLElement, progress: Readonly<Progress>, onBack: () => void): Screen {
+/** rankedRewards holds one line per Ranked season reward, newest first. */
+export function trophiesScreen(parent: HTMLElement, progress: Readonly<Progress>, rankedRewards: readonly string[], onBack: () => void): Screen {
   const root = openScreen(parent, false);
   make('h2', '', 'Trophies', root);
   const t = trophies(progress);
@@ -25,6 +26,8 @@ export function trophiesScreen(parent: HTMLElement, progress: Readonly<Progress>
     make('div', 'card-nick', boss.name, card);
     make('div', 'card-best', reason ?? 'Unlocked', card);
   }
+  make('p', 'tagline', `Ranked season rewards: ${rankedRewards.length}`, root);
+  for (const line of rankedRewards) make('p', '', line, root);
   markBack(button(root, 'Back', onBack, 'small'));
   focusFirst(root);
   return { root };

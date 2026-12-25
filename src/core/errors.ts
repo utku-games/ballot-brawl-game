@@ -25,6 +25,9 @@ export class NetConfigError extends GameError {}
 /** A daily challenge date is not a valid UTC calendar date in YYYY-MM-DD form. */
 export class DailyChallengeError extends GameError {}
 
+/** A Ranked date or season key is malformed. */
+export class RankedError extends GameError {}
+
 /** Why a shared replay link cannot be played. */
 export enum ReplayFailure {
   /** The link is longer than any replay the game writes. */

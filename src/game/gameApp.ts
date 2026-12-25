@@ -1,7 +1,7 @@
 /**
  * The game's top-level state machine: title, rivalry battles, matches, pause and credits; Brawl and Party run through
  * BrawlFlow, Story through StoryFlow, Audio settings through AudioSettingsFlow, online duels through OnlineFlow, the Daily
- * Challenge through DailyFlow, shared replays through ReplayFlow and Training (with the move list, also offered by the pause menu) through TrainingFlow.
+ * Challenge through DailyFlow, the Ranked ladder through RankedFlow, shared replays through ReplayFlow and Training (with the move list, also offered by the pause menu) through TrainingFlow.
  * It owns the current screen or match session, the menu backdrop and the save data, and routes each frame to whichever is active.
  * Menus are navigable by mouse, touch, keyboard and gamepad through the MenuNavigator; touch fight buttons appear only
  * during matches, the Reduced motion setting (default from the system) tones down each match's effects, and inPlay
@@ -42,6 +42,8 @@ import type { MatchRules } from './matchRules';
 import { MatchSession, type MatchOutcome } from './matchSession';
 import { OnlineFlow } from './onlineFlow';
 import { DailyFlow } from './dailyFlow';
+import { RankedFlow } from './rankedFlow';
+import { rewardLines } from '../ranked/rankedView';
 import { ReplayFlow } from './replayFlow';
 import { TrainingFlow } from './trainingFlow';
 import { AudioSettingsFlow } from './audioSettingsFlow';
@@ -90,6 +92,7 @@ export class GameApp {
   private readonly nav: MenuNavigator;
   private readonly online: OnlineFlow;
   private readonly daily: DailyFlow;
+  private readonly ranked: RankedFlow;
   private readonly story: StoryFlow;
   private readonly replays: ReplayFlow;
   private readonly training: TrainingFlow;
@@ -116,6 +119,15 @@ export class GameApp {
       show: (make, arena) => this.show(make, arena),
       showOverlay: (make) => this.showOverlay(make),
       startMatch: (plan, onEnd) => this.startMatch(plan, onEnd),
+      showTitle: () => this.showTitle(),
+      cheer: () => this.deps.audio.play(Sfx.Victory),
+      today: () => utcDateKey(new Date()),
+    });
+    this.ranked = new RankedFlow({
+      show: (make, arena) => this.show(make, arena),
+      showOverlay: (make) => this.showOverlay(make),
+      startMatch: (plan, onEnd) => this.startMatch(plan, onEnd),
+      pickFighter: (onPick, onBack) => this.pickOnlineFighter(onPick, onBack),
       showTitle: () => this.showTitle(),
       cheer: () => this.deps.audio.play(Sfx.Victory),
       today: () => utcDateKey(new Date()),
@@ -281,12 +293,13 @@ export class GameApp {
       onStory: () => this.story.open(),
       onRivalry: () => this.showRivalries(),
       onDaily: () => this.daily.open(),
+      onRanked: () => this.ranked.open(),
       onTraining: () => this.training.open(),
       onBrawl: () => this.brawls.openBrawl(),
       onParty: () => this.brawls.openParty(),
       onOnline: () => this.online.open(null),
       onCredits: () => this.show((q) => creditsScreen(q, () => this.showTitle()), null),
-      onTrophies: () => this.show((q) => trophiesScreen(q, this.save, () => this.showTitle()), ArenaKind.Museum),
+      onTrophies: () => this.show((q) => trophiesScreen(q, this.save, rewardLines(this.ranked.current().rewards), () => this.showTitle()), ArenaKind.Museum),
       onToggleMute: () => this.audioSettings.toggleMute(),
       onAudio: () => this.audioSettings.open(false, () => this.showTitle()),
       onCycleControls: () => this.cycleControls(),

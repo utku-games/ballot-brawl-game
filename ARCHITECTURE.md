@@ -8,13 +8,14 @@ from a framing camera. This file is the contract between subsystems.
 | Layer | Folder | May import | Notes |
 |---|---|---|---|
 | Entry | `src/main.ts` | everything | wires the app into the page |
-| Game | `src/game/` | ui, view, input, audio, offline, portal, daily, story, fight, ai, roster, core | phase machine and match session; Brawl and Party menus in `game/brawlFlow.ts`; shared replays in `game/replay/` and Training in `game/training/` (pure) |
-| UI | `src/ui/` | input, portal (build target switches), daily, story, roster, core | DOM menus, HUD, touch controls |
+| Game | `src/game/` | ui, view, input, audio, offline, portal, daily, ranked, story, fight, ai, roster, core | phase machine and match session; Brawl and Party menus in `game/brawlFlow.ts`; shared replays in `game/replay/` and Training in `game/training/` (pure) |
+| UI | `src/ui/` | input, portal (build target switches), daily, ranked, story, roster, core | DOM menus, HUD, touch controls |
 | View | `src/view/` | fight, roster, core | Three.js models, animation, camera, effects; arenas build into an `ArenaScene` (scenery group plus a per-frame `animate`, used by The Trading Floor's ticker and paper slips) |
 | Input | `src/input/` | fight, core | keyboard, gamepad and touch to `FighterInput` |
 | Audio | `src/audio/` | core | `GameAudio` on `AudioMixer` (separate music and effects gain buses built from the engine's `MusicSequencer` and `playLayer`), the volume model `volumeModel.ts` (pure) |
 | Net | `src/net/` | fight, input, roster, view (arena kinds), core | online protocol, links and buffers (pure), build-time server settings `netConfig.ts` and `iceServers.ts`, link failures and connect deadlines `linkFailure.ts` (pure), the PeerJS adapter `peerLink.ts` and the `navigator.onLine` reader `onlineStatus.ts` |
 | Daily | `src/daily/` | ai (difficulty), fight, rivalry, roster, view (arena kinds), core | Daily Challenge: date to challenge, scoring and best-of-day rule (pure) |
+| Ranked | `src/ranked/` | ai (difficulty), daily (date hash), rivalry, roster, view (arena kinds), core | Ranked ladder: tiers, points, seasons and rewards, the next fight, and the screen texts (pure) |
 | Story | `src/story/` | fight, roster, core | ladder, difficulty curve, scoring (pure) |
 | AI | `src/ai/` | fight, core | CPU brain (pure, seeded) |
 | Fight | `src/fight/` | roster, core | deterministic simulation (pure) |
@@ -61,6 +62,12 @@ engine `FixedStepClock`; frame data is counted in ticks.
   twist lists in order, so changing those lists may change a date's challenge. `game/dailyPlan.ts` turns it into a
   normal `MatchPlan`; `daily/dailyScore.ts` scores the result and `daily/dailyBest.ts` keeps the best of the day
   (stored by `game/dailySave.ts` under its own local storage key), and `share/shareCards.ts` builds its card.
+- Ranked: `ranked/rankedLadder.ts` holds the tiers (rank point floors), points per result (a capped streak bonus on
+  wins, losses held at the current tier's floor) and monthly UTC seasons; `rollSeason` turns a finished season's
+  peak tier into a saved reward and carries half the points. `ranked/rankedMatch.ts` hashes the season and fight
+  number into the opponent, arena and seed (the tier sets the CPU difficulty and damage), `game/rankedPlan.ts`
+  builds the `MatchPlan` and `game/rankedSave.ts` stores the ladder under its own local storage key, read back
+  through `ranked/rankedParse.ts`. It is local only: no accounts, no server.
 
 ## Training
 

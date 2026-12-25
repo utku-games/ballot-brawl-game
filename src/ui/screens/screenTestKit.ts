@@ -1,6 +1,6 @@
 /**
  * Helpers for the menu accessibility tests: a simplified accessible-name computation and every menu screen built from
- * fixed sample data (title, audio, story with its rewarded continue, rivalry, daily, brawl, party, online, replay, training, results, pause, credits).
+ * fixed sample data (title, audio, story with its rewarded continue, rivalry, daily, ranked, brawl, party, online, replay, training, results, pause, credits).
  * Each builder takes a parent element and returns the built screen, so the tests can check names, roles and reachability.
  * Only test files import this module.
  */
@@ -10,6 +10,9 @@ import { dailyChallenge } from '../../daily/dailyChallenge';
 import { defaultBrawl, defaultParty, togglePlayerTwo } from '../../game/brawlConfig';
 import { ControlScheme } from '../../input/controlScheme';
 import { OnlineMode } from '../../net/protocol';
+import { applyResult, freshLadder, Tier } from '../../ranked/rankedLadder';
+import { rankedFight } from '../../ranked/rankedMatch';
+import { ladderView, rankedResultView } from '../../ranked/rankedView';
 import { RIVALRIES } from '../../rivalry/rivalries';
 import { fightersIn, ROSTER } from '../../roster/roster';
 import { Category } from '../../roster/rosterTypes';
@@ -25,6 +28,7 @@ import { brawlResultScreen, creditsScreen, fullscreenHelpScreen, pauseScreen } f
 import { lobbyScreen, onlineMenuScreen, onlineResultScreen, statusScreen } from './onlineScreens';
 import { partySetupScreen } from './partyScreens';
 import { categoryScreen, fighterPickScreen } from './pickScreens';
+import { rankedLadderScreen, rankedResultScreen } from './rankedScreens';
 import { replayEndScreen, replayErrorScreen } from './replayScreens';
 import { rivalryListScreen, rivalryResultScreen, rivalrySideScreen } from './rivalryScreens';
 import { fightResultScreen, ladderScreen, storyEndScreen } from './storyScreens';
@@ -35,11 +39,12 @@ import { trophiesScreen } from './trophiesScreen';
 
 const SEED = 7;
 const DATE = '2026-12-04';
+const SEASON = '2026-12';
 const noop = (): void => undefined;
 
 /** Title actions that do nothing but report fixed settings. */
 export const TITLE_ACTIONS: TitleActions = {
-  onStory: noop, onRivalry: noop, onDaily: noop, onTraining: noop, onBrawl: noop, onParty: noop, onOnline: noop,
+  onStory: noop, onRivalry: noop, onDaily: noop, onRanked: noop, onTraining: noop, onBrawl: noop, onParty: noop, onOnline: noop,
   onTrophies: noop, onCredits: noop, onToggleMute: () => true, onAudio: noop, onCycleControls: () => ControlScheme.Keyboard,
   onToggleMotion: () => true, onFullscreen: noop,
 };
@@ -73,6 +78,8 @@ export const SCREEN_BUILDERS: Readonly<Record<string, (parent: HTMLElement) => S
   rivalryResult: (p) => rivalryResultScreen(p, true, card, null, { onAgain: noop, onList: noop, onMenu: noop }),
   dailyBrief: (p) => dailyBriefScreen(p, dailyChallenge(DATE), null, { onFight: noop, onBack: noop }),
   dailyResult: (p) => dailyResultScreen(p, { won: true, score: 500, best: 500, improved: true, card, replay: 'abc' }, { onAgain: noop, onMenu: noop }),
+  rankedLadder: (p) => rankedLadderScreen(p, ladderView(freshLadder(SEASON), rankedFight(SEASON, 0, Tier.Bronze, null)), { onFight: noop, onBack: noop }),
+  rankedResult: (p) => rankedResultScreen(p, rankedResultView(applyResult(freshLadder(SEASON), true), true), { onAgain: noop, onLadder: noop, onMenu: noop }),
   brawlSetup: (p) => brawlSetupScreen(p, togglePlayerTwo(defaultBrawl(ArenaKind.Parliament), 1, 0), { onChange: noop, onPickFighter: noop, onStart: noop, onBack: noop }),
   partySetup: (p) => partySetupScreen(p, defaultParty(ArenaKind.Rooftop), { onChange: noop, onPickFighter: noop, onStart: noop, onBack: noop }),
   brawlResult: (p) => brawlResultScreen(p, 'LEFT TEAM WINS!', card, 'abc', ACTIONS3),
@@ -81,7 +88,7 @@ export const SCREEN_BUILDERS: Readonly<Record<string, (parent: HTMLElement) => S
   pause: (p) => pauseScreen(p, noop, noop, noop, noop),
   credits: (p) => creditsScreen(p, noop),
   fullscreenHelp: (p) => fullscreenHelpScreen(p, noop),
-  trophies: (p) => trophiesScreen(p, { leaguesWon: [Category.Politicians], rivalriesWon: [] }, noop),
+  trophies: (p) => trophiesScreen(p, { leaguesWon: [Category.Politicians], rivalriesWon: [] }, ['Season Nov 2026: Gold (Kingmaker)'], noop),
   onlineMenu: (p) => onlineMenuScreen(p, 'Connection lost', { onHost: noop, onQuick: noop, onJoin: noop, onRejoin: noop, onBack: noop }),
   onlineStatus: (p) => statusScreen(p, 'Connecting', 'Looking for the room...', 'Cancel', noop),
   lobby: (p) => lobbyScreen(p, {
