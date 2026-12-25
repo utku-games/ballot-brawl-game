@@ -110,7 +110,7 @@ export const ARENA_STYLES: Readonly<Record<ArenaKind, ArenaStyle>> = {
     floorPattern: FloorPattern.Concrete, floorTile: 4,
     floor: 0x6a6660, floorEdge: 0xffc84a, wall: 0x1c2233, trim: 0xffc84a, accent: 0x8a93a6,
     environment: {
-      skyTopColor: 0x1a2a5a, skyBottomColor: 0xe88a5a, fogColor: 0xc8867a, fogNear: ROOFTOP_FOG_NEAR, fogFar: ROOFTOP_FOG_FAR,
+      skyTopColor: 0x1a2a5a, skyBottomColor: 0xe88a5a, fogColor: 0xdc926c, fogNear: ROOFTOP_FOG_NEAR, fogFar: ROOFTOP_FOG_FAR,
       sunDirection: { x: -0.6, y: 0.7, z: 0.4 }, sunColor: 0xffd0a0, ambientColor: 0xa090b0,
     },
   },

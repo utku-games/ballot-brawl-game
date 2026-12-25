@@ -44,6 +44,13 @@ All notable changes to this project are documented here. The format follows
   (`input/inputHistory.ts`, `ui/inputDisplay.ts`).
 
 ### Changed
+- The Rooftop sunset reads: the sky card spans only the slice the match camera sees, so the ramp runs from deep blue
+  to the orange horizon glow; the near towers carry a hot sunset rim; skyline windows light at varied brightness with
+  some towers left dark; the side roofs' bare back corners get a parapet,
+  water tanks, a vent and an AC unit; the sky card reaches down behind the skyline gaps with the sun glow low between
+  the towers and a warmer haze, so a peach band glows behind the city; and every neighbouring parapet carries a
+  sunlit yellow cap and a yellow band along its face. The Rooftop's plain boxes merge into one mesh per material
+  (`view/boxBatch.ts`), which brings the team camera back under the phone draw-call budget.
 - The hit flash is a softer warm white, so a fighter who is hit keeps its costume colour instead of flashing to a
   blank white body.
 - The Rooftop skyline gains a near layer of dark towers with many lit windows in front of the hazy ones, so the city
