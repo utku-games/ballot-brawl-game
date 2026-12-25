@@ -2,12 +2,14 @@
  * On-screen touch controls for phones and tablets: a floating joystick on the left half and big action buttons on the right.
  * Punch, Kick and Special (the Finisher with a full meter) register a press per tap; Defend counts while held; Taunt, Swap and Pause are small extra
  * buttons.
+ * The left-handed layout mirrors everything (stick on the right, buttons on the left), each press buzzes briefly where
+ * the phone can vibrate, and a portrait phone is asked to turn sideways.
  * The controls produce the same ControlFrame as the keyboard, so the match code does not know a touch screen is used.
  */
 import { make } from '@utku/engine';
 import { EMPTY_FRAME, type ControlFrame } from '../input/controlFrame';
 import { TOUCH_LABELS } from '../input/buttonLabels';
-import { inStickZone, knobOffset, stickVector, type ScreenPoint } from '../input/touchLogic';
+import { inStickZone, knobOffset, PRESS_BUZZ_MS, stickVector, type ScreenPoint } from '../input/touchLogic';
 import type { ScreenRect } from '../view/screenInsets';
 import { injectStyle } from './injectStyle';
 import { TOUCH_CSS } from './touchStyles';
@@ -15,8 +17,15 @@ import { TOUCH_CSS } from './touchStyles';
 /** The shared button's two labels: the signature special, or the Finisher once the meter is full. */
 const SPECIAL_LABEL = TOUCH_LABELS.special;
 const FINISH_LABEL = TOUCH_LABELS.finish;
+const ROTATE_HINT = 'Turn your phone sideways to fight';
+const LEFT_HANDED_CLASS = 'left-handed';
 
 type Action = 'punch' | 'kick' | 'special' | 'taunt' | 'swap' | 'pause';
+
+/** A short buzz where the browser can vibrate (Android Chrome); a no-op elsewhere. */
+function buzz(): void {
+  if (typeof navigator.vibrate === 'function') navigator.vibrate(PRESS_BUZZ_MS);
+}
 
 export class TouchControls {
   readonly root: HTMLElement;
@@ -31,6 +40,7 @@ export class TouchControls {
   private thumb: ScreenPoint = { x: 0, y: 0 };
   private presses = new Set<Action>();
   private defendTouches = new Set<number>();
+  private leftHanded = false;
 
   constructor(parent: HTMLElement) {
     injectStyle('touch', TOUCH_CSS);
@@ -38,6 +48,7 @@ export class TouchControls {
     this.stick = make('div', 'touch-stick', null, this.root);
     this.knob = make('div', 'touch-knob', null, this.stick);
     make('div', 'touch-hint', 'Drag here to move', this.root);
+    make('div', 'touch-rotate', ROTATE_HINT, this.root);
     const pad = make('div', 'touch-pad', null, this.root);
     this.pad = pad;
     this.finisher = this.button(pad, 'touch-btn finisher', SPECIAL_LABEL, 'special');
@@ -65,11 +76,18 @@ export class TouchControls {
     };
   }
 
+  /** Mirrors the layout for left-handed play: stick on the right, buttons on the left. */
+  setLeftHanded(on: boolean): void {
+    this.leftHanded = on;
+    this.root.classList.toggle(LEFT_HANDED_CLASS, on);
+  }
+
   private button(parent: HTMLElement, cls: string, label: string, action: Action): HTMLElement {
     const el = make('div', cls, label, parent);
     el.addEventListener('pointerdown', (e) => {
       e.stopPropagation();
       this.presses.add(action);
+      buzz();
       el.classList.add('down');
     });
     const release = (): void => el.classList.remove('down');
@@ -85,6 +103,7 @@ export class TouchControls {
       e.stopPropagation();
       el.setPointerCapture(e.pointerId);
       this.defendTouches.add(e.pointerId);
+      buzz();
       el.classList.add('down');
     });
     const release = (e: PointerEvent): void => {
@@ -96,7 +115,7 @@ export class TouchControls {
   }
 
   private stickDown(e: PointerEvent): void {
-    if (this.stickId !== null || !inStickZone(e.clientX, window.innerWidth)) return;
+    if (this.stickId !== null || !inStickZone(e.clientX, window.innerWidth, this.leftHanded)) return;
     this.stickId = e.pointerId;
     this.root.setPointerCapture(e.pointerId);
     this.anchor = { x: e.clientX, y: e.clientY };

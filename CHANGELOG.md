@@ -30,6 +30,9 @@ All notable changes to this project are documented here. The format follows
   desks and chairs, the surface atlas's Tiles floor and Brick wall), with its own music track "Recount". It is in
   Brawl, Party, Online, Daily Challenge and Ranked. Online protocol version 9, so older pages are turned away by
   their Hello; the Daily Challenge of some dates moves to a different arena.
+- Phone play: a **left-handed** touch layout (title screen, saved), a short buzz on each fight button press where the
+  phone can vibrate, the screen kept awake during matches (Screen Wake Lock, `ui/screenWakeLock.ts`), and a hint to
+  turn a portrait phone sideways.
 - **Input display** setting: Player 1's last eight inputs (stick direction and buttons) at the left edge of a fight
   (`input/inputHistory.ts`, `ui/inputDisplay.ts`).
 

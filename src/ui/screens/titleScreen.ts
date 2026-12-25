@@ -33,6 +33,8 @@ export interface TitleActions {
   onKeys: () => void;
   /** Flips the Input display setting and returns whether it is now on. */
   onToggleInputDisplay: () => boolean;
+  /** Flips the touch layout between right- and left-handed and returns whether it is now left-handed. */
+  onToggleLeftHanded: () => boolean;
   onFullscreen: () => void;
 }
 
@@ -42,6 +44,7 @@ export interface TitleSettings {
   controls: ControlScheme;
   reducedMotion: boolean;
   inputDisplay: boolean;
+  leftHanded: boolean;
   /** The keyboard players' keys as remapped, for the controls hint. */
   keysHint: string;
   /** True on touch screens, which hide the keyboard hint. */
@@ -61,6 +64,7 @@ const soundLabel = (on: boolean): string => (on ? 'Sound: On' : 'Sound: Off');
 const motionLabel = (on: boolean): string => (on ? 'Reduced motion: On' : 'Reduced motion: Off');
 const inputDisplayLabel = (on: boolean): string => (on ? 'Input display: On' : 'Input display: Off');
 const KEYS_LABEL = 'Keys';
+const handLabel = (left: boolean): string => (left ? 'Touch: Left-handed' : 'Touch: Right-handed');
 
 function settingsRow(col: HTMLElement, actions: TitleActions, settings: Readonly<TitleSettings>): void {
   const extras = group(col, 'menu-row', SETTINGS_LABEL);
@@ -70,6 +74,7 @@ function settingsRow(col: HTMLElement, actions: TitleActions, settings: Readonly
   toggleButton(extras, motionLabel, settings.reducedMotion, actions.onToggleMotion);
   toggleButton(extras, inputDisplayLabel, settings.inputDisplay, actions.onToggleInputDisplay);
   if (!settings.touch) button(extras, KEYS_LABEL, actions.onKeys, 'small');
+  else toggleButton(extras, handLabel, settings.leftHanded, actions.onToggleLeftHanded);
   const scheme = button(extras, schemeLabel(settings.controls), () => {
     scheme.textContent = schemeLabel(actions.onCycleControls());
     announce(scheme.textContent);

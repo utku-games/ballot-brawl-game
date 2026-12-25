@@ -46,7 +46,7 @@ const noop = (): void => undefined;
 
 /** Title actions that do nothing but report fixed settings. */
 export const TITLE_ACTIONS: TitleActions = {
-  onStory: noop, onRivalry: noop, onDaily: noop, onRanked: noop, onKeys: noop, onToggleInputDisplay: () => true, onTraining: noop, onBrawl: noop, onParty: noop, onOnline: noop,
+  onStory: noop, onRivalry: noop, onDaily: noop, onRanked: noop, onKeys: noop, onToggleInputDisplay: () => true, onToggleLeftHanded: () => true, onTraining: noop, onBrawl: noop, onParty: noop, onOnline: noop,
   onTrophies: noop, onCredits: noop, onToggleMute: () => true, onAudio: noop, onCycleControls: () => ControlScheme.Keyboard,
   onToggleMotion: () => true, onFullscreen: noop,
 };
@@ -66,7 +66,7 @@ const card = brawlCard([ROSTER[0].id, ROSTER[1].id], [ROSTER[0].id], false);
 
 /** Every menu screen, by name, built into a parent. */
 export const SCREEN_BUILDERS: Readonly<Record<string, (parent: HTMLElement) => Screen>> = {
-  title: (p) => titleScreen(p, TITLE_ACTIONS, { muted: false, controls: ControlScheme.Auto, reducedMotion: false, inputDisplay: false, keysHint: 'P1: WASD move.', touch: false, offerFullscreen: true }),
+  title: (p) => titleScreen(p, TITLE_ACTIONS, { muted: false, controls: ControlScheme.Auto, reducedMotion: false, inputDisplay: false, leftHanded: false, keysHint: 'P1: WASD move.', touch: false, offerFullscreen: true }),
   category: (p) => categoryScreen(p, { [Category.Politicians]: { score: 900, rank: 'A' } }, noop, noop),
   fighterPick: (p) => fighterPickScreen(p, { title: 'Choose a fighter', fighters: ROSTER, allowRandom: true, lockReason: (d) => (d.boss ? 'Win the league' : null) }, noop, noop),
   ladder: (p) => ladderScreen(p, story(), noop, noop),

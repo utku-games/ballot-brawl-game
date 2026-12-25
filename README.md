@@ -108,6 +108,10 @@ The keys above are the defaults. **Keys** on the title screen remaps every keybo
 a key already in use swaps with it, and Esc, P, Enter, Space and Tab stay for pausing and the menus. **Input display**
 (off by default) lists Player 1's recent inputs at the left edge during fights, which helps with combos in Training.
 
+On phones, **Touch: Left-handed** on the title screen mirrors the touch controls (joystick on the right, buttons on
+the left). Fight buttons buzz briefly on phones that can vibrate, the screen stays awake during a match where the
+browser supports it, and holding the phone upright shows a hint to turn it sideways.
+
 Punch or Kick while moving toward the opponent performs a charge move, and while moving away an evasive one; each
 fighter's kit of these moves comes from their stats. Every fighter also has a named signature special on the Special
 button (one of seven mechanics), which recharges after use. A Punch, Kick or Special pressed just before your

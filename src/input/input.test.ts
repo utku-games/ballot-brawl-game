@@ -48,8 +48,10 @@ describe('gamepad', () => {
 
 describe('touch stick', () => {
   it('splits the screen and scales thumb travel', () => {
-    expect(inStickZone(100, 800)).toBe(true);
-    expect(inStickZone(700, 800)).toBe(false);
+    expect(inStickZone(100, 800, false)).toBe(true);
+    expect(inStickZone(700, 800, false)).toBe(false);
+    expect(inStickZone(100, 800, true)).toBe(false);
+    expect(inStickZone(700, 800, true)).toBe(true);
     expect(stickVector({ x: 0, y: 0 }, { x: 2, y: 0 })).toEqual({ x: 0, y: 0 });
     const full = stickVector({ x: 0, y: 0 }, { x: 0, y: -STICK_RADIUS_PX * 3 });
     expect(full.y).toBeCloseTo(1);
