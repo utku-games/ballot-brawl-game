@@ -3,7 +3,7 @@
  * a golden explosion for finishers, a puff of dust when someone hits the floor, a low skid of dust at a hit defender's
  * feet, a floor shockwave for quakes and a dust trail behind a rush.
  * Bursts are described as data so each event kind only names its colour, count, speed and size; hit sparks are big,
- * small, fast flecks around the impact star (sparkStars.ts), so a hit reads without a glow covering the faces.
+ * small, fast flecks that fly flat around the impact star (sparkStars.ts), so a hit reads without covering a face.
  * Two pools are used: an additive one for glowing sparks, drawn over the fighters, and a normal one for dust.
  */
 import * as THREE from 'three';
@@ -24,7 +24,7 @@ export enum BurstKind {
   Skid = 'skid',
 }
 
-interface BurstStyle {
+export interface BurstStyle {
   color: number;
   count: number;
   speed: number;
@@ -36,16 +36,17 @@ interface BurstStyle {
   flat: boolean;
 }
 
-const STYLES: Readonly<Record<BurstKind, BurstStyle>> = {
-  [BurstKind.Punch]: { color: 0xffd23a, count: 14, speed: 5.5, size: 0.13, life: 0.35, gravity: 4, glow: true, flat: false },
-  [BurstKind.Kick]: { color: 0xffc23a, count: 18, speed: 6.5, size: 0.15, life: 0.4, gravity: 5, glow: true, flat: false },
+/** Every burst's look; hit sparks fly flat (sideways and down, never up) so they stay under the face cards. */
+export const BURST_STYLES: Readonly<Record<BurstKind, BurstStyle>> = {
+  [BurstKind.Punch]: { color: 0xffd23a, count: 14, speed: 5.5, size: 0.13, life: 0.35, gravity: 4, glow: true, flat: true },
+  [BurstKind.Kick]: { color: 0xffc23a, count: 18, speed: 6.5, size: 0.15, life: 0.4, gravity: 5, glow: true, flat: true },
   [BurstKind.Block]: { color: 0x6ac8ff, count: 16, speed: 3.5, size: 0.26, life: 0.45, gravity: 0, glow: true, flat: false },
   [BurstKind.GuardBreak]: { color: 0xc070ff, count: 30, speed: 5, size: 0.22, life: 0.6, gravity: 2, glow: true, flat: false },
   [BurstKind.Finisher]: { color: 0xffd23a, count: 90, speed: 9, size: 0.35, life: 0.9, gravity: 3, glow: true, flat: false },
   [BurstKind.Dust]: { color: 0xb8a890, count: 18, speed: 2, size: 0.4, life: 0.7, gravity: -1, glow: false, flat: false },
   [BurstKind.Shockwave]: { color: 0xc8b898, count: 70, speed: 11, size: 0.45, life: 0.5, gravity: 0, glow: false, flat: true },
   [BurstKind.Trail]: { color: 0xb8a890, count: 4, speed: 1, size: 0.3, life: 0.4, gravity: -1, glow: false, flat: false },
-  [BurstKind.Skid]: { color: 0xc8b898, count: 10, speed: 2.4, size: 0.32, life: 0.45, gravity: -0.6, glow: false, flat: true },
+  [BurstKind.Skid]: { color: 0xd2bf9a, count: 26, speed: 1.6, size: 0.85, life: 0.7, gravity: -0.4, glow: false, flat: false },
 };
 
 const GLOW_CAPACITY = 600;
@@ -65,7 +66,7 @@ export class HitEffects {
   }
 
   burst(kind: BurstKind, x: number, y: number, z: number): void {
-    const style = STYLES[kind];
+    const style = BURST_STYLES[kind];
     const pool = style.glow ? this.glow : this.dust;
     this.color.setHex(style.color);
     for (let i = 0; i < style.count; i += 1) {

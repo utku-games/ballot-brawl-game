@@ -8,7 +8,7 @@
 import { BROWSER_CLOCK, measureFrames, reportReview, type MeasurePlan } from '@utku/engine';
 import { FIXED_CLOCK, pinnedNow, seededRandom } from './pageClock.ts';
 import { installDrawTally, perFrame, type DrawTally, type FrameCounters } from './drawTally.ts';
-import { PUNCH_GAP_MS, ShotEntry, StepKind, shotFor, type ShotStep } from './reviewShots.ts';
+import { PUNCH_GAP_MS, ShotEntry, StepKind, Strike, shotFor, type ShotStep } from './reviewShots.ts';
 
 /** Module paths the dev server serves; kept as strings so the scripts typecheck does not pull in the game's sources. */
 const ENTRY_MODULES: Readonly<Record<ShotEntry, string>> = {
@@ -27,6 +27,7 @@ const COUNTER_FRAMES = 30;
 const REVIEW_MEASURE: Readonly<MeasurePlan> = { seconds: 5, skippedShare: 0.2 };
 const WALK_KEY = 'KeyD';
 const PUNCH_KEY = 'KeyJ';
+const KICK_KEY = 'KeyK';
 /** The rival team's health bar fills; their scale changes on the frame a punch lands. */
 const RIVAL_HEALTH = '.hud-team.right .hud-fill';
 
@@ -58,16 +59,20 @@ function rivalHealth(): string {
   return [...document.querySelectorAll<HTMLElement>(RIVAL_HEALTH)].map((e) => e.style.transform).join('|');
 }
 
-function punch(): void {
-  key('keydown', PUNCH_KEY);
-  key('keyup', PUNCH_KEY);
+function press(code: string): void {
+  key('keydown', code);
+  key('keyup', code);
 }
 
-/** Punches until the rival's health changes, checking every frame, and returns on that frame. */
-async function landHit(punches: number): Promise<void> {
+function punch(): void {
+  press(PUNCH_KEY);
+}
+
+/** Throws `strike` until the rival's health changes, checking every frame, and returns on that frame. */
+async function landHit(punches: number, strike: Strike): Promise<void> {
   const before = rivalHealth();
   for (let i = 0; i < punches; i++) {
-    punch();
+    press(strike === Strike.Kick ? KICK_KEY : PUNCH_KEY);
     const until = performance.now() + PUNCH_GAP_MS;
     while (performance.now() < until) {
       await BROWSER_CLOCK.nextFrame();
@@ -79,7 +84,7 @@ async function landHit(punches: number): Promise<void> {
 async function play(step: ShotStep): Promise<void> {
   if (step.kind === StepKind.Wait) return BROWSER_CLOCK.wait(step.ms);
   if (step.kind === StepKind.Click) return clickButton(step.label, step.partial);
-  if (step.kind === StepKind.Hit) return landHit(step.punches);
+  if (step.kind === StepKind.Hit) return landHit(step.punches, step.strike);
   key('keydown', WALK_KEY);
   for (let i = 0; i < step.punches; i++) {
     punch();

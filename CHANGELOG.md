@@ -6,6 +6,7 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- A sixth review camera, `kick-hit`, lands a kick in The Chamber, so kicks are reviewed too.
 - A fifth review camera, `polling-station`, frames The Polling Station from the 1v1 fight start (shot and `-fps` run
   in `scripts/review/review.json`), so the sixth arena gets the same look and frame-rate checks as the others.
 - Online play is out of beta. **Quick match** on the online menu finds a 1v1 opponent in one of six public rooms per
@@ -43,6 +44,11 @@ All notable changes to this project are documented here. The format follows
   (`input/inputHistory.ts`, `ui/inputDisplay.ts`).
 
 ### Changed
+- Impact stars are compact and sit at chest height under every face card, shrink when two hits land close together in
+  team fights (`view/starPlacement.ts`), hit sparks fly flat instead of up into the faces, and a hit kicks a puff of
+  dust from the defender's feet.
+- Strike keys read at a glance: a punch pulls its arm in at the end of the wind-up and snaps it long on the first
+  active frame, and a kick does the same with its leg (`view/strikeStretch.ts`).
 - The Polling Station is framed for the match camera: booths, tally board and bunting move into view and clear of the
   HUD, the booths are painted plywood with notices and the board a chalkboard with tally marks (`view/hallPaint.ts`),
   and the spectator stand is packed tighter up to the booths.

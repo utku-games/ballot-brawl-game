@@ -1,8 +1,8 @@
 /**
- * The four fixed review cameras of docs/art-direction.md as data: which page each one boots and the steps that reach its frame.
+ * The six fixed review cameras of docs/art-direction.md as data: which page each one boots and the steps that reach its frame.
  * A step waits, clicks a menu button by its label, or walks toward the rival while punching; every value is fixed so runs repeat.
- * Finishing steps run after the draw counters are taken, right before the picture: a hit step punches until the rival's
- * health bar drops and stops on that frame, so the picture shows the hit's sparks.
+ * Finishing steps run after the draw counters are taken, right before the picture: a hit step punches (or kicks) until
+ * the rival's health bar drops and stops on that frame, so the picture shows the hit's sparks.
  * Pure data and lookups with no DOM access; scripts/review/reviewPage.ts plays the steps in the browser.
  */
 
@@ -16,8 +16,14 @@ export enum StepKind {
   Wait = 'wait',
   Click = 'click',
   Pressure = 'pressure',
-  /** Punches until a punch lands (the rival team's health bar changes), then stops at once; at most `punches` tries. */
+  /** Strikes until one lands (the rival team's health bar changes), then stops at once; at most `punches` tries. */
   Hit = 'hit',
+}
+
+/** Which attack a hit step throws. */
+export enum Strike {
+  Punch = 'punch',
+  Kick = 'kick',
 }
 
 /** One scripted action; `Click` matches the button label exactly unless `partial` is set. */
@@ -25,7 +31,7 @@ export type ShotStep =
   | { readonly kind: StepKind.Wait; readonly ms: number }
   | { readonly kind: StepKind.Click; readonly label: string; readonly partial: boolean }
   | { readonly kind: StepKind.Pressure; readonly punches: number }
-  | { readonly kind: StepKind.Hit; readonly punches: number };
+  | { readonly kind: StepKind.Hit; readonly punches: number; readonly strike: Strike };
 
 export interface ReviewShot {
   readonly entry: ShotEntry;
@@ -49,20 +55,22 @@ const pressure = (punches: number): ShotStep => ({ kind: StepKind.Pressure, punc
 /** Most punches the hit step throws before giving up; the picture is then taken on whatever frame it reached. */
 export const HIT_FRAME_PUNCHES = 12;
 
-/** A fight from a duel link: load, pick the setup buttons, start, settle for `settleMs`, then optional punches. */
-function fight(setup: readonly string[], settleMs: number, punches: number): ReviewShot {
+/** A fight from a duel link: load, pick the setup buttons, start, settle for `settleMs`, then optional punches and a final `strike`. */
+function fight(setup: readonly string[], settleMs: number, punches: number, strike: Strike): ReviewShot {
   const steps = [wait(LOAD_MS), ...setup.map(click), start, wait(settleMs)];
   if (punches === 0) return { entry: ShotEntry.Game, steps, finish: [] };
-  return { entry: ShotEntry.Game, steps: [...steps, pressure(punches)], finish: [{ kind: StepKind.Hit, punches: HIT_FRAME_PUNCHES }] };
+  return { entry: ShotEntry.Game, steps: [...steps, pressure(punches)], finish: [{ kind: StepKind.Hit, punches: HIT_FRAME_PUNCHES, strike }] };
 }
 
 /** The cameras by id; the duel link and lineup query sit in scripts/review/review.json next to each id. */
 export const REVIEW_SHOTS: Readonly<Record<string, ReviewShot>> = {
   /** 2.6 s: the intro ends at 2.2 s and its FIGHT! callout is at full size a quarter second later. */
-  'chamber-intro': fight(['The Chamber'], 2600, 0),
-  'trading-exchange': fight(['The Trading Floor'], 3500, 10),
-  'rooftop-team': fight(['2v2', 'The Rooftop'], 4000, 3),
-  'polling-station': fight(['The Polling Station'], 3500, 10),
+  'chamber-intro': fight(['The Chamber'], 2600, 0, Strike.Punch),
+  'trading-exchange': fight(['The Trading Floor'], 3500, 10, Strike.Punch),
+  'rooftop-team': fight(['2v2', 'The Rooftop'], 4000, 3, Strike.Punch),
+  'polling-station': fight(['The Polling Station'], 3500, 10, Strike.Punch),
+  /** The only camera that lands a kick, so the kick's stretch, star and dust are reviewed too. */
+  'kick-hit': fight(['The Chamber'], 3500, 10, Strike.Kick),
   'lineup-legends': { entry: ShotEntry.Lineup, steps: [wait(LOAD_MS)], finish: [] },
 };
 

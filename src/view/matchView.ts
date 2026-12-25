@@ -1,6 +1,6 @@
 /**
  * The 3D side of a match: builds the arena and one FighterView per fighter, renders interpolated states,
- * draws thrown projectiles, and turns fight events into effects (sparks, impact stars and rings, skid dust, head wobble,
+ * draws thrown projectiles, and turns fight events into effects (sparks, impact stars, skid dust, head wobble,
  * camera shake, the finisher zoom, quake shockwaves and rush trails).
  * It owns nothing of the simulation; the match session feeds it states and events every frame.
  * Floor rings take each team's colour and shape from the shared team markers; flashes, shake and zoom are scaled by the
@@ -22,9 +22,9 @@ import { CameraRig } from './cameraRig';
 import type { ScreenInsets } from './screenInsets';
 import { faceTexture } from './faceTextures';
 import { FighterView } from './fighterView';
-import { ImpactRings } from './impactRings';
 import { BurstKind, HitEffects } from './hitEffects';
 import { SparkStars } from './sparkStars';
+import { CHEST_HEIGHT, CROWD_DISTANCE, starHeight, starRadius } from './starPlacement';
 import { Mood } from './poseLogic';
 import { ProjectileView } from './projectileView';
 import { ExtrasView } from './extrasView';
@@ -37,8 +37,7 @@ import type { PlayerMarker } from './playerMarker';
 const screenRight = new THREE.Vector3();
 const headPoint = new THREE.Vector3();
 const HIT_HEIGHT = 1.4;
-/** Impact stars sit at chest height and are pulled back toward the hitter, so they never cover the defender's face. */
-const STAR_HEIGHT = 1.05;
+/** Impact stars are pulled back toward the hitter; their height and size come from starPlacement.ts. */
 const STAR_PULLBACK = 0.3;
 /** Star size by move family. */
 const STAR_SIZE: Readonly<Record<MoveFamily, number>> = { [MoveFamily.Punch]: 1, [MoveFamily.Kick]: 1.2, [MoveFamily.Finisher]: 1.7, [MoveFamily.Item]: 1.1 };
@@ -69,7 +68,6 @@ export class MatchView {
   private readonly fighters = new Map<string, FighterView>();
   private readonly effects: HitEffects;
   private readonly stars: SparkStars;
-  private readonly rings: ImpactRings;
   private readonly camera: CameraRig;
   private readonly projectiles: ProjectileView;
   private readonly extras: ExtrasView;
@@ -90,7 +88,6 @@ export class MatchView {
     }
     this.effects = new HitEffects(view.scene);
     this.stars = new SparkStars(view.scene);
-    this.rings = new ImpactRings(view.scene);
     this.extras = new ExtrasView(view.scene);
     this.projectiles = new ProjectileView(view.scene, new Map(state.fighters.map((f) => [f.slotId, fighterById(f.fighterId)])));
     this.camera = new CameraRig(view.camera);
@@ -139,7 +136,6 @@ export class MatchView {
     this.firstFrame = false;
     this.effects.update(dt);
     this.stars.update(dt, cameraQuat);
-    this.rings.update(dt, cameraQuat);
     this.projectiles.update(prev.projectiles, cur.projectiles, alpha, time);
     this.extras.update(cur.items, cur.hazards, time);
     this.arena.animate(time);
@@ -181,11 +177,13 @@ export class MatchView {
         const dx = (target.x - attacker.x) / len;
         const dz = (target.z - attacker.z) / len;
         this.fighters.get(e.target)?.hit(dx, dz, HIT_WOBBLE[familyOf(e.move)], this.motion.flash);
-        this.stars.pop(e.x - dx * STAR_PULLBACK, STAR_HEIGHT, e.z - dz * STAR_PULLBACK, teamMarker(attacker.team).hex, STAR_SIZE[familyOf(e.move)]);
-        this.rings.pop(e.x - dx * STAR_PULLBACK, STAR_HEIGHT, e.z - dz * STAR_PULLBACK, STAR_SIZE[familyOf(e.move)]);
+        const sx = e.x - dx * STAR_PULLBACK;
+        const sz = e.z - dz * STAR_PULLBACK;
+        const radius = starRadius(STAR_SIZE[familyOf(e.move)], this.stars.liveNear(sx, sz, CROWD_DISTANCE));
+        this.stars.pop(sx, starHeight(radius), sz, teamMarker(attacker.team).hex, radius);
         this.effects.burst(BurstKind.Skid, target.x + dx * SKID_BEHIND, FLOOR_HEIGHT, target.z + dz * SKID_BEHIND);
       }
-      this.effects.burst(HIT_BURST[familyOf(e.move)], e.x, STAR_HEIGHT, e.z);
+      this.effects.burst(HIT_BURST[familyOf(e.move)], e.x, CHEST_HEIGHT, e.z);
       this.shake(HIT_SHAKE[familyOf(e.move)]);
       this.arena.excite(HIT_CHEER);
     } else if (e.kind === 'block') {
@@ -230,7 +228,6 @@ export class MatchView {
     }
     this.effects.dispose();
     this.stars.dispose();
-    this.rings.dispose();
     this.projectiles.dispose();
     this.extras.dispose();
     this.setLight(FULL_LIGHT);
