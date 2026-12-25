@@ -2,7 +2,8 @@
  * Stylesheet for the on-screen touch controls: the floating joystick and the Punch, Kick, Defend, Finisher and Swap buttons.
  * Buttons are large, thumb-reachable and sit inside the safe area on notched phones.
  * The Finisher button glows only while the power meter is full, short landscape phones get smaller buttons, the
- * left-handed layout mirrors the pad and small buttons to the left, and a portrait phone sees a hint to turn sideways.
+ * left-handed layout mirrors the pad and small buttons to the left and moves Player 1's power meter to the free right corner
+ * (where the rival's meter sits on a desktop), and a portrait phone sees a hint to turn sideways.
  */
 import { THEME } from './theme';
 
@@ -37,6 +38,8 @@ export const TOUCH_CSS = `
 .touch.left-handed .touch-pad { right: auto; left: max(14px, env(safe-area-inset-left)); }
 .touch.left-handed .touch-swap, .touch.left-handed .touch-taunt { right: auto; left: calc(max(14px, env(safe-area-inset-left)) + 172px); }
 .touch.left-handed .touch-hint { left: auto; right: max(18px, env(safe-area-inset-right)); }
+@media (pointer: coarse) { body:has(.touch.left-handed) .hud-power:not(.rival) { left: auto; right: max(12px, env(safe-area-inset-right));
+  align-items: flex-end; } }
 .touch-rotate { display: none; position: absolute; left: 50%; top: 40%; transform: translateX(-50%); padding: 10px 16px;
   border-radius: 12px; background: rgba(10,8,30,0.8); font: 700 15px ${THEME.bodyFont}; color: #fff; pointer-events: none; }
 @media (orientation: portrait) and (max-width: 600px) { .touch-rotate { display: block; } }
