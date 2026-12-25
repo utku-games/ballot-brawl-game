@@ -1,5 +1,6 @@
 /**
- * What Training shows over the fight: nothing, its menu, or the move list, and the buttons each panel offers.
+ * What Training shows over the fight: nothing, its menu (with a skip to the next combo trial) or the move list, and
+ * the buttons each panel offers.
  * Every device reaches it the same way: the pause key, Start or the on-screen pause button open the menu, the bar's
  * Moves button opens the move list straight from the fight, and menu buttons are clicked, tapped or confirmed.
  * Pure state and presenter: commands move between panels and the menu's buttons follow the panel and dummy mode.
@@ -17,6 +18,8 @@ export enum TrainingCommand {
   Pause = 'pause',
   Resume = 'resume',
   OpenMoves = 'openMoves',
+  /** Skips to the next combo trial and goes back to the fight. */
+  NextTrial = 'nextTrial',
   /** Leaves the move list for where it was opened from. */
   Back = 'back',
   CycleDummy = 'cycleDummy',
@@ -42,6 +45,7 @@ export interface OverlayItem {
 
 const RESUME = 'Resume';
 const MOVE_LIST = 'Move list';
+const NEXT_TRIAL = 'Next combo trial';
 const FILL_METER = 'Fill power meter';
 const RESTART = 'Restart';
 const QUIT = 'Quit to menu';
@@ -73,6 +77,7 @@ export function overlayItems(s: Readonly<OverlayState>, dummy: DummyMode): Overl
     return [
       item(RESUME, TrainingCommand.Resume, true),
       item(MOVE_LIST, TrainingCommand.OpenMoves, false),
+      item(NEXT_TRIAL, TrainingCommand.NextTrial, false),
       item(dummyLabel(dummy), TrainingCommand.CycleDummy, false),
       item(FILL_METER, TrainingCommand.FillMeter, false),
       item(RESTART, TrainingCommand.Restart, false),

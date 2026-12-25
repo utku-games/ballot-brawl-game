@@ -27,10 +27,10 @@ describe('training overlay', () => {
     const items = overlayItems(menu, DummyMode.Block);
     expect(items[0]).toEqual({ label: 'Resume', command: TrainingCommand.Resume, primary: true });
     expect(items.map((i) => i.command)).toEqual([
-      TrainingCommand.Resume, TrainingCommand.OpenMoves, TrainingCommand.CycleDummy, TrainingCommand.FillMeter,
+      TrainingCommand.Resume, TrainingCommand.OpenMoves, TrainingCommand.NextTrial, TrainingCommand.CycleDummy, TrainingCommand.FillMeter,
       TrainingCommand.Restart, TrainingCommand.Quit,
     ]);
-    expect(items[2].label).toBe(dummyLabel(DummyMode.Block));
+    expect(items[3].label).toBe(dummyLabel(DummyMode.Block));
     expect(after(TrainingCommand.Pause, TrainingCommand.Pause)).toEqual(menu);
   });
 
@@ -52,7 +52,7 @@ describe('training overlay', () => {
 
   it('stays in the menu when the dummy changes and returns to the fight otherwise', () => {
     expect(after(TrainingCommand.Pause, TrainingCommand.CycleDummy).panel).toBe(TrainingPanel.Menu);
-    for (const c of [TrainingCommand.Resume, TrainingCommand.FillMeter, TrainingCommand.Restart, TrainingCommand.Quit]) {
+    for (const c of [TrainingCommand.Resume, TrainingCommand.NextTrial, TrainingCommand.FillMeter, TrainingCommand.Restart, TrainingCommand.Quit]) {
       expect(fightRuns(after(TrainingCommand.Pause, c))).toBe(true);
     }
     expect(fightRuns(after(TrainingCommand.Back))).toBe(true);

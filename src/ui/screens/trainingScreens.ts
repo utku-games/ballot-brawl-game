@@ -1,5 +1,5 @@
 /**
- * Training screens: the bar shown over a Training fight (dummy mode, combo readout, pause hint and a Moves button) and
+ * Training screens: the bar shown over a Training fight (status line, combo trial line and a Moves button) and
  * the overlay that shows either the Training menu or a fighter's move list with its buttons.
  * The overlay is also used from the pause menu of other modes to show the move list on its own.
  * Thin DOM layer: the game's training presenter decides the texts and buttons; these functions only draw them.
@@ -11,9 +11,11 @@ import { THEME } from '../theme';
 
 const TRAINING_CSS = `
 .training-bar { position: fixed; left: 50%; transform: translateX(-50%); top: calc(max(8px, env(safe-area-inset-top)) + 64px);
-  display: flex; gap: 8px; align-items: center; max-width: 94vw; padding: 5px 10px; border-radius: 14px;
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 8px; align-items: center; max-width: 94vw; padding: 5px 10px; border-radius: 14px;
   background: rgba(10,8,30,0.72); font: 600 13px/1.3 ${THEME.bodyFont}; color: ${THEME.ink}; }
 .training-bar .training-tag { font-family: ${THEME.font}; color: ${THEME.gold}; }
+.training-bar .training-trial { flex-basis: 100%; text-align: center; color: ${THEME.gold}; }
+.training-bar .training-trial.cleared { color: ${THEME.ink}; }
 .move-list { display: flex; flex-direction: column; gap: 10px; width: min(680px, 94vw); }
 .move-list h3 { margin: 0; font-family: ${THEME.font}; color: ${THEME.gold}; font-size: 16px; }
 .move-row { display: grid; grid-template-columns: minmax(120px, 1fr) minmax(110px, auto); gap: 2px 12px; padding: 6px 10px;
@@ -52,6 +54,8 @@ export interface OverlayButton {
 export interface TrainingBar extends Screen {
   /** Shows the bar's status line (dummy mode, combo readout and pause hint). */
   setText(text: string): void;
+  /** Shows the combo trial line; cleared marks a trial just cleared. */
+  setTrial(text: string, cleared: boolean): void;
 }
 
 /** The bar over a Training fight; onMoves opens the move list (mouse and touch). */
@@ -61,10 +65,15 @@ export function trainingBar(parent: HTMLElement, movesLabel: string, onMoves: ()
   make('span', 'training-tag', TRAINING_TAG, root);
   const text = make('span', '', '', root);
   button(root, movesLabel, onMoves, 'small');
+  const trial = make('span', 'training-trial', '', root);
   return {
     root,
     setText(line: string): void {
       if (text.textContent !== line) text.textContent = line;
+    },
+    setTrial(line: string, cleared: boolean): void {
+      if (trial.textContent !== line) trial.textContent = line;
+      trial.classList.toggle('cleared', cleared);
     },
   };
 }
