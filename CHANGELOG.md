@@ -44,6 +44,8 @@ All notable changes to this project are documented here. The format follows
   (`input/inputHistory.ts`, `ui/inputDisplay.ts`).
 
 ### Changed
+- The hit flash is a softer warm white, so a fighter who is hit keeps its costume colour instead of flashing to a
+  blank white body.
 - Impact stars are compact and sit at chest height under every face card, shrink when two hits land close together in
   team fights (`view/starPlacement.ts`), hit sparks fly flat instead of up into the faces, and a hit kicks a puff of
   dust from the defender's feet.
