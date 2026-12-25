@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { ARENA_HALF_WIDTH } from '../core/arena';
 import type { ArenaStyle } from './arenaKinds';
 import { BACK_Z, box, place, type ArenaMaterials } from './arenaKit';
-import { seatsOnBenches, type BenchRow } from './crowdLayout';
+import { seatsOnBenches, VOTER_COLORS, type BenchRow } from './crowdLayout';
 import { buildCrowd } from './crowdView';
 import { paintBoothPanel, paintTallyBoard, type PanelSpec } from './hallPaint';
 import { placeStoreProps, storePropsAvailable, type PropPlacement } from './stageProps';
@@ -90,7 +90,7 @@ function addBunting(group: THREE.Group, style: ArenaStyle, m: ArenaMaterials): v
 
 function addStand(group: THREE.Group, m: ArenaMaterials): void {
   for (const row of STAND_ROWS) place(group, box((STAND_HALF_WIDTH + STAND_OVERHANG) * HALF, row.top, STAND_DEPTH, m.edge), 0, row.top / HALF, row.z);
-  group.add(buildCrowd(seatsOnBenches(STAND_ROWS, STAND_HALF_WIDTH, SEAT_SPACING, [])));
+  group.add(buildCrowd(seatsOnBenches(STAND_ROWS, STAND_HALF_WIDTH, SEAT_SPACING, [], VOTER_COLORS)));
 }
 
 function addDesks(group: THREE.Group, m: ArenaMaterials): void {

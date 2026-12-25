@@ -44,11 +44,15 @@ All notable changes to this project are documented here. The format follows
   (`input/inputHistory.ts`, `ui/inputDisplay.ts`).
 
 ### Changed
+- The hit flash is a softer warm white, so a fighter who is hit keeps its costume colour instead of flashing to a
+  blank white body.
 - Impact stars are compact and sit at chest height under every face card, shrink when two hits land close together in
   team fights (`view/starPlacement.ts`), hit sparks fly flat instead of up into the faces, and a hit kicks a puff of
   dust from the defender's feet.
 - Strike keys read at a glance: a punch pulls its arm in at the end of the wind-up and snaps it long on the first
   active frame, and a kick does the same with its leg (`view/strikeStretch.ts`).
+- Each stage dresses its own crowd: the Chamber benches wear richer suits and the Polling Station stand
+  election-day casuals in the hall's brick, red, blue and mustard (`view/crowdLayout.ts`), so the back rows no longer read as identical grey figures.
 - The Polling Station is framed for the match camera: booths, tally board and bunting move into view and clear of the
   HUD, the booths are painted plywood with notices and the board a chalkboard with tally marks (`view/hallPaint.ts`),
   and the spectator stand is packed tighter up to the booths.

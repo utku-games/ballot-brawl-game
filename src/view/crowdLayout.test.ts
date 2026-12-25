@@ -12,8 +12,8 @@ const SPACING = 0.75;
 
 describe('seatsOnBenches', () => {
   it('seats people on the rows, within the bench width, the same way every time', () => {
-    const seats = seatsOnBenches(ROWS, HALF, SPACING, []);
-    expect(seatsOnBenches(ROWS, HALF, SPACING, [])).toEqual(seats);
+    const seats = seatsOnBenches(ROWS, HALF, SPACING, [], SUIT_COLORS);
+    expect(seatsOnBenches(ROWS, HALF, SPACING, [], SUIT_COLORS)).toEqual(seats);
     for (const s of seats) {
       expect(ROWS.some((r) => r.top === s.y && r.z === s.z)).toBe(true);
       expect(Math.abs(s.x)).toBeLessThanOrEqual(HALF + SPACING);
@@ -27,7 +27,7 @@ describe('seatsOnBenches', () => {
   });
 
   it('leaves gaps empty on their row only', () => {
-    const seats = seatsOnBenches(ROWS, HALF, SPACING, [{ row: 2, x0: -1.2, x1: 1.2 }]);
+    const seats = seatsOnBenches(ROWS, HALF, SPACING, [{ row: 2, x0: -1.2, x1: 1.2 }], SUIT_COLORS);
     expect(seats.some((s) => s.z === ROWS[2]!.z && Math.abs(s.x) <= 1.2)).toBe(false);
     expect(seats.some((s) => s.z === ROWS[0]!.z && Math.abs(s.x) <= 1.2)).toBe(true);
   });

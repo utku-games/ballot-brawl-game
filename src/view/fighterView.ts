@@ -27,7 +27,9 @@ import { Anchor } from './partSpec';
 
 const TURN_RATE = 18;
 const FLASH_DECAY = 6;
-const FLASH_COLOR = new THREE.Color(0xffffff);
+/** Hit flash: a warm white added at this strength at most, so the costume's colour and cloth still show through it. */
+const FLASH_COLOR = new THREE.Color(0xfff0d8);
+const FLASH_STRENGTH = 0.38;
 /** Marker pulse: angular speed (radians per second) and size swing. */
 const MARKER_SPIN = 3;
 const MARKER_PULSE = 0.12;
@@ -224,7 +226,7 @@ export class FighterView {
 
   private updateFlash(dt: number): void {
     this.flash = Math.max(0, this.flash - FLASH_DECAY * dt);
-    for (const m of this.rig.flashMaterials) m.emissive.copy(FLASH_COLOR).multiplyScalar(this.flash * 0.8);
+    for (const m of this.rig.flashMaterials) m.emissive.copy(FLASH_COLOR).multiplyScalar(this.flash * FLASH_STRENGTH);
   }
 
   /** Frees the head card and this fighter's own materials; shared geometry stays for other fighters. */

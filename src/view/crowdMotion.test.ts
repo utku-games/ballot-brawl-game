@@ -4,10 +4,10 @@
  * Standing people hold their neck higher than seated ones, and excitement fades and clamps.
  */
 import { describe, expect, it } from 'vitest';
-import { seatsOnBenches, standingCrowd } from './crowdLayout';
+import { seatsOnBenches, standingCrowd, SUIT_COLORS } from './crowdLayout';
 import { EXCITE_DECAY, nextExcitement, spectatorPose } from './crowdMotion';
 
-const benches = seatsOnBenches([{ top: 0.5, z: -5 }], 6, 0.75, []);
+const benches = seatsOnBenches([{ top: 0.5, z: -5 }], 6, 0.75, [], SUIT_COLORS);
 const standing = standingCrowd([{ x0: -4, x1: 4, y: 0, z: -6, spacing: 0.8, seed: 1 }]);
 
 describe('spectatorPose', () => {
