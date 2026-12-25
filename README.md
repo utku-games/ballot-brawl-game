@@ -104,6 +104,10 @@ The title screen's **Controls** button picks Auto, Touch, Keyboard or Gamepad (s
 on phones and a small key legend on desktop, and follows whichever device was used last (a tap anywhere brings the
 buttons back); Keyboard and Gamepad hide the on-screen buttons and show that device's legend (both players' keys in a local two-player match); Touch always shows them.
 
+The keys above are the defaults. **Keys** on the title screen remaps every keyboard action of both players (saved);
+a key already in use swaps with it, and Esc, P, Enter, Space and Tab stay for pausing and the menus. **Input display**
+(off by default) lists Player 1's recent inputs at the left edge during fights, which helps with combos in Training.
+
 Punch or Kick while moving toward the opponent performs a charge move, and while moving away an evasive one; each
 fighter's kit of these moves comes from their stats. Every fighter also has a named signature special on the Special
 button (one of seven mechanics), which recharges after use. A Punch, Kick or Special pressed just before your

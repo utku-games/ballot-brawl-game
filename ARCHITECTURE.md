@@ -11,7 +11,7 @@ from a framing camera. This file is the contract between subsystems.
 | Game | `src/game/` | ui, view, input, audio, offline, portal, daily, ranked, story, fight, ai, roster, core | phase machine and match session; Brawl and Party menus in `game/brawlFlow.ts`; shared replays in `game/replay/` and Training in `game/training/` (pure) |
 | UI | `src/ui/` | input, portal (build target switches), daily, ranked, story, roster, core | DOM menus, HUD, touch controls |
 | View | `src/view/` | fight, roster, core | Three.js models, animation, camera, effects; arenas build into an `ArenaScene` (scenery group plus a per-frame `animate`, used by The Trading Floor's ticker and paper slips) |
-| Input | `src/input/` | fight, core | keyboard, gamepad and touch to `FighterInput` |
+| Input | `src/input/` | fight, core | keyboard, gamepad and touch to `FighterInput`; key remapping rules `keyRemap.ts` (pure) and the layouts in use `keyBindings.ts`; the input display's history `inputHistory.ts` (pure) |
 | Audio | `src/audio/` | core | `GameAudio` on `AudioMixer` (separate music and effects gain buses built from the engine's `MusicSequencer` and `playLayer`), the volume model `volumeModel.ts` (pure) |
 | Net | `src/net/` | fight, input, roster, view (arena kinds), core | online protocol, links and buffers (pure), build-time server settings `netConfig.ts` and `iceServers.ts`, link failures and connect deadlines `linkFailure.ts` (pure), the PeerJS adapter `peerLink.ts` and the `navigator.onLine` reader `onlineStatus.ts` |
 | Daily | `src/daily/` | ai (difficulty), fight, rivalry, roster, view (arena kinds), core | Daily Challenge: date to challenge, scoring and best-of-day rule (pure) |

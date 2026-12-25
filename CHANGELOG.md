@@ -22,6 +22,11 @@ All notable changes to this project are documented here. The format follows
   floors that a loss never drops you below, and a CPU that gets harder by tier (`src/ranked/`). Each UTC month is a
   season; its best tier becomes a reward title on the ladder and Trophies screens and half the points carry over.
   Stored on the device only (`game/rankedSave.ts`), with no accounts or servers.
+- **Keys**: remap every keyboard action of both players from the title screen (`input/keyRemap.ts`,
+  `game/keysFlow.ts`); a key in use swaps, the menu keys stay reserved, and the move list, Training bar, key legend
+  and title hint print the remapped keys.
+- **Input display** setting: Player 1's last eight inputs (stick direction and buttons) at the left edge of a fight
+  (`input/inputHistory.ts`, `ui/inputDisplay.ts`).
 
 ### Changed
 - The host closes a guest's half-open connection whose data channel never opens in time, and mid-match it turns
@@ -29,6 +34,10 @@ All notable changes to this project are documented here. The format follows
 - The online flow is split so each part has room under 500 lines: `onlineRoomCore.ts` (lobby, offers, matches,
   drops), `onlineFlow.ts` (menu, host, join, quick match, rejoin) and `onlineConnect.ts` (the PeerJS connect calls);
   the online tests share `onlineTestKit.ts`. The web build is 2.86 MB gzip (budget under 5).
+
+### Fixed
+- The floor marker under Player 2's fighter is now a diamond point, so it no longer differs from Player 1's
+  triangle point by colour alone.
 
 ## [0.35.0] - 2026-12-24
 

@@ -43,6 +43,12 @@ import { MatchSession, type MatchOutcome } from './matchSession';
 import { OnlineFlow } from './onlineFlow';
 import { DailyFlow } from './dailyFlow';
 import { RankedFlow } from './rankedFlow';
+import { KeysFlow } from './keysFlow';
+import { loadKeys } from './keySave';
+import { activeLayouts, setActiveLayouts } from '../input/keyBindings';
+import { keysHint } from '../input/keyRemap';
+import { InputHistory } from '../input/inputHistory';
+import { InputDisplay } from '../ui/inputDisplay';
 import { rewardLines } from '../ranked/rankedView';
 import { ReplayFlow } from './replayFlow';
 import { TrainingFlow } from './trainingFlow';
@@ -93,6 +99,11 @@ export class GameApp {
   private readonly online: OnlineFlow;
   private readonly daily: DailyFlow;
   private readonly ranked: RankedFlow;
+  private readonly keys: KeysFlow;
+  /** Player 1's recent inputs, shown during fights while the Input display setting is on. */
+  private readonly inputHistory = new InputHistory();
+  private readonly inputDisplay: InputDisplay;
+  private inputShown = false;
   private readonly story: StoryFlow;
   private readonly replays: ReplayFlow;
   private readonly training: TrainingFlow;
@@ -103,6 +114,9 @@ export class GameApp {
   private readonly breaks = new BreakGate();
 
   constructor(private readonly deps: AppDeps) {
+    setActiveLayouts(loadKeys());
+    this.keys = new KeysFlow({ show: (make, arena) => this.show(make, arena) }, window);
+    this.inputDisplay = new InputDisplay(deps.container);
     this.backdrop = new MenuBackdrop(deps.renderer);
     this.audioSettings = new AudioSettingsFlow(this.save, deps.audio, { show: (make, arena) => this.show(make, arena), showOverlay: (make) => this.showOverlay(make) });
     this.nav = new MenuNavigator(() => deps.audio.play(Sfx.MenuMove));
@@ -192,12 +206,27 @@ export class GameApp {
   frame(dt: number): void {
     const frames = this.deps.hub.poll();
     this.controls.update(this.save.controls, this.deps.hub.lastDevice);
+    this.updateInputDisplay(frames[PlayerId.One]);
     if (this.session && !this.overlay) this.session.frame(dt, frames);
     else if (this.session?.online) this.session.frame(dt, IDLE_FRAMES);
     else if (this.session) this.session.frame(0, frames);
     else this.backdrop.render(dt);
     this.nav.frame(dt, frames[PlayerId.One], this.menuRoot());
     this.deps.audio.update();
+  }
+
+  /** Feeds Player 1's frame to the input display during a live fight with the setting on; hides it otherwise. */
+  private updateInputDisplay(frame: Readonly<ControlFrame>): void {
+    const on = this.save.inputDisplay === true && this.session !== null && !this.session.watchingReplay;
+    if (!on) {
+      if (this.inputShown) this.inputDisplay.hide();
+      this.inputHistory.clear();
+      this.inputShown = false;
+      return;
+    }
+    const changed = this.overlay === null && this.inputHistory.push(frame);
+    if (changed || !this.inputShown) this.inputDisplay.show(this.inputHistory.entries);
+    this.inputShown = true;
   }
 
   private menuRoot(): HTMLElement | null {
@@ -304,8 +333,11 @@ export class GameApp {
       onAudio: () => this.audioSettings.open(false, () => this.showTitle()),
       onCycleControls: () => this.cycleControls(),
       onToggleMotion: () => this.toggleMotion(),
+      onKeys: () => this.keys.open(() => this.showTitle()),
+      onToggleInputDisplay: () => this.toggleInputDisplay(),
       onFullscreen: () => void this.goFullscreen(),
     }, { muted: this.save.muted, controls: this.save.controls, reducedMotion: this.reducedMotion(), touch,
+      inputDisplay: this.save.inputDisplay === true, keysHint: keysHint(activeLayouts()),
       offerFullscreen: touch && !isFullscreen() && !isInstalledApp() }), ArenaKind.Parliament);
   }
 
@@ -325,6 +357,13 @@ export class GameApp {
   /** True when match effects and menu animations are reduced: the saved choice, else the system preference. */
   private reducedMotion(): boolean {
     return isReducedMotion(this.save.motion ?? DEFAULT_MOTION, window.matchMedia(REDUCED_MOTION_QUERY).matches);
+  }
+
+  /** Flips the Input display setting, saves it and returns whether it is now on. */
+  private toggleInputDisplay(): boolean {
+    this.save.inputDisplay = this.save.inputDisplay !== true;
+    storeSave(this.save);
+    return this.save.inputDisplay;
   }
 
   /** Flips the Reduced motion setting, saves it and returns whether motion is now reduced. */

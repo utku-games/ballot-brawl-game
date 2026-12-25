@@ -28,6 +28,7 @@ import { ARENA_TRACKS } from '../audio/songs';
 import type { GameAudio } from '../audio/gameAudio';
 import { Hud, type PlayerMark } from '../ui/hud';
 import { PLAYER_COLORS } from '../ui/theme';
+import { MarkerShape, type PlayerMarker } from '../view/playerMarker';
 import type { TouchControls } from '../ui/touchControls';
 import { MatchView } from '../view/matchView';
 import { screenInsets } from '../view/screenInsets';
@@ -67,6 +68,8 @@ export interface SessionDeps {
   subtitles: () => boolean;
 }
 
+/** Floor marker shape of each local player; Player 2's differs from Player 1's by shape as well as colour. */
+const PLAYER_MARKER_SHAPE: Readonly<Record<PlayerId, MarkerShape>> = { [PlayerId.One]: MarkerShape.Triangle, [PlayerId.Two]: MarkerShape.Diamond };
 const MAX_CATCH_UP_STEPS = 5;
 const INTRO_SECONDS = 2.2;
 const OUTRO_SECONDS = 2.6;
@@ -142,11 +145,11 @@ export class MatchSession {
   }
 
   private refreshMarkers(): void {
-    const markers = new Map<string, number>();
+    const markers = new Map<string, PlayerMarker>();
     const css = new Map<string, PlayerMark>();
     const owners = this.onlineOwners ?? new Map([...this.assignment].map(([player, slot]) => [slot, player]));
     for (const [slot, player] of owners) {
-      markers.set(slot, PLAYER_COLORS[player].hex);
+      markers.set(slot, { color: PLAYER_COLORS[player].hex, shape: PLAYER_MARKER_SHAPE[player] });
       css.set(slot, PLAYER_COLORS[player]);
     }
     this.view.setMarkers(markers);
@@ -200,6 +203,11 @@ export class MatchSession {
   /** True for an online duel, which never stops for the pause menu. */
   get online(): boolean {
     return this.deps.net !== null;
+  }
+
+  /** True while watching a shared replay, whose inputs are not the local player's. */
+  get watchingReplay(): boolean {
+    return this.deps.replay !== null;
   }
 
   private apply(next: MatchState): void {

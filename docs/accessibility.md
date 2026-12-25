@@ -22,6 +22,21 @@ about the menus, the HUD and the fight's visual effects.
 - Escape and B only go back on screens with a safe Back control (lists, setup screens, pause); they never quit a
   Story run or leave an online room.
 
+## Remapping keys
+
+**Keys** on the title screen lists every keyboard action of Player 1 and Player 2 (move up, down, left and right,
+Punch, Kick, Defend, Special, Taunt and Swap) with its key. Press an action, then the new key; Esc cancels. A key
+that another action already uses swaps with it, so no key ever does two things, and Esc, P, Enter, Space and Tab
+cannot be taken because they pause and run the menus. Reset to defaults puts every key back. The keys are saved, and
+the move list, the Training bar, the in-match key legend and the title's controls hint all print the remapped keys.
+
+## Input display
+
+**Input display** on the title screen (off by default, saved) shows Player 1's last eight inputs in a column at the
+left edge of every fight, newest on top: an arrow for the stick direction (a dot for none) and the buttons as letters
+(P punch, K kick, S special, D defend, T taunt, W swap). It is a visual aid for practising combos and is hidden from
+screen readers. It is not shown while watching a shared replay.
+
 ## Screen readers
 
 - Screens are named regions; overlays over a fight (pause, results) are modal dialogs. Each is named by its heading.
@@ -60,7 +75,9 @@ the large on-screen banner.
 Each side has a colour, a shape and a letter: A blue circle, B red square, C cyan triangle, D gold diamond. Every
 fighter stands on a round floor ring that codes the side without colour: solid for A, and broken into 4, 3 or 2 dashes
 for B, C and D. The HUD rows and the Brawl and Party setup show a badge with the shape and
-letter. HUD rows of fighters controlled by a player also show a P1 or P2 tag.
+letter. HUD rows of fighters controlled by a player also show a P1 or P2 tag, and the floor marker in front of a
+player's fighter is a triangle point for Player 1 and a diamond point for Player 2, so it differs by shape as well as
+colour.
 
 The four colours are checked by a unit test (`src/core/colourVision.test.ts`): simulated for typical vision,
 protanopia, deuteranopia and tritanopia, every pair stays at least 25 CIELAB units apart.
@@ -73,7 +90,8 @@ protanopia, deuteranopia and tritanopia, every pair stays at least 25 CIELAB uni
   (the pause menu offers the same actions in Training).
 - Gamepad B is the taunt button, so the keyboard's taunt key (H) also goes back in menus.
 - Locked fighters cannot take focus, so keyboard users do not hear why they are locked (screen reader browsing does).
-- The floating arrow over a player's fighter differs between P1 and P2 by colour only.
+- Only keyboard keys can be remapped; gamepad buttons and the touch layout are fixed.
+- The input display shows Player 1 only.
 - Reduced motion leaves the hit sparks and the flying knockout arc as they are.
 - Captions are visual only: they are not sent to the live region, since the fight cannot be played with a screen reader.
 - Not yet tried with a real screen reader or gamepad.
