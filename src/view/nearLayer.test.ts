@@ -19,7 +19,7 @@ function nearGroup(kind: ArenaKind): THREE.Group {
 
 describe('addNearLayer', () => {
   it('keeps every piece low and off the fighting floor', () => {
-    for (const kind of [ArenaKind.Parliament, ArenaKind.TradingFloor, ArenaKind.Museum, ArenaKind.Studio]) {
+    for (const kind of [ArenaKind.Parliament, ArenaKind.TradingFloor, ArenaKind.Museum, ArenaKind.Studio, ArenaKind.PollingStation]) {
       const group = nearGroup(kind);
       expect(group.children.length).toBeGreaterThan(0);
       const bounds = new THREE.Box3().setFromObject(group);

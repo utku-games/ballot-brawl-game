@@ -1,7 +1,7 @@
 /**
- * The arenas with their lighting environments and colour palettes: one per story category plus The Rooftop.
+ * The arenas with their lighting environments and colour palettes: one per story category plus The Rooftop and The Polling Station.
  * Parliament for politicians, a trading floor for tycoons, a museum hall for legends, a TV studio for celebrities, and
- * an open rooftop without walls, the only arena with ring-outs.
+ * an open rooftop without walls (the only arena with ring-outs), and a school hall on election day.
  * Kept as data (colours, surface presets and floor pattern) so the arena builder and the menus share the same look.
  */
 import type { RenderEnvironment, SurfaceLook, SurfacePreset } from '@utku/engine';
@@ -15,6 +15,8 @@ export enum ArenaKind {
   Studio = 'studio',
   /** An open platform with no walls: hard hits knock fighters off. */
   Rooftop = 'rooftop',
+  /** A school hall on election day: voting booths, a tally board and bunting. */
+  PollingStation = 'pollingStation',
 }
 
 /** An engine surface preset with optional tweaks; the colour comes from the style's palette. */
@@ -64,7 +66,7 @@ export const ARENA_FOG_FAR = 24;
 export const ROOFTOP_FOG_NEAR = 18;
 export const ROOFTOP_FOG_FAR = 110;
 
-export const ARENA_ORDER: readonly ArenaKind[] = [ArenaKind.Parliament, ArenaKind.TradingFloor, ArenaKind.Museum, ArenaKind.Studio, ArenaKind.Rooftop];
+export const ARENA_ORDER: readonly ArenaKind[] = [ArenaKind.Parliament, ArenaKind.TradingFloor, ArenaKind.Museum, ArenaKind.Studio, ArenaKind.Rooftop, ArenaKind.PollingStation];
 
 /** True for arenas without walls, where fighters can be knocked off. */
 export function arenaHasRingOuts(kind: ArenaKind): boolean {
@@ -110,6 +112,16 @@ export const ARENA_STYLES: Readonly<Record<ArenaKind, ArenaStyle>> = {
     environment: {
       skyTopColor: 0x1a2a5a, skyBottomColor: 0xe88a5a, fogColor: 0xc8867a, fogNear: ROOFTOP_FOG_NEAR, fogFar: ROOFTOP_FOG_FAR,
       sunDirection: { x: -0.6, y: 0.7, z: 0.4 }, sunColor: 0xffd0a0, ambientColor: 0xa090b0,
+    },
+  },
+  [ArenaKind.PollingStation]: {
+    label: 'The Polling Station',
+    surfaces: { floor: { preset: 'plastic', tweaks: { roughness: 0.4, clearcoatRoughness: 0.35 } }, wall: { preset: 'stone', tweaks: {} }, accent: { preset: 'fabric', tweaks: { sheen: 0.2 } } },
+    floorPattern: FloorPattern.Tiles, floorTile: 1.2,
+    floor: 0x8a7a5e, floorEdge: 0x4a3f30, wall: 0x7a3a2c, trim: 0x2f6fd0, accent: 0xd8303a,
+    environment: {
+      skyTopColor: 0x1a1830, skyBottomColor: 0x5a4a5a, fogColor: 0x6a5a62, fogNear: ARENA_FOG_NEAR, fogFar: ARENA_FOG_FAR,
+      sunDirection: { x: 0.35, y: 0.95, z: 0.6 }, sunColor: 0xfff2dc, ambientColor: 0x98a0c0,
     },
   },
   [ArenaKind.Museum]: {

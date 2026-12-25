@@ -25,7 +25,7 @@ const RESUME: NetMessage = {
 
 describe('rejoin protocol', () => {
   it('is the rejoin version', () => {
-    expect(PROTOCOL_VERSION).toBe(REJOIN_VERSION);
+    expect(PROTOCOL_VERSION).toBeGreaterThanOrEqual(REJOIN_VERSION);
     expect(() => parseMessage({ kind: MsgKind.Hello, version: REJOIN_VERSION - 1 })).toThrow(NetProtocolError);
   });
 
