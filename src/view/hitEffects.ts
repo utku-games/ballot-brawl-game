@@ -36,7 +36,8 @@ export interface BurstStyle {
   flat: boolean;
 }
 
-/** Every burst's look; hit sparks fly flat (sideways and down, never up) so they stay under the face cards. */
+/** Every burst's look; hit sparks fly flat (sideways and down, never up) so they stay under the face cards, and the skid
+ * dust stays low and small so it never smears across the legs. */
 export const BURST_STYLES: Readonly<Record<BurstKind, BurstStyle>> = {
   [BurstKind.Punch]: { color: 0xffd23a, count: 14, speed: 5.5, size: 0.13, life: 0.35, gravity: 4, glow: true, flat: true },
   [BurstKind.Kick]: { color: 0xffc23a, count: 18, speed: 6.5, size: 0.15, life: 0.4, gravity: 5, glow: true, flat: true },
@@ -46,7 +47,7 @@ export const BURST_STYLES: Readonly<Record<BurstKind, BurstStyle>> = {
   [BurstKind.Dust]: { color: 0xb8a890, count: 18, speed: 2, size: 0.4, life: 0.7, gravity: -1, glow: false, flat: false },
   [BurstKind.Shockwave]: { color: 0xc8b898, count: 70, speed: 11, size: 0.45, life: 0.5, gravity: 0, glow: false, flat: true },
   [BurstKind.Trail]: { color: 0xb8a890, count: 4, speed: 1, size: 0.3, life: 0.4, gravity: -1, glow: false, flat: false },
-  [BurstKind.Skid]: { color: 0xd2bf9a, count: 26, speed: 1.6, size: 0.85, life: 0.7, gravity: -0.4, glow: false, flat: false },
+  [BurstKind.Skid]: { color: 0xd2bf9a, count: 22, speed: 1.8, size: 0.45, life: 0.55, gravity: 0, glow: false, flat: true },
 };
 
 const GLOW_CAPACITY = 600;
