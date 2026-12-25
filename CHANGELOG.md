@@ -5,6 +5,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.36.0] - 2026-12-26
+
 ### Added
 - A sixth review camera, `kick-hit`, lands a kick in The Chamber, so kicks are reviewed too.
 - A fifth review camera, `polling-station`, frames The Polling Station from the 1v1 fight start (shot and `-fps` run
