@@ -44,6 +44,8 @@ All notable changes to this project are documented here. The format follows
   (`input/inputHistory.ts`, `ui/inputDisplay.ts`).
 
 ### Changed
+- The Trading Floor's forty lying paper slips merge into one mesh and each statue into one mesh
+  (`view/marketStatues.ts`), so the stage fits the phone draw-call budget with no change to how it looks.
 - The Rooftop sunset reads: the sky card spans only the slice the match camera sees, so the ramp runs from deep blue
   to the orange horizon glow; the near towers carry a hot sunset rim; skyline windows light at varied brightness with
   some towers left dark; the side roofs' bare back corners get a parapet,
