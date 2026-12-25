@@ -2,7 +2,7 @@
 Art direction of Ballot Brawl: the target look of the fights, menus and lineup, written against the owner's references.
 It keeps the 3D free-movement brawl and adopts the references' arcade presentation: hand-drawn figures, painted
 layered stages with reacting spectators, the classic fighting-game HUD and big callouts and effects.
-It follows utku-games/gaming-hq STANDARDS.md, sets the palette and budgets and fixes the four review cameras.
+It follows utku-games/gaming-hq STANDARDS.md, sets the palette and budgets and fixes the five review cameras.
 -->
 
 # Ballot Brawl art direction
@@ -148,7 +148,7 @@ judge performance on a real device with the FPS counter (F3).
 
 ## Fixed review cameras
 
-Four cameras, captured at 1280 by 720 in headless Chromium by the engine's `utku-review` from the plan
+Five cameras, captured at 1280 by 720 in headless Chromium by the engine's `utku-review` from the plan
 `scripts/review/review.json`. Its page (`scripts/review/review.html`) boots the game for a share link, or the lineup scene, pins the page clock and random seed so CPU picks and AI choices
 repeat, and drives the same clicks and key presses every run. Fights are timed in wall-clock milliseconds, so a
 mid-fight frame can land a few ticks apart between runs.
@@ -158,6 +158,7 @@ mid-fight frame can land a few ticks apart between runs.
 | `chamber-intro` | `?duel=boris-johnson~keir-starmer` | The Chamber, 1v1 | 1.2 s after Start Brawl, during the intro |
 | `trading-exchange` | `?duel=cristiano-ronaldo~lionel-messi` | The Trading Floor, 1v1 | 3.5 s after Start, then 10 punches walking forward |
 | `rooftop-team` | `?duel=albert-einstein~nikola-tesla` | 2v2, The Rooftop | 4 s after Start, then 3 punches walking forward |
+| `polling-station` | `?duel=cristiano-ronaldo~lionel-messi` | The Polling Station, 1v1 | 3.5 s after Start, then 10 punches walking forward |
 | `lineup-legends` | `lineup.html?category=legends&pose=idle` | the first six Legends in idle | after load |
 
 Each camera also has a `-fps` run that plays 5 s after reaching the same frame and measures the frame rate. Every shot

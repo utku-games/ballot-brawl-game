@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- A fifth review camera, `polling-station`, frames The Polling Station from the 1v1 fight start (shot and `-fps` run
+  in `scripts/review/review.json`), so the sixth arena gets the same look and frame-rate checks as the others.
 - Online play is out of beta. **Quick match** on the online menu finds a 1v1 opponent in one of six public rooms per
   game version (`net/quickMatch.ts`): it joins a waiting player, opens an empty room and waits, or moves on from a full one.
 - **Rejoin the fight**: in a 2v2 or Party, a guest whose connection drops mid-match is offered Rejoin on the online

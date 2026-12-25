@@ -62,6 +62,7 @@ export const REVIEW_SHOTS: Readonly<Record<string, ReviewShot>> = {
   'chamber-intro': fight(['The Chamber'], 2600, 0),
   'trading-exchange': fight(['The Trading Floor'], 3500, 10),
   'rooftop-team': fight(['2v2', 'The Rooftop'], 4000, 3),
+  'polling-station': fight(['The Polling Station'], 3500, 10),
   'lineup-legends': { entry: ShotEntry.Lineup, steps: [wait(LOAD_MS)], finish: [] },
 };
 
