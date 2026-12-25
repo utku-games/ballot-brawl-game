@@ -10,7 +10,7 @@ anyone depicted. There is no gore: knocked-out fighters just fall over.
 ## Status
 
 Playable: Story, Rivalry Battles, Daily Challenge, Ranked, Training, Brawl, Party and Online, 60 fighters with their
-own body types and costumes, five arenas. See
+own body types and costumes, six arenas. See
 [ROADMAP.md](ROADMAP.md).
 
 ## Modes
@@ -146,7 +146,9 @@ of them except The Rooftop's ring-outs. The scenery lives in `src/view/arenaMode
 in `tradingFloorSet.ts`, its statues in `marketStatues.ts`, its fake market numbers in `marketData.ts` (pure,
 deterministic) and its screens in `marketTextures.ts` (canvas). The Rooftop's set is in `rooftopSet.ts`: lower
 neighbouring roofs with rooftop plant and onlookers, a helipad, a painted sunset sky (`sunsetPaint.ts`) and a skyline in
-two layers (`skylinePaint.ts`).
+two layers (`skylinePaint.ts`). The Polling Station (`pollingStationSet.ts`) is a school hall on election day built
+from the existing kits: the spectator kit in a two-row stand, the store's desks and chairs as registration desks, the
+surface atlas's tiled floor and brick wall, and plain-shape voting booths, a tally board, bunting and ballot boxes.
 Worn floors with painted lines come from `floorWear.ts`.
 
 The modelled props (rooftop AC units, water tanks, vents, masts and railings; trading desks and chairs) come from the

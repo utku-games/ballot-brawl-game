@@ -1,6 +1,6 @@
 /**
  * Builds the arena scenery: the fighting floor sized from the shared arena bounds, a border, and themed set pieces
- * behind it (green benches with a seated crowd and a carved Speaker's chair, an exchange floor from tradingFloorSet.ts, a rooftop from rooftopSet.ts, or the gallery from gallerySet.ts).
+ * behind it (green benches with a seated crowd and a carved Speaker's chair, an exchange floor from tradingFloorSet.ts, a rooftop from rooftopSet.ts, the gallery from gallerySet.ts, or the polling station from pollingStationSet.ts).
  * Surfaces use the engine's material presets named in each arena's style (wood, polished marble, velvet, gold trim), with a procedural floor pattern that the store's painted atlas replaces once loaded (surfaceAtlas.ts); every arena shares one small material set, so it stays cheap on phones.
  * Each arena kind adds its own set pieces through a small builder function.
  */
@@ -14,6 +14,7 @@ import { buildCrowd, CROWD_KEY } from './crowdView';
 import type { KitCrowd } from './crowdKitView';
 import { buildGallerySet } from './gallerySet';
 import { addNearLayer } from './nearLayer';
+import { buildPollingStationSet } from './pollingStationSet';
 import { buildRooftopSet } from './rooftopSet';
 import { buildTradingFloorSet, type ArenaAnimator } from './tradingFloorSet';
 import { DISPOSED_FLAG, OWN_MATERIAL_FLAG, SHARED_FLAG } from './stageProps';
@@ -105,12 +106,19 @@ function buildRooftop(group: THREE.Group, style: ArenaStyle, m: ArenaMaterials):
   return null;
 }
 
+/** A school hall on election day (pollingStationSet.ts). */
+function buildPollingStation(group: THREE.Group, style: ArenaStyle, m: ArenaMaterials): ArenaAnimator | null {
+  buildPollingStationSet(group, style, m);
+  return null;
+}
+
 const BUILDERS: Readonly<Record<ArenaKind, (group: THREE.Group, style: ArenaStyle, m: ArenaMaterials) => ArenaAnimator | null>> = {
   [ArenaKind.Parliament]: buildParliament,
   [ArenaKind.TradingFloor]: buildTradingFloor,
   [ArenaKind.Museum]: buildMuseum,
   [ArenaKind.Studio]: buildStudio,
   [ArenaKind.Rooftop]: buildRooftop,
+  [ArenaKind.PollingStation]: buildPollingStation,
 };
 
 /** A built arena: its scenery, the per-frame animation of its moving set pieces and crowd, and the crowd's reactions. */

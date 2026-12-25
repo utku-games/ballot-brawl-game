@@ -17,7 +17,7 @@ import { ArenaKind } from '../view/arenaKinds';
  * 6: signature specials and their cooldown. 7: rooms for up to four players (seats, roster, mode, group starts).
  * 8: rejoin tickets, so a guest that dropped mid-match can take its fighter back.
  */
-export const PROTOCOL_VERSION = 8;
+export const PROTOCOL_VERSION = 9;
 
 /** Most guests in one room besides the host. */
 export const MAX_GUESTS = 3;

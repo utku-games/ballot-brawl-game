@@ -25,6 +25,11 @@ All notable changes to this project are documented here. The format follows
 - **Keys**: remap every keyboard action of both players from the title screen (`input/keyRemap.ts`,
   `game/keysFlow.ts`); a key in use swaps, the menu keys stay reserved, and the move list, Training bar, key legend
   and title hint print the remapped keys.
+- **The Polling Station**, a sixth arena: a school hall on election day with voting booths, a glowing tally board,
+  bunting, a spectator stand, registration desks and ballot boxes, built from the existing kits (spectator kit, store
+  desks and chairs, the surface atlas's Tiles floor and Brick wall), with its own music track "Recount". It is in
+  Brawl, Party, Online, Daily Challenge and Ranked. Online protocol version 9, so older pages are turned away by
+  their Hello; the Daily Challenge of some dates moves to a different arena.
 - **Input display** setting: Player 1's last eight inputs (stick direction and buttons) at the left edge of a fight
   (`input/inputHistory.ts`, `ui/inputDisplay.ts`).
 

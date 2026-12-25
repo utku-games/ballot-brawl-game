@@ -27,16 +27,16 @@ function span(): ReturnType<typeof dailyChallenge>[] {
 describe('daily challenge mapping', () => {
   it('pins the challenge of fixed dates', () => {
     expect(dailyChallenge('2026-12-04')).toEqual({
-      date: '2026-12-04', playerId: 'thomas-edison', opponentIds: ['larry'], arena: ArenaKind.Rooftop,
+      date: '2026-12-04', playerId: 'thomas-edison', opponentIds: ['larry'], arena: ArenaKind.TradingFloor,
       twist: Twist.Blackout, difficulty: Difficulty.Hard, seed: 3228603031, extras: false,
     });
     expect(dailyChallenge('2027-01-01')).toEqual({
-      date: '2027-01-01', playerId: 'william-shakespeare', opponentIds: ['steve-jobs'], arena: ArenaKind.Parliament,
+      date: '2027-01-01', playerId: 'william-shakespeare', opponentIds: ['steve-jobs'], arena: ArenaKind.Studio,
       twist: Twist.Blackout, difficulty: Difficulty.Hard, seed: 2709827311, extras: false,
     });
     expect(dailyChallenge('2028-02-29')).toEqual({
       date: '2028-02-29', playerId: 'recep-tayyip-erdogan', opponentIds: ['oprah-winfrey', 'taylor-swift'],
-      arena: ArenaKind.Rooftop, twist: Twist.Blackout, difficulty: Difficulty.Normal, seed: 2246471191, extras: true,
+      arena: ArenaKind.PollingStation, twist: Twist.Blackout, difficulty: Difficulty.Normal, seed: 2246471191, extras: true,
     });
   });
 
