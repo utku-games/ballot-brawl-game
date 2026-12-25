@@ -43,6 +43,12 @@ All notable changes to this project are documented here. The format follows
   (`input/inputHistory.ts`, `ui/inputDisplay.ts`).
 
 ### Changed
+- The Polling Station is framed for the match camera: booths, tally board and bunting move into view and clear of the
+  HUD, the booths are painted plywood with notices and the board a chalkboard with tally marks (`view/hallPaint.ts`),
+  and the spectator stand is packed tighter up to the booths.
+- The Rooftop gets a lived-in skyline layer: the terrace and the neighbouring roofs show painted lit facades with warm
+  windows (`view/facadePaint.ts`), the parapet gets piers and a festoon of bulbs hangs on poles over the crowd
+  (`view/rooftopDressing.ts`).
 - The host closes a guest's half-open connection whose data channel never opens in time, and mid-match it turns
   away any newcomer that is not a dropped guest with its ticket.
 - The online flow is split so each part has room under 500 lines: `onlineRoomCore.ts` (lobby, offers, matches,

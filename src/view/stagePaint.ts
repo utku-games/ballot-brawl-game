@@ -1,10 +1,11 @@
 /**
- * Turns the pure stage painters into scene pieces: a floor wear overlay laid just above an arena floor, and painted
- * skyline and sunset sky cards bent round the back of the Rooftop as open cylinder bands seen from inside.
- * Each piece owns one texture and one material, which disposeArena frees with the rest of the arena.
+ * Turns the pure stage painters into scene pieces: a floor wear overlay laid just above an arena floor, painted
+ * skyline and sunset sky cards bent round the back of the Rooftop as open cylinder bands seen from inside, and flat facade cards.
+ * Each piece owns its textures and one material, which disposeArena frees with the rest of the arena.
  * Overlays draw with depth offset and no depth writes, so they never flicker against the floor or hide the ink outline.
  */
 import * as THREE from 'three';
+import { paintFacade, type FacadeSpec } from './facadePaint';
 import { paintFloorWear, wearSize, type WearSpec } from './floorWear';
 import { paintSkyline, type SkylineSpec } from './skylinePaint';
 import { paintSunset, type SunsetSpec } from './sunsetPaint';
@@ -54,6 +55,23 @@ export function floorWearOverlay(spec: Readonly<WearSpec>, floorTop: number): TH
   mesh.name = 'floor_wear';
   mesh.rotation.x = -Math.PI / 2;
   mesh.position.y = floorTop + OVERLAY_LIFT;
+  mesh.receiveShadow = true;
+  return mesh;
+}
+
+/** How brightly lit facade windows glow; above the bloom threshold only where the pane is brightest. */
+const WINDOW_GLOW = 1.4;
+const FACADE_ROUGHNESS = 0.9;
+
+/** A painted facade on a flat card `widthM` by `heightM` meters, facing +Z, its lit windows glowing through an emissive map. */
+export function facadeCard(spec: Readonly<FacadeSpec>, widthM: number, heightM: number): THREE.Mesh {
+  const { color, glow } = paintFacade(spec);
+  const material = new THREE.MeshStandardMaterial({
+    map: dataTexture(color, spec.width, spec.height), emissiveMap: dataTexture(glow, spec.width, spec.height),
+    emissive: 0xffffff, emissiveIntensity: WINDOW_GLOW, roughness: FACADE_ROUGHNESS,
+  });
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(widthM, heightM), material);
+  mesh.name = 'facade_card';
   mesh.receiveShadow = true;
   return mesh;
 }
