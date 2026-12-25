@@ -1,5 +1,5 @@
 /**
- * Lays out a seated crowd along rows of benches: one seat every `spacing` meters, skipping gaps such as the Speaker's chair, with a suit colour, skin tone and slight lean per member.
+ * Lays out a seated crowd along rows of benches: one seat every `spacing` meters, skipping gaps such as the Speaker's chair, with a clothing colour from the stage's palette, a skin tone and a slight lean per member.
  * Choices come from a stable hash of the seat, so the same arena always seats the same crowd and tests can check exact results.
  * Standing onlookers for arenas without benches come from standingCrowd. Pure: returns plain seat data; crowdView.ts
  * turns it into instanced meshes.
@@ -67,8 +67,10 @@ export function standingCrowd(rows: readonly StandingRow[]): Seat[] {
   return seats;
 }
 
-/** Dark politicians' suits with the odd colourful one. */
-export const SUIT_COLORS: readonly number[] = [0x1d2433, 0x2b2b2e, 0x3a3f4a, 0x1f2a44, 0x4a2a2a, 0x23303a, 0x5a6270, 0x7a2e3a];
+/** Politicians' suits for the Chamber benches: deep, saturated navy, burgundy, forest and plum, with camel and slate. */
+export const SUIT_COLORS: readonly number[] = [0x22365e, 0x6a2433, 0x24503a, 0x33363e, 0x9a7448, 0x2e4f9a, 0x5a2e5e, 0x4a5a6e];
+/** Election-day voters for the Polling Station stand: bright casual tops in the hall's red and blue and more. */
+export const VOTER_COLORS: readonly number[] = [0xd8483a, 0x2f6fd0, 0xe8b33a, 0x3a9a6a, 0xe86a9a, 0xf0e8d8, 0x7a4aa8, 0x3ab0c8, 0xd87a2a];
 export const SKIN_TONES: readonly number[] = [0xf1c7a6, 0xe0a87e, 0xc68a5e, 0x9a6440, 0x6e452a, 0xf6d5bd];
 /** Share of seats left empty, so the benches read as a real, slightly patchy sitting. */
 export const EMPTY_SHARE = 0.15;
@@ -92,8 +94,8 @@ function pick<T>(list: readonly T[], value: number): T {
   return list[Math.min(list.length - 1, Math.floor(value * list.length))] as T;
 }
 
-/** Seats along every row from -halfWidth to halfWidth, outside the gaps. */
-export function seatsOnBenches(rows: readonly BenchRow[], halfWidth: number, spacing: number, gaps: readonly SeatGap[]): Seat[] {
+/** Seats along every row from -halfWidth to halfWidth, outside the gaps, dressed from `palette` (0xRRGGBB). */
+export function seatsOnBenches(rows: readonly BenchRow[], halfWidth: number, spacing: number, gaps: readonly SeatGap[], palette: readonly number[]): Seat[] {
   const seats: Seat[] = [];
   const count = Math.floor((halfWidth * TWICE) / spacing) + 1;
   rows.forEach((row, r) => {
@@ -106,7 +108,7 @@ export function seatsOnBenches(rows: readonly BenchRow[], halfWidth: number, spa
         x,
         y: row.top,
         z: row.z,
-        suit: pick(SUIT_COLORS, hash2(id, STREAM_SUIT)),
+        suit: pick(palette, hash2(id, STREAM_SUIT)),
         skin: pick(SKIN_TONES, hash2(id, STREAM_SKIN)),
         lean: (hash2(id, STREAM_LEAN) - CENTER) * TWICE * MAX_LEAN,
         standing: false,

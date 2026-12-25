@@ -9,7 +9,7 @@ import { ARENA_HALF_DEPTH, ARENA_HALF_WIDTH } from '../core/arena';
 import { arenaHasRingOuts, ArenaKind, ARENA_STYLES, type ArenaStyle } from './arenaKinds';
 import { BACK_Z, FLOOR_THICKNESS, WALL_HEIGHT, WALL_WIDTH, arenaMaterials, box, place, type ArenaMaterials } from './arenaKit';
 import { addPanelling, addSconces, addSpeakerChair, addWindows } from './arenaDressing';
-import { seatsOnBenches, type BenchRow, type SeatGap } from './crowdLayout';
+import { seatsOnBenches, SUIT_COLORS, type BenchRow, type SeatGap } from './crowdLayout';
 import { buildCrowd, CROWD_KEY } from './crowdView';
 import type { KitCrowd } from './crowdKitView';
 import { buildGallerySet } from './gallerySet';
@@ -71,7 +71,7 @@ function buildParliament(group: THREE.Group, _style: ArenaStyle, m: ArenaMateria
     place(group, box(PILASTER_WIDTH, pilasterHeight, 0.18, m.edge), x, PILASTER_BOTTOM + pilasterHeight / 2 - FLOOR_THICKNESS, BACK_Z - 0.7);
   }
   addSpeakerChair(group, m, 0, BACK_Z - 0.2);
-  group.add(buildCrowd(seatsOnBenches(BENCH_ROWS, ARENA_HALF_WIDTH, SEAT_SPACING, [CHAIR_GAP])));
+  group.add(buildCrowd(seatsOnBenches(BENCH_ROWS, ARENA_HALF_WIDTH, SEAT_SPACING, [CHAIR_GAP], SUIT_COLORS)));
   place(group, box(1.2, 0.9, 0.6, m.trim), -ARENA_HALF_WIDTH - 1.5, 0.45, 0);
   place(group, box(1.2, 0.9, 0.6, m.trim), ARENA_HALF_WIDTH + 1.5, 0.45, 0);
   return null;

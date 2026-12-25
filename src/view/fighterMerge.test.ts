@@ -1,13 +1,14 @@
 /**
  * Tests the fighter merge: every roster fighter ends as one painted skinned body plus its ink hull, still following its pivots.
  * Raising an arm pivot must move the merged arm's vertices, and the hull shares the body's geometry and skeleton.
- * Builds rigs in a headless scene, so no WebGL is needed.
+ * Costume vertices carry cloth weight 1 and skin and hair weight 0. Builds rigs in a headless scene, so no WebGL is needed.
  */
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { RosterDataError } from '../core/errors';
 import { creditFor, toneOf } from '../roster/credits';
 import { ROSTER } from '../roster/roster';
+import { CLOTH_ATTRIBUTE } from './clothShading';
 import { buildFighterRig, type FighterRig } from './fighterModel';
 
 const TEAM = 0x3a8dff;
@@ -81,5 +82,13 @@ describe('fighter merge', () => {
       expect((m.material as THREE.MeshToonMaterial).vertexColors).toBe(true);
     }
     for (const m of bodyMeshes(rig)) expect(rig.flashMaterials).toContain(m.material as THREE.MeshToonMaterial);
+  });
+
+  it('marks costume vertices as cloth and skin and hair vertices as bare', () => {
+    const [body] = bodyMeshes(rigFor(ROSTER[0]!.id));
+    const cloth = body!.geometry.getAttribute(CLOTH_ATTRIBUTE);
+    const weights = new Set<number>();
+    for (let i = 0; i < cloth.count; i += 1) weights.add(cloth.getX(i));
+    expect([...weights].sort()).toEqual([0, 1]);
   });
 });
