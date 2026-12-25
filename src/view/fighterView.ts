@@ -4,8 +4,8 @@
  * The simulation state is read only; between ticks the position is blended so motion stays smooth above 60 Hz,
  * and the photo head always turns to face the camera so every face stays readable, even lying on the floor.
  * Hits squash the head, flash the body and make the face wince; knockouts close the eyes and circle stars overhead;
- * the match result makes winners grin and cheer and the losing side slump; big knockouts launch the fighter into the air,
- * and a held item shows in the right hand.
+ * the match result makes winners grin and cheer and the losing side slump; big knockouts launch the fighter into the air;
+ * a held item shows in the right hand, and a punch or kick stretches its limb at the hit (strikeStretch.ts).
  */
 import * as THREE from 'three';
 import { dampAngle, dampValue } from '@utku/engine';
@@ -21,6 +21,7 @@ import { MARKER_PART, type PlayerMarker } from './playerMarker';
 import { kickSpring, RESTING_SPRING, stepSpring, type SpringState } from './headSpring';
 import { computePose, launchArc, Mood, ringOutDrop, type Pose } from './poseLogic';
 import { itemParts } from './extraParts';
+import { limbStretch } from './strikeStretch';
 import { attachParts, fixedColorMaterials, type MaterialSet } from './outfitMeshes';
 import { Anchor } from './partSpec';
 
@@ -166,6 +167,9 @@ export class FighterView {
       style: this.style, gesture: this.gesture, intro: this.intro,
     });
     this.applyPose(pose);
+    const reach = limbStretch({ kind: cur.action.kind, move: cur.action.move, frame: cur.action.frame, style: this.style });
+    this.rig.armR.scale.y = reach.armR;
+    this.rig.legR.scale.y = reach.legR;
     if (cur.moving) this.spring = kickSpring(this.spring, Math.sin(time * 11) * STEP_WOBBLE, 0);
     this.spring = stepSpring(this.spring, dt);
     this.faceCamera(cameraQuat, pose.tilt);
