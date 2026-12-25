@@ -7,10 +7,12 @@
     "chamber-intro": "shot=chamber-intro&duel=boris-johnson~keir-starmer",
     "trading-exchange": "shot=trading-exchange&duel=cristiano-ronaldo~lionel-messi",
     "rooftop-team": "shot=rooftop-team&duel=albert-einstein~nikola-tesla",
+    "polling-station": "shot=polling-station&duel=cristiano-ronaldo~lionel-messi",
     "lineup-legends": "shot=lineup-legends&category=legends&pose=idle",
     "chamber-intro-fps": "shot=chamber-intro&duel=boris-johnson~keir-starmer&mode=fps",
     "trading-exchange-fps": "shot=trading-exchange&duel=cristiano-ronaldo~lionel-messi&mode=fps",
     "rooftop-team-fps": "shot=rooftop-team&duel=albert-einstein~nikola-tesla&mode=fps",
+    "polling-station-fps": "shot=polling-station&duel=cristiano-ronaldo~lionel-messi&mode=fps",
     "lineup-legends-fps": "shot=lineup-legends&category=legends&pose=idle&mode=fps"
   }
 }
