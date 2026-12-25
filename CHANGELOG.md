@@ -75,6 +75,8 @@ All notable changes to this project are documented here. The format follows
   the online tests share `onlineTestKit.ts`. The web build is 2.86 MB gzip (budget under 5).
 
 ### Fixed
+- A hit's skid dust stays low along the floor in small puffs, instead of large pale clouds that smeared across the
+  fighters' legs.
 - In the left-handed touch layout Player 1's power meter moves to the bottom-right corner, which touch screens leave
   empty, so the Kick and Punch buttons no longer cover it (`ui/touchStyles.ts`).
 - The floor marker under Player 2's fighter is now a diamond point, so it no longer differs from Player 1's
