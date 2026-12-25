@@ -57,7 +57,7 @@ the power meter by fighting and blocking, then cash it in.
 - **Party**: three or four fighters, everyone for themselves, last one standing wins.
 - **Daily Challenge**: one fight a day, the same for everyone, with a score to beat.
 - **Training**: practise any fighter on a dummy, with the full move list for your controls.
-- **Online (beta)**: host a room, share the code and fight friends 1v1, 2v2 or in a Party, straight from the browser.
+- **Online**: host a room, share the code and fight friends 1v1, 2v2 or in a Party, or find a 1v1 opponent with Quick match, straight from the browser.
 
 **Controls**
 - Keyboard: WASD to move, J punch, K kick, L defend, I special, H taunt, U swap teammate. A second player uses the

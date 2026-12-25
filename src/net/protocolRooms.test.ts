@@ -10,6 +10,7 @@ import { MAX_TEAM_SIZE, MAX_TEAMS } from '../fight/fightConstants';
 import { ArenaKind } from '../view/arenaKinds';
 import { MAX_GUESTS, MsgKind, OnlineMode, parseMessage, PROTOCOL_VERSION, type NetMessage } from './protocol';
 
+/** The first version with rooms; later versions keep every room message. */
 const ROOMS_VERSION = 7;
 
 function roundTrip(m: NetMessage): NetMessage {
@@ -25,8 +26,8 @@ const TEAMS_START: NetMessage = {
 };
 
 describe('room protocol', () => {
-  it('is the rooms version', () => {
-    expect(PROTOCOL_VERSION).toBe(ROOMS_VERSION);
+  it('is at least the rooms version', () => {
+    expect(PROTOCOL_VERSION).toBeGreaterThanOrEqual(ROOMS_VERSION);
     expect(() => parseMessage({ kind: MsgKind.Hello, version: ROOMS_VERSION - 1 })).toThrow(NetProtocolError);
   });
 

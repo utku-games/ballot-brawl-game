@@ -70,20 +70,25 @@ markers in `src/` or `scripts/`, no source file over 500 lines and no function o
   no frame data. `src/game/trainingFlow.ts` and `src/ui/screens/trainingScreens.ts` have no colocated tests (their
   logic is in the tested `game/training/` modules), and the flow has only been driven in a headless desktop browser,
   not on a phone or with a real gamepad.
-- `src/game/onlineFlow.ts` is 409 lines after online rooms: it holds the menu, links, lobby and offers for both roles.
-  Splitting the host's and the guest's message handling into their own modules would leave room for rejoin or
-  spectators.
-- Online rooms: a guest that drops mid-match keeps its Player 2 marker until the match ends, and guests see no
-  "away" banner when the fight holds for another guest (only for the host). Teams in a 2v2 follow join order; the
-  host cannot rearrange who plays with whom.
+- The online flow is split into `onlineRoomCore.ts` (383 lines: lobby, offers, matches, drops for both roles) and
+  `onlineFlow.ts` (270 lines: menu, host, join, quick match, rejoin). The core still mixes host and guest message
+  handling; spectators would want that split by role.
+- Online rooms: a guest that drops mid-match keeps its Player 2 marker until the match ends. Teams in a 2v2 follow
+  join order; the host cannot rearrange who plays with whom.
+- Rejoin (0.36.0): a ticket lives only in the page's memory, so a guest that reloads the page cannot rejoin, and a 1v1
+  still ends when either side drops (the host would have to pause a 1v1 while it waits). The resumed guest starts its
+  view from the match plan and catches up with the next streamed state. Played only through in-memory flow tests
+  (`src/game/onlineRejoin.test.ts`), not between two real devices.
+- Quick match (0.36.0): six public PeerJS ids per protocol version; anyone of the same version can join an open one,
+  there is no skill matching, and two searchers that both find every slot busy each give up rather than queue. A
+  waiting quick-match host can switch its room to 2v2 or Party like any host. Not yet tried between real devices.
 - No automated test drives two or more real browsers through PeerJS; online rooms are covered by in-memory flow tests
   (`src/game/onlineRoomFlow.test.ts`), so the PeerJS adapter changes (`HostedRoom.onGuest`, shared host peer) are
   untested until played on real devices.
 - Online relay: no TURN relay of our own is configured yet (owner step in `docs/online-relay.md`), so strict networks
   still depend on PeerJS's shared relays. A configured TURN credential is a static `VITE_*` value compiled into the
-  bundle and readable by any player; short-lived credentials from a backend would need a server. The host sets no
-  deadline on a guest whose data channel never opens (only the guest is told), and the relay path has never been
-  tested between two real strict networks.
+  bundle and readable by any player; short-lived credentials from a backend would need a server. The relay path has
+  never been tested between two real strict networks.
 - No colocated test for the I/O adapters `src/net/peerLink.ts` (159 lines), `src/share/shareAction.ts` (101 lines)
   and `src/share/cardImage.ts` (114 lines). The pure modules without their own test file are covered through grouped
   tests (`story.test.ts`, `extras.test.ts`, `rivalry.test.ts` and others); `npm run test:coverage` now measures it

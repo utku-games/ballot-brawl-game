@@ -1,5 +1,5 @@
 /**
- * Online screens: the online menu (host or join by code), the lobby with the room code and invite button where everyone
+ * Online screens: the online menu (host, quick match, join by code or rejoin a dropped fight), the lobby with the room code and invite button where everyone
  * picks a fighter and the host picks the mode (1v1, 2v2 or Party), arena and items, status messages and the result.
  * The code box keeps its key presses to itself, so typing letters never reaches the fight controls or menu keys.
  * Every screen is built from the shared screen kit so it navigates like the other menus.
@@ -42,18 +42,24 @@ function openOnline(parent: HTMLElement, overlay: boolean): HTMLElement {
 
 export interface OnlineMenuActions {
   onHost: () => void;
+  /** Finds an opponent in the public quick-match rooms. */
+  onQuick: () => void;
   onJoin: (typed: string) => void;
+  /** Rejoins the fight whose link dropped, or null when there is none to rejoin. */
+  onRejoin: (() => void) | null;
   onBack: () => void;
 }
 
 /** The online menu; error is shown above the buttons (a failed join, a lost connection) or null. */
 export function onlineMenuScreen(parent: HTMLElement, error: string | null, actions: OnlineMenuActions): Screen {
   const root = openOnline(parent, false);
-  make('h2', '', 'Online (beta)', root);
-  make('p', '', 'Play friends on other devices: a 1v1, a 2v2 or a Party of up to four. One of you hosts a room and shares its code.', root);
+  make('h2', '', 'Online', root);
+  make('p', '', 'Play friends on other devices: a 1v1, a 2v2 or a Party of up to four. One of you hosts a room and shares its code, or find a 1v1 opponent with Quick match.', root);
   if (error) markStatus(make('p', 'tagline', error, root));
   const col = make('div', 'menu-col', null, root);
-  button(col, 'Host a room', actions.onHost, 'primary');
+  if (actions.onRejoin) button(col, 'Rejoin the fight', actions.onRejoin, 'primary');
+  button(col, 'Host a room', actions.onHost, actions.onRejoin ? '' : 'primary');
+  button(col, 'Quick match', actions.onQuick);
   const input = make('input', 'code-input', null, col);
   input.maxLength = ROOM_CODE_LENGTH + 2;
   input.placeholder = 'CODE';

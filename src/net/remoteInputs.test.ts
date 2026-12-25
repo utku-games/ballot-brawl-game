@@ -45,4 +45,12 @@ describe('remote inputs', () => {
     expect(frames.has('t0s1')).toBe(false);
     expect(frames.size).toBe(2);
   });
+
+  it('gives a rejoined seat its fighter back', () => {
+    const r = new RemoteInputs(SLOTS);
+    r.drop(2);
+    r.restore(2, 't0s1');
+    r.push(2, { ...EMPTY_FRAME, moveX: 1 });
+    expect(r.take().get('t0s1')?.moveX).toBe(1);
+  });
 });
