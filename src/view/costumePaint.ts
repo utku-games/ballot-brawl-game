@@ -12,8 +12,11 @@ import type { FighterMaterial } from './toonMaterials';
 export const CLOTH_ATTRIBUTE = 'costumeCloth';
 /** Tile repeats per metre of costume: about 30 cm a tile, close to one texel per screen pixel at the fight camera. */
 export const TILE_REPEAT_PER_M = 3.2;
-/** How far the tile moves the base colour either way at its darkest and lightest texels (0..1). */
-export const PAINT_AMOUNT = 0.22;
+/** How far the fine tile moves the base colour either way at its darkest and lightest texels (0..1). */
+export const PAINT_AMOUNT = 0.38;
+/** A second, broad read of the same tile lays big brush strokes over the fine ones: its scale and strength. */
+export const BROAD_SCALE = 0.31;
+export const BROAD_AMOUNT = 0.3;
 /** Sharpens the blend between the three projections, so no face shows a smeared mix of two. */
 const BLEND_SHARPNESS = 4;
 const PATCH_KEY = 'ballot-costume-paint-v1';
@@ -46,20 +49,26 @@ vCostumeNormal = normal;
 vCostumeCloth = ${CLOTH_ATTRIBUTE};
 `;
 
+/** One triplanar read of the tile at a rest-space point, blended by the rest-space normal weights. */
+const SAMPLE_GLSL = `float costumeSample(vec3 p, vec3 w) {
+  return texture2D(costumeTile, p.zy).r * w.x + texture2D(costumeTile, p.xz).r * w.y + texture2D(costumeTile, p.xy).r * w.z;
+}
+`;
+
 const FRAGMENT_HEAD = `uniform sampler2D costumeTile;
 varying vec3 vCostumePos;
 varying vec3 vCostumeNormal;
 varying float vCostumeCloth;
-`;
+${SAMPLE_GLSL}`;
 
 const FRAGMENT_BODY = `#include <color_fragment>
 {
   vec3 costumeW = pow(abs(normalize(vCostumeNormal)), vec3(${BLEND_SHARPNESS.toFixed(1)}));
   costumeW /= max(costumeW.x + costumeW.y + costumeW.z, 0.0001);
-  float costumeT = texture2D(costumeTile, vCostumePos.zy).r * costumeW.x
-    + texture2D(costumeTile, vCostumePos.xz).r * costumeW.y
-    + texture2D(costumeTile, vCostumePos.xy).r * costumeW.z;
-  diffuseColor.rgb *= 1.0 + (costumeT - 0.5) * 2.0 * ${PAINT_AMOUNT.toFixed(3)} * vCostumeCloth;
+  float costumeFine = costumeSample(vCostumePos, costumeW) - 0.5;
+  float costumeBroad = costumeSample(vCostumePos * ${BROAD_SCALE.toFixed(3)} + vec3(0.37, 0.11, 0.53), costumeW) - 0.5;
+  float costumePaint = costumeFine * 2.0 * ${PAINT_AMOUNT.toFixed(3)} + costumeBroad * 2.0 * ${BROAD_AMOUNT.toFixed(3)};
+  diffuseColor.rgb *= 1.0 + costumePaint * vCostumeCloth;
 }
 `;
 

@@ -14,7 +14,7 @@ const MAX_BYTE = 255;
 const DAB_COUNT = 90;
 const DAB_LENGTH = 9;
 const DAB_WIDTH = 2.2;
-const DAB_STRENGTH = 26;
+const DAB_STRENGTH = 34;
 /** Dabs lean along the cloth's drape: mostly vertical, a little either way, in radians. */
 const DAB_LEAN = 0.5;
 /** Twill: a diagonal rib every few texels, and its depth in grey levels. */
