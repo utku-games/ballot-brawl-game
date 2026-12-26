@@ -22,6 +22,8 @@ export enum StepKind {
   UntilText = 'until-text',
   /** Taps one key once (taunt, special or a skip). */
   Press = 'press',
+  /** Walks in punching until a HUD banner shows `text`, at most `punches` punches, so play stops when the fight ends. */
+  PressureUntil = 'pressure-until',
 }
 
 /** Which attack a hit step throws. */
@@ -37,7 +39,8 @@ export type ShotStep =
   | { readonly kind: StepKind.Pressure; readonly punches: number }
   | { readonly kind: StepKind.Hit; readonly punches: number; readonly strike: Strike }
   | { readonly kind: StepKind.UntilText; readonly text: string; readonly timeoutMs: number }
-  | { readonly kind: StepKind.Press; readonly code: string };
+  | { readonly kind: StepKind.Press; readonly code: string }
+  | { readonly kind: StepKind.PressureUntil; readonly text: string; readonly punches: number };
 
 export interface ReviewShot {
   readonly entry: ShotEntry;
@@ -66,9 +69,10 @@ export const FIGHT_BANNER = 'FIGHT!';
 /** The HUD cue that the player's meter is full, so the special button fires the super. */
 export const FINISHER_READY = 'FINISHER READY';
 export const KO_BANNER = 'K.O.!';
-/** Longest wait for the intro to end, and for a knockout under constant pressure, in milliseconds. */
+/** Longest wait for the intro to end, in milliseconds. */
 export const INTRO_TIMEOUT_MS = 6000;
-export const KO_TIMEOUT_MS = 40000;
+/** The knockout pause before the replay starts (matchSession.ts KO_PAUSE_SECONDS), plus a little, so the skip lands in the replay. */
+const KO_PAUSE_MS = 1100;
 /** Keys: taunt (fills the meter), special (fires the super once the meter is full) and punch (skips the knockout replay). */
 export const TAUNT_KEY = 'KeyH';
 export const SPECIAL_KEY = 'KeyI';
@@ -84,8 +88,8 @@ const READY_TIMEOUT_MS = 6000;
 const TAUNT_GAP_MS = 1000;
 /** The super shot's picture, this long after the super starts: the push-in and tilt at full strength. */
 const SUPER_HOLD_MS = 300;
-/** The victory shot: punches thrown to win, and the hold after the replay is skipped, into the winners' orbit. */
-const VICTORY_PUNCHES = 160;
+/** The victory shot: most punches thrown to win, and the hold after the replay is skipped, into the winners' orbit. */
+const VICTORY_PUNCHES = 400;
 const VICTORY_HOLD_MS = 1400;
 
 /** Most punches the hit step throws before giving up; the picture is then taken on whatever frame it reached. */
@@ -117,7 +121,10 @@ export const REVIEW_SHOTS: Readonly<Record<string, ReviewShot>> = {
   /** A knockout under pressure, the replay skipped, and the winner's orbit. */
   victory: {
     entry: ShotEntry.Game,
-    steps: [wait(LOAD_MS), click('The Trading Floor'), start, until(FIGHT_BANNER, INTRO_TIMEOUT_MS), pressure(VICTORY_PUNCHES), until(KO_BANNER, KO_TIMEOUT_MS), tap(SKIP_KEY), wait(VICTORY_HOLD_MS)],
+    steps: [
+      wait(LOAD_MS), click('The Trading Floor'), start, until(FIGHT_BANNER, INTRO_TIMEOUT_MS),
+      { kind: StepKind.PressureUntil, text: KO_BANNER, punches: VICTORY_PUNCHES }, wait(KO_PAUSE_MS), tap(SKIP_KEY), wait(VICTORY_HOLD_MS),
+    ],
     finish: [],
   },
   'trading-exchange': fight(['The Trading Floor'], 3500, 10, Strike.Punch),
@@ -148,7 +155,7 @@ export function stepsDuration(steps: readonly ShotStep[]): number {
   for (const step of steps) {
     if (step.kind === StepKind.Wait) total += step.ms;
     else if (step.kind === StepKind.UntilText) total += step.timeoutMs;
-    else if (step.kind === StepKind.Pressure || step.kind === StepKind.Hit) total += step.punches * PUNCH_GAP_MS;
+    else if (step.kind !== StepKind.Click && step.kind !== StepKind.Press) total += step.punches * PUNCH_GAP_MS;
   }
   return total;
 }

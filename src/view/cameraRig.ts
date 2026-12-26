@@ -30,6 +30,7 @@ export class CameraRig {
   private orbit = 0;
   private lift = 0;
   private roll = 0;
+  private aim = 0;
   private shot: DirectorShot = { ...NO_SHOT };
   /** Set when a new take starts, so the next update jumps to it (a cut) instead of panning. */
   private cut = false;
@@ -79,16 +80,17 @@ export class CameraRig {
     this.orbit = snap ? this.shot.orbit * w : dampValue(this.orbit, this.shot.orbit * w, direct, dt);
     this.lift = snap ? this.shot.lift * w : dampValue(this.lift, this.shot.lift * w, direct, dt);
     this.roll = snap ? this.shot.roll * w : dampValue(this.roll, this.shot.roll * w, direct, dt);
+    this.aim = snap ? this.shot.aim * w : dampValue(this.aim, this.shot.aim * w, direct, dt);
     this.shake = Math.max(0, this.shake - SHAKE_DECAY * dt * this.shake - dt);
     const sx = Math.sin(this.time * SHAKE_FREQ) * this.shake;
     const sy = Math.cos(this.time * SHAKE_FREQ * 1.3) * this.shake;
     const across = Math.cos(this.pitch) * this.distance;
     this.camera.position.set(
       this.x + Math.sin(this.orbit) * across + sx,
-      LOOK_HEIGHT + Math.sin(this.pitch) * this.distance + this.lift + sy,
+      LOOK_HEIGHT + this.aim + Math.sin(this.pitch) * this.distance + this.lift + sy,
       this.z + Math.cos(this.orbit) * across,
     );
-    this.camera.lookAt(this.x, LOOK_HEIGHT, this.z);
+    this.camera.lookAt(this.x, LOOK_HEIGHT + this.aim, this.z);
     this.camera.rotateY(framing.yawShift);
     this.camera.rotateX(framing.pitchShift);
     this.camera.rotateZ(this.roll);

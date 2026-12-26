@@ -20,7 +20,7 @@ const SUPER_FLASH_CSS = `
 }
 .${ROOT_CLASS}::before, .${ROOT_CLASS}::after { content: ''; position: absolute; inset: 0; }
 .${ROOT_CLASS}::before {
-  box-shadow: inset 0 0 9vmin 3vmin var(--super-color), inset 0 0 2vmin 0.6vmin #fff8e0;
+  box-shadow: inset 0 0 14vmin 5vmin var(--super-color), inset 0 0 3vmin 1vmin #fff8e0;
 }
 .${ROOT_CLASS}.with-lines::after {
   background: repeating-conic-gradient(from 3deg at 50% 50%, transparent 0deg 5deg, rgba(255, 248, 224, 0.7) 5deg 6deg);
