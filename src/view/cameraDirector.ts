@@ -19,7 +19,7 @@ export interface DirectorShot {
   lift: number;
   /** Roll of the picture, radians (the Dutch tilt). */
   roll: number;
-  /** Raises the point the camera looks at, metres, so a close-up centres the head card rather than the chest. */
+  /** Raises the point the camera looks at, metres, so a close-up frames the head card rather than the chest. */
   aim: number;
   /** Take number of a hard cut: when it changes to a non-zero take the camera jumps instead of panning; 0 never cuts. */
   take: number;
@@ -34,8 +34,8 @@ export interface FloorPoint {
 /** No override: the plain fight camera. */
 export const NO_SHOT: Readonly<DirectorShot> = { weight: 0, focusX: 0, focusZ: 0, distanceScale: 1, orbit: 0, lift: 0, roll: 0, aim: 0, take: 0 };
 
-/** Close-ups look this much higher than the fight camera, metres: between the chest and the head card. */
-export const CLOSEUP_AIM = 0.5;
+/** Close-ups look this much higher than the fight camera, metres: above the head card, so it sits below the centre banner. */
+export const CLOSEUP_AIM = 0.95;
 /** Intro: the share of the intro spent on close-ups (the rest pulls back to the fight), and the close-up's framing. */
 export const INTRO_CLOSEUP_SHARE = 0.78;
 export const INTRO_DISTANCE = 0.42;
