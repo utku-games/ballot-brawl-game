@@ -5,6 +5,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- Painted costumes: costume cloth carries brush strokes over a fine twill, from one 64 x 64 tile painted at load time
+  (`view/costumeTile.ts`, `view/costumePaint.ts`), so it adds nothing to the download. The fighter merge marks cloth
+  vertices, so skin, hair, shoes and held props stay flat, and the toon bands are unchanged.
+- Stage props have a used finish: grime near the floor, rubbed tops, scuffs and polished streaks (`view/propFinish.ts`).
+  Floors, walls, screens and pictures are left alone.
+
 ## [0.36.0] - 2026-12-26
 
 ### Added
