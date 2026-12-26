@@ -2,7 +2,7 @@
 Art direction of Ballot Brawl: the target look of the fights, menus and lineup, written against the owner's references.
 It keeps the 3D free-movement brawl and adopts the references' arcade presentation: hand-drawn figures, painted
 layered stages with reacting spectators, the classic fighting-game HUD and big callouts and effects.
-It follows utku-games/gaming-hq STANDARDS.md, sets the palette and budgets and fixes the six review cameras.
+It follows utku-games/gaming-hq STANDARDS.md, sets the palette and budgets and fixes the nine review cameras.
 -->
 
 # Ballot Brawl art direction

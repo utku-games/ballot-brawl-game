@@ -1,5 +1,5 @@
 /**
- * The six fixed review cameras of docs/art-direction.md as data: which page each one boots and the steps that reach its frame.
+ * The nine fixed review cameras of docs/art-direction.md as data: which page each one boots and the steps that reach its frame.
  * A step waits, clicks a menu button by its label, or walks toward the rival while punching; every value is fixed so runs repeat.
  * Finishing steps run after the draw counters are taken, right before the picture: a hit step punches (or kicks) until
  * the rival's health bar drops and stops on that frame, so the picture shows the hit's sparks.
