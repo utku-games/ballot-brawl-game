@@ -16,6 +16,8 @@ import { teamMarker } from '../core/teamMarkers';
 import { injectA11yStyle } from './a11yStyles';
 
 const LOW_HEALTH = 0.3;
+/** The power meter blocks in the bottom corners. */
+const POWER_SELECTOR = '.hud-power';
 /** Health share below which the KO badge under the timer flashes (art direction). */
 export const KO_WARN = 0.2;
 /** More rows than this in one column switch the HUD to its compact size. */
@@ -134,6 +136,12 @@ export class Hud {
   /** How far down the screen the health panels reach, in CSS pixels. */
   bottomEdge(): number {
     return this.top.getBoundingClientRect().bottom;
+  }
+
+  /** Pixels from the top of the screen to the top of the bottom power meters, the HUD's bottom band. */
+  floorEdge(): number {
+    const meters = [...this.root.querySelectorAll<HTMLElement>(POWER_SELECTOR)].map((m) => m.getBoundingClientRect()).filter((r) => r.height > 0);
+    return meters.length === 0 ? window.innerHeight : Math.min(...meters.map((r) => r.top));
   }
 
   /** Shows a banner; `hold` keeps it on screen until the next call. */

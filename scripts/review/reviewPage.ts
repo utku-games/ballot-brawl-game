@@ -81,8 +81,16 @@ async function landHit(punches: number, strike: Strike): Promise<void> {
   }
 }
 
+/** Waits frame by frame until the page shows `text`, or the timeout passes. */
+async function untilText(text: string, timeoutMs: number): Promise<void> {
+  const until = performance.now() + timeoutMs;
+  while (!document.body.innerText.includes(text) && performance.now() < until) await BROWSER_CLOCK.nextFrame();
+}
+
 async function play(step: ShotStep): Promise<void> {
   if (step.kind === StepKind.Wait) return BROWSER_CLOCK.wait(step.ms);
+  if (step.kind === StepKind.UntilText) return untilText(step.text, step.timeoutMs);
+  if (step.kind === StepKind.Press) return press(step.code);
   if (step.kind === StepKind.Click) return clickButton(step.label, step.partial);
   if (step.kind === StepKind.Hit) return landHit(step.punches, step.strike);
   key('keydown', WALK_KEY);

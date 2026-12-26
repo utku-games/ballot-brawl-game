@@ -27,6 +27,8 @@ import { musicIntensity } from '../audio/musicMood';
 import { ARENA_TRACKS } from '../audio/songs';
 import type { GameAudio } from '../audio/gameAudio';
 import { Hud, type PlayerMark } from '../ui/hud';
+import { SuperFlash } from '../ui/superFlash';
+import { teamMarker } from '../core/teamMarkers';
 import { PLAYER_COLORS } from '../ui/theme';
 import { MarkerShape, type PlayerMarker } from '../view/playerMarker';
 import type { TouchControls } from '../ui/touchControls';
@@ -95,6 +97,7 @@ export class MatchSession {
   private readonly view: MatchView;
   private readonly hud: Hud;
   private readonly captions: CaptionView;
+  private readonly superFlash: SuperFlash;
   private captionQueue: CaptionQueue = NO_CAPTIONS;
   private readonly clock = new FixedStepClock(TICK_SECONDS, MAX_CATCH_UP_STEPS);
   /** Records a local fight for sharing; null online and in a replay. */
@@ -138,8 +141,9 @@ export class MatchSession {
     this.view = new MatchView(deps.renderer, this.state, plan.arena, deps.motion);
     this.hud = new Hud(deps.hudParent, this.state);
     this.captions = new CaptionView(this.hud.root);
+    this.superFlash = new SuperFlash(this.hud.root, deps.motion.flash);
     this.refreshMarkers();
-    this.view.setIntro(true);
+    this.view.setIntro(true, INTRO_SECONDS);
     deps.audio.playTrack(ARENA_TRACKS[plan.arena]);
     this.hud.announce(plan.banner ?? 'READY?', plan.banner !== null, false);
   }
@@ -177,9 +181,16 @@ export class MatchSession {
     if (changed) this.refreshMarkers();
   }
 
+  /** Flashes the screen edge in the colour of the team whose fighter just started a super. */
+  private flashSuper(state: Readonly<MatchState>, attacker: string): void {
+    const f = state.fighters.find((x) => x.slotId === attacker);
+    if (f) this.superFlash.play(teamMarker(f.team).css);
+  }
+
   private announceEvents(state: Readonly<MatchState>): void {
     const ringOut = state.events.some((e) => e.kind === 'ringOut');
     for (const e of state.events) {
+      if (e.kind === 'swing' && e.move === 'finisher') this.flashSuper(state, e.attacker);
       const callout = calloutFor(state, e);
       if (callout) {
         this.hud.announce(callout.banner, true, false);
@@ -270,7 +281,7 @@ export class MatchSession {
     if (this.insetsIn > 0) return;
     this.insetsIn = INSETS_EVERY_SECONDS;
     const controls = this.deps.touch?.coveredRect() ?? null;
-    this.view.setInsets(screenInsets(window.innerWidth, window.innerHeight, this.hud.bottomEdge(), controls));
+    this.view.setInsets(screenInsets(window.innerWidth, window.innerHeight, this.hud.bottomEdge(), this.hud.floorEdge(), controls));
   }
 
   /** Advances the session by one rendered frame of frameDt seconds, scaled by speed. */
@@ -292,7 +303,7 @@ export class MatchSession {
     if (!this.started) {
       if (this.time >= INTRO_SECONDS) {
         this.started = true;
-        this.view.setIntro(false);
+        this.view.setIntro(false, INTRO_SECONDS);
         this.hud.announce('FIGHT!', false, false);
       }
     } else if (this.state.phase === MatchPhase.Fighting) {

@@ -18,6 +18,10 @@ export enum StepKind {
   Pressure = 'pressure',
   /** Strikes until one lands (the rival team's health bar changes), then stops at once; at most `punches` tries. */
   Hit = 'hit',
+  /** Waits until a HUD banner shows `text` (at most `timeoutMs`), so a shot starts from a fight moment, not a wall-clock guess. */
+  UntilText = 'until-text',
+  /** Taps one key once (taunt, special or a skip). */
+  Press = 'press',
 }
 
 /** Which attack a hit step throws. */
@@ -31,7 +35,9 @@ export type ShotStep =
   | { readonly kind: StepKind.Wait; readonly ms: number }
   | { readonly kind: StepKind.Click; readonly label: string; readonly partial: boolean }
   | { readonly kind: StepKind.Pressure; readonly punches: number }
-  | { readonly kind: StepKind.Hit; readonly punches: number; readonly strike: Strike };
+  | { readonly kind: StepKind.Hit; readonly punches: number; readonly strike: Strike }
+  | { readonly kind: StepKind.UntilText; readonly text: string; readonly timeoutMs: number }
+  | { readonly kind: StepKind.Press; readonly code: string };
 
 export interface ReviewShot {
   readonly entry: ShotEntry;
@@ -51,6 +57,31 @@ const wait = (ms: number): ShotStep => ({ kind: StepKind.Wait, ms });
 const click = (label: string): ShotStep => ({ kind: StepKind.Click, label, partial: false });
 const start: ShotStep = { kind: StepKind.Click, label: START_BUTTON, partial: true };
 const pressure = (punches: number): ShotStep => ({ kind: StepKind.Pressure, punches });
+const until = (text: string, timeoutMs: number): ShotStep => ({ kind: StepKind.UntilText, text, timeoutMs });
+const tap = (code: string): ShotStep => ({ kind: StepKind.Press, code });
+
+/** Banner texts the shots wait for: the intro hands over to the fight, and a knockout ends it. */
+export const FIGHT_BANNER = 'FIGHT!';
+export const KO_BANNER = 'K.O.!';
+/** Longest wait for the intro to end, and for a knockout under constant pressure, in milliseconds. */
+export const INTRO_TIMEOUT_MS = 6000;
+export const KO_TIMEOUT_MS = 40000;
+/** Keys: taunt (fills the meter), special (fires the super once the meter is full) and punch (skips the knockout replay). */
+export const TAUNT_KEY = 'KeyH';
+export const SPECIAL_KEY = 'KeyI';
+export const SKIP_KEY = 'KeyJ';
+/** The intro's first close-up is held at this time after the fight is started. */
+const INTRO_CLOSEUP_MS = 650;
+/** After the FIGHT! banner: the callout at full size, a quarter second into the fight. */
+const AFTER_FIGHT_MS = 400;
+/** Taunts the super shot plays to fill the meter (30 each), with a gap long enough for each to finish (54 ticks). */
+const SUPER_TAUNTS = 4;
+const TAUNT_GAP_MS = 1000;
+/** The super shot's picture, this long after the super starts: the push-in and tilt at full strength. */
+const SUPER_HOLD_MS = 300;
+/** The victory shot: punches thrown to win, and the hold after the replay is skipped, into the winners' orbit. */
+const VICTORY_PUNCHES = 160;
+const VICTORY_HOLD_MS = 1400;
 
 /** Most punches the hit step throws before giving up; the picture is then taken on whatever frame it reached. */
 export const HIT_FRAME_PUNCHES = 12;
@@ -64,8 +95,22 @@ function fight(setup: readonly string[], settleMs: number, punches: number, stri
 
 /** The cameras by id; the duel link and lineup query sit in scripts/review/review.json next to each id. */
 export const REVIEW_SHOTS: Readonly<Record<string, ReviewShot>> = {
-  /** 2.6 s: the intro ends at 2.2 s and its FIGHT! callout is at full size a quarter second later. */
-  'chamber-intro': fight(['The Chamber'], 2600, 0, Strike.Punch),
+  /** The intro ends on the FIGHT! banner; waiting for it, not a fixed time, keeps the frame the same on every run. */
+  'chamber-intro': { entry: ShotEntry.Game, steps: [wait(LOAD_MS), click('The Chamber'), start, until(FIGHT_BANNER, INTRO_TIMEOUT_MS), wait(AFTER_FIGHT_MS)], finish: [] },
+  /** The intro's close-up on the first fighter. */
+  'intro-closeup': fight(['The Chamber'], INTRO_CLOSEUP_MS, 0, Strike.Punch),
+  /** Taunts fill the meter, then the special button fires the super: its push-in, tilt and screen-edge flash. */
+  'super-camera': {
+    entry: ShotEntry.Game,
+    steps: [wait(LOAD_MS), click('The Trading Floor'), start, until(FIGHT_BANNER, INTRO_TIMEOUT_MS), ...Array.from({ length: SUPER_TAUNTS }, () => [tap(TAUNT_KEY), wait(TAUNT_GAP_MS)]).flat(), tap(SPECIAL_KEY), wait(SUPER_HOLD_MS)],
+    finish: [],
+  },
+  /** A knockout under pressure, the replay skipped, and the winner's orbit. */
+  victory: {
+    entry: ShotEntry.Game,
+    steps: [wait(LOAD_MS), click('The Polling Station'), start, until(FIGHT_BANNER, INTRO_TIMEOUT_MS), pressure(VICTORY_PUNCHES), until(KO_BANNER, KO_TIMEOUT_MS), tap(SKIP_KEY), wait(VICTORY_HOLD_MS)],
+    finish: [],
+  },
   'trading-exchange': fight(['The Trading Floor'], 3500, 10, Strike.Punch),
   'rooftop-team': fight(['2v2', 'The Rooftop'], 4000, 3, Strike.Punch),
   'polling-station': fight(['The Polling Station'], 3500, 10, Strike.Punch),
@@ -93,7 +138,8 @@ export function stepsDuration(steps: readonly ShotStep[]): number {
   let total = 0;
   for (const step of steps) {
     if (step.kind === StepKind.Wait) total += step.ms;
-    else if (step.kind !== StepKind.Click) total += step.punches * PUNCH_GAP_MS;
+    else if (step.kind === StepKind.UntilText) total += step.timeoutMs;
+    else if (step.kind === StepKind.Pressure || step.kind === StepKind.Hit) total += step.punches * PUNCH_GAP_MS;
   }
   return total;
 }

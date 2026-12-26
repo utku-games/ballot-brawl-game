@@ -2,7 +2,10 @@
   "page": "scripts/review/review.html",
   "format": "jpeg",
   "quality": 85,
-  "viewport": [1280, 720],
+  "viewport": [
+    1280,
+    720
+  ],
   "shots": {
     "chamber-intro": "shot=chamber-intro&duel=boris-johnson~keir-starmer",
     "trading-exchange": "shot=trading-exchange&duel=cristiano-ronaldo~lionel-messi",
@@ -15,6 +18,12 @@
     "polling-station-fps": "shot=polling-station&duel=cristiano-ronaldo~lionel-messi&mode=fps",
     "kick-hit": "shot=kick-hit&duel=keir-starmer~emmanuel-macron",
     "kick-hit-fps": "shot=kick-hit&duel=keir-starmer~emmanuel-macron&mode=fps",
-    "lineup-legends-fps": "shot=lineup-legends&category=legends&pose=idle&mode=fps"
+    "lineup-legends-fps": "shot=lineup-legends&category=legends&pose=idle&mode=fps",
+    "intro-closeup": "shot=intro-closeup&duel=boris-johnson~keir-starmer",
+    "intro-closeup-fps": "shot=intro-closeup&duel=boris-johnson~keir-starmer&mode=fps",
+    "super-camera": "shot=super-camera&duel=cristiano-ronaldo~lionel-messi",
+    "super-camera-fps": "shot=super-camera&duel=cristiano-ronaldo~lionel-messi&mode=fps",
+    "victory": "shot=victory&duel=cristiano-ronaldo~lionel-messi",
+    "victory-fps": "shot=victory&duel=cristiano-ronaldo~lionel-messi&mode=fps"
   }
 }
