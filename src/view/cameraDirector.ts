@@ -35,15 +35,15 @@ export interface FloorPoint {
 export const NO_SHOT: Readonly<DirectorShot> = { weight: 0, focusX: 0, focusZ: 0, distanceScale: 1, orbit: 0, lift: 0, roll: 0, aim: 0, take: 0 };
 
 /** Close-ups look this much higher than the fight camera, metres: above the head card, so it sits below the centre banner. */
-export const CLOSEUP_AIM = 0.95;
+export const CLOSEUP_AIM = 0.75;
 /** Intro: the share of the intro spent on close-ups (the rest pulls back to the fight), and the close-up's framing. */
 export const INTRO_CLOSEUP_SHARE = 0.78;
-export const INTRO_DISTANCE = 0.42;
+export const INTRO_DISTANCE = 0.56;
 export const INTRO_ORBIT = 0.38;
 export const INTRO_LIFT = -0.45;
 /** Victory: the time it takes to settle in, the framing, and the orbit's start and speed (radians per second). */
 export const VICTORY_EASE_SECONDS = 0.5;
-export const VICTORY_DISTANCE = 0.5;
+export const VICTORY_DISTANCE = 0.64;
 export const VICTORY_ORBIT = 0.2;
 export const VICTORY_ORBIT_SPEED = 0.16;
 export const VICTORY_LIFT = -0.35;
