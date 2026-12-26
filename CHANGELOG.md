@@ -5,6 +5,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.37.0] - 2026-12-26
+
 ### Added
 - Painted costumes: costume cloth carries brush strokes over a fine twill, from one 64 x 64 tile painted at load time
   (`view/costumeTile.ts`, `view/costumePaint.ts`), so it adds nothing to the download. The fighter merge marks cloth
