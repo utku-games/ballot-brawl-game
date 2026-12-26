@@ -31,6 +31,8 @@ export class CameraRig {
   private lift = 0;
   private roll = 0;
   private shot: DirectorShot = { ...NO_SHOT };
+  /** Set when a new take starts, so the next update jumps to it (a cut) instead of panning. */
+  private cut = false;
   private time = 0;
   private insets: ScreenInsets = { ...NO_INSETS };
 
@@ -50,10 +52,13 @@ export class CameraRig {
 
   /** The directed shot to blend over the framing from the next update; NO_SHOT returns to the plain fight camera. */
   direct(shot: Readonly<DirectorShot>): void {
+    if (shot.take !== 0 && shot.take !== this.shot.take) this.cut = true;
     this.shot = { ...shot };
   }
 
-  update(points: ReadonlyArray<{ x: number; z: number }>, dt: number, snap: boolean): void {
+  update(points: ReadonlyArray<{ x: number; z: number }>, dt: number, firstFrame: boolean): void {
+    const snap = firstFrame || this.cut;
+    this.cut = false;
     this.time += dt;
     const fov = fovForAspect(this.camera.aspect);
     if (fov !== this.camera.fov) {

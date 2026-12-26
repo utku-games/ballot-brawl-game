@@ -61,7 +61,10 @@ const until = (text: string, timeoutMs: number): ShotStep => ({ kind: StepKind.U
 const tap = (code: string): ShotStep => ({ kind: StepKind.Press, code });
 
 /** Banner texts the shots wait for: the intro hands over to the fight, and a knockout ends it. */
+export const READY_BANNER = 'READY?';
 export const FIGHT_BANNER = 'FIGHT!';
+/** The HUD cue that the player's meter is full, so the special button fires the super. */
+export const FINISHER_READY = 'FINISHER READY';
 export const KO_BANNER = 'K.O.!';
 /** Longest wait for the intro to end, and for a knockout under constant pressure, in milliseconds. */
 export const INTRO_TIMEOUT_MS = 6000;
@@ -71,11 +74,13 @@ export const TAUNT_KEY = 'KeyH';
 export const SPECIAL_KEY = 'KeyI';
 export const SKIP_KEY = 'KeyJ';
 /** The intro's first close-up is held at this time after the fight is started. */
-const INTRO_CLOSEUP_MS = 650;
+const INTRO_CLOSEUP_MS = 400;
 /** After the FIGHT! banner: the callout at full size, a quarter second into the fight. */
 const AFTER_FIGHT_MS = 400;
-/** Taunts the super shot plays to fill the meter (30 each), with a gap long enough for each to finish (54 ticks). */
-const SUPER_TAUNTS = 4;
+/** Taunts the super shot plays to fill the meter (30 each, one may be cut short by a hit), each given time to finish (54 ticks). */
+const SUPER_TAUNTS = 5;
+/** Longest wait for the meter to show full after the taunts. */
+const READY_TIMEOUT_MS = 6000;
 const TAUNT_GAP_MS = 1000;
 /** The super shot's picture, this long after the super starts: the push-in and tilt at full strength. */
 const SUPER_HOLD_MS = 300;
@@ -102,13 +107,17 @@ export const REVIEW_SHOTS: Readonly<Record<string, ReviewShot>> = {
   /** Taunts fill the meter, then the special button fires the super: its push-in, tilt and screen-edge flash. */
   'super-camera': {
     entry: ShotEntry.Game,
-    steps: [wait(LOAD_MS), click('The Trading Floor'), start, until(FIGHT_BANNER, INTRO_TIMEOUT_MS), ...Array.from({ length: SUPER_TAUNTS }, () => [tap(TAUNT_KEY), wait(TAUNT_GAP_MS)]).flat(), tap(SPECIAL_KEY), wait(SUPER_HOLD_MS)],
+    steps: [
+      wait(LOAD_MS), click('The Chamber'), start, until(FIGHT_BANNER, INTRO_TIMEOUT_MS),
+      ...Array.from({ length: SUPER_TAUNTS }, () => [tap(TAUNT_KEY), wait(TAUNT_GAP_MS)]).flat(),
+      until(FINISHER_READY, READY_TIMEOUT_MS), tap(SPECIAL_KEY), wait(SUPER_HOLD_MS),
+    ],
     finish: [],
   },
   /** A knockout under pressure, the replay skipped, and the winner's orbit. */
   victory: {
     entry: ShotEntry.Game,
-    steps: [wait(LOAD_MS), click('The Polling Station'), start, until(FIGHT_BANNER, INTRO_TIMEOUT_MS), pressure(VICTORY_PUNCHES), until(KO_BANNER, KO_TIMEOUT_MS), tap(SKIP_KEY), wait(VICTORY_HOLD_MS)],
+    steps: [wait(LOAD_MS), click('The Trading Floor'), start, until(FIGHT_BANNER, INTRO_TIMEOUT_MS), pressure(VICTORY_PUNCHES), until(KO_BANNER, KO_TIMEOUT_MS), tap(SKIP_KEY), wait(VICTORY_HOLD_MS)],
     finish: [],
   },
   'trading-exchange': fight(['The Trading Floor'], 3500, 10, Strike.Punch),

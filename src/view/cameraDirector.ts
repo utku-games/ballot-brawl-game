@@ -19,6 +19,8 @@ export interface DirectorShot {
   lift: number;
   /** Roll of the picture, radians (the Dutch tilt). */
   roll: number;
+  /** Take number of a hard cut: when it changes to a non-zero take the camera jumps instead of panning; 0 never cuts. */
+  take: number;
 }
 
 /** A fighter's floor position. */
@@ -28,7 +30,7 @@ export interface FloorPoint {
 }
 
 /** No override: the plain fight camera. */
-export const NO_SHOT: Readonly<DirectorShot> = { weight: 0, focusX: 0, focusZ: 0, distanceScale: 1, orbit: 0, lift: 0, roll: 0 };
+export const NO_SHOT: Readonly<DirectorShot> = { weight: 0, focusX: 0, focusZ: 0, distanceScale: 1, orbit: 0, lift: 0, roll: 0, take: 0 };
 
 /** Intro: the share of the intro spent on close-ups (the rest pulls back to the fight), and the close-up's framing. */
 export const INTRO_CLOSEUP_SHARE = 0.78;
@@ -74,7 +76,8 @@ function sideOf(x: number): number {
 
 /**
  * The intro at `t` seconds of `seconds`: one close-up per fighter from left to right, then a pull-back to the fight.
- * Beats are equal; the last quarter-beat of the close-ups eases the weight down so the pull-back is one smooth move.
+ * Beats are equal and each close-up is a hard cut (its own take); after the close-ups the weight eases down, so the
+ * pull-back to the fight is one smooth move.
  */
 export function introShot(t: number, seconds: number, fighters: readonly FloorPoint[]): DirectorShot {
   if (fighters.length === 0 || t < 0 || t >= seconds) return { ...NO_SHOT };
@@ -84,7 +87,8 @@ export function introShot(t: number, seconds: number, fighters: readonly FloorPo
   const index = Math.min(order.length - 1, Math.floor(t / beat));
   const f = order[index];
   const weight = 1 - ease((t - closeups) / (seconds - closeups));
-  return { weight, focusX: f.x, focusZ: f.z, distanceScale: INTRO_DISTANCE, orbit: INTRO_ORBIT * sideOf(f.x), lift: INTRO_LIFT, roll: 0 };
+  const take = t < closeups ? index + 1 : 0;
+  return { weight, focusX: f.x, focusZ: f.z, distanceScale: INTRO_DISTANCE, orbit: INTRO_ORBIT * sideOf(f.x), lift: INTRO_LIFT, roll: 0, take };
 }
 
 /** The winners' moment at `t` seconds after the match ends: ease in close on them, then a slow orbit that never stops. */
@@ -92,7 +96,7 @@ export function victoryShot(t: number, winners: readonly FloorPoint[]): Director
   if (winners.length === 0 || t < 0) return { ...NO_SHOT };
   const c = centroid(winners);
   const orbit = (VICTORY_ORBIT + VICTORY_ORBIT_SPEED * t) * sideOf(c.x);
-  return { weight: ease(t / VICTORY_EASE_SECONDS), focusX: c.x, focusZ: c.z, distanceScale: VICTORY_DISTANCE, orbit, lift: VICTORY_LIFT, roll: 0 };
+  return { weight: ease(t / VICTORY_EASE_SECONDS), focusX: c.x, focusZ: c.z, distanceScale: VICTORY_DISTANCE, orbit, lift: VICTORY_LIFT, roll: 0, take: 0 };
 }
 
 /** A super `t` seconds after its swing: a fast push-in on the attacker with a Dutch tilt that rocks back, then a release. */
@@ -101,7 +105,7 @@ export function superShot(t: number, attacker: Readonly<FloorPoint>): DirectorSh
   const weight = ease(t / SUPER_IN_SECONDS) * (1 - ease((t - (SUPER_SECONDS - SUPER_OUT_SECONDS)) / SUPER_OUT_SECONDS));
   const side = sideOf(attacker.x);
   const roll = SUPER_ROLL * Math.exp(-SUPER_ROLL_RATE * t * t) * side;
-  return { weight, focusX: attacker.x, focusZ: attacker.z, distanceScale: SUPER_DISTANCE, orbit: SUPER_ORBIT * side, lift: SUPER_LIFT, roll };
+  return { weight, focusX: attacker.x, focusZ: attacker.z, distanceScale: SUPER_DISTANCE, orbit: SUPER_ORBIT * side, lift: SUPER_LIFT, roll, take: 0 };
 }
 
 /** Scales a shot's strength, for the Reduced motion setting: 0 gives the plain fight camera. */

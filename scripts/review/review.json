@@ -21,8 +21,8 @@
     "lineup-legends-fps": "shot=lineup-legends&category=legends&pose=idle&mode=fps",
     "intro-closeup": "shot=intro-closeup&duel=boris-johnson~keir-starmer",
     "intro-closeup-fps": "shot=intro-closeup&duel=boris-johnson~keir-starmer&mode=fps",
-    "super-camera": "shot=super-camera&duel=cristiano-ronaldo~lionel-messi",
-    "super-camera-fps": "shot=super-camera&duel=cristiano-ronaldo~lionel-messi&mode=fps",
+    "super-camera": "shot=super-camera&duel=keir-starmer~emmanuel-macron",
+    "super-camera-fps": "shot=super-camera&duel=keir-starmer~emmanuel-macron&mode=fps",
     "victory": "shot=victory&duel=cristiano-ronaldo~lionel-messi",
     "victory-fps": "shot=victory&duel=cristiano-ronaldo~lionel-messi&mode=fps"
   }

@@ -23,6 +23,13 @@ describe('introShot', () => {
     expect(introShot(INTRO, INTRO, [LEFT, RIGHT]).weight).toBe(0);
   });
 
+  it('cuts between close-ups and pans back to the fight without a cut', () => {
+    const beat = (INTRO * INTRO_CLOSEUP_SHARE) / 2;
+    expect(introShot(beat * 0.5, INTRO, [LEFT, RIGHT]).take).toBe(1);
+    expect(introShot(beat * 1.5, INTRO, [LEFT, RIGHT]).take).toBe(2);
+    expect(introShot(INTRO - STEP, INTRO, [LEFT, RIGHT]).take).toBe(0);
+  });
+
   it('swings the camera to the outer side of the fighter in close-up', () => {
     expect(introShot(0, INTRO, [LEFT, RIGHT]).orbit).toBeLessThan(0);
     expect(introShot(INTRO * INTRO_CLOSEUP_SHARE - STEP, INTRO, [LEFT, RIGHT]).orbit).toBeGreaterThan(0);
