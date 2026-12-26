@@ -8,13 +8,16 @@ import * as THREE from 'three';
 import type { Build } from '../roster/lookTypes';
 import type { BodyDims } from './buildShapes';
 import type { FighterKit } from './fighterKit';
-import { kitStretch, type KitNode, type KitRole, type RolePaints } from './kitPlan';
+import { KitRole, kitStretch, type KitNode, type RolePaints } from './kitPlan';
 import type { MaterialSet } from './outfitMeshes';
 
 interface Surface {
   geometry: THREE.BufferGeometry;
   role: KitRole;
 }
+
+/** Kit surfaces that are costume cloth and take the painted cloth tile. */
+const CLOTH_ROLES: ReadonlySet<KitRole> = new Set([KitRole.Cloth, KitRole.Trim, KitRole.Accent, KitRole.Shirt]);
 
 const stretched = new Map<FighterKit, Map<string, readonly Surface[]>>();
 
@@ -45,7 +48,8 @@ export interface KitPlacement {
 /** Adds a piece's surfaces under `parent` as plain meshes in this fighter's costume materials. */
 export function addKitPiece(kit: FighterKit, build: Build, dims: Readonly<BodyDims>, materials: MaterialSet, placement: Readonly<KitPlacement>): THREE.Mesh[] {
   return surfaces(kit, placement.node, build, dims).map((s) => {
-    const mesh = new THREE.Mesh(s.geometry, materials.get(placement.paints[s.role]));
+    const paint = placement.paints[s.role];
+    const mesh = new THREE.Mesh(s.geometry, CLOTH_ROLES.has(s.role) ? materials.getCloth(paint) : materials.get(paint));
     mesh.position.set(...placement.offset);
     mesh.castShadow = true;
     placement.parent.add(mesh);

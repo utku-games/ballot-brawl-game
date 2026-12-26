@@ -3,9 +3,11 @@
  * The store library opens once on first use; each prop file loads once and every placement is a copy sharing its
  * geometry and materials, added under one group marked shared so disposeArena leaves the store's data alone.
  * Loading is asynchronous: props appear a moment after the arena is built, and a missing store only logs, never breaks a match.
+ * Each placed copy gets the worn, polished prop finish of propFinish.ts.
  */
 import * as THREE from 'three';
 import { openAssetLibrary, type AssetLibrary } from '@utku/engine';
+import { finishProps, MappedSurfaces } from './propFinish';
 
 /** Where `npm run assets:fetch` puts the store files under the public folder. */
 export const STORE_FOLDER = 'utku_assets';
@@ -29,6 +31,9 @@ export interface PropPlacement {
 
 /** Changes a freshly placed copy (for example swaps a material); called once per placement. */
 export type PropDecorator = (id: string, root: THREE.Object3D, index: number) => void;
+
+/** Store props leave no material out of the finish beyond the pictures and screens it skips itself. */
+const NO_SKIP: ReadonlySet<THREE.Material> = new Set();
 
 let library: Promise<AssetLibrary> | null = null;
 
@@ -55,6 +60,7 @@ async function place(group: THREE.Group, placements: readonly PropPlacement[], d
     model.root.rotation.y = p.turn;
     model.root.traverse((o) => { if (o instanceof THREE.Mesh) o.receiveShadow = true; });
     decorate?.(p.id, model.root, index);
+    finishProps(model.root, NO_SKIP, MappedSurfaces.Finish);
     holder.add(model.root);
   }
   if (!group.userData[DISPOSED_FLAG]) group.add(holder);
