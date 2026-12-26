@@ -1,0 +1,73 @@
+/**
+ * Gives the merged fighter body its painted costume surface: the cloth tile from costumeTile.ts, projected from three sides in the body's rest space.
+ * Only vertices the merge marked as cloth (suit, trim, accent and shirt) take the paint; skin, hair, shoes and held props stay flat.
+ * The tile is one 64 x 64 grey texture made at load and shared by every fighter, and the paint only scales the base colour, so the toon bands stay intact.
+ */
+import * as THREE from 'three';
+import { chainShaderPatch } from '@utku/engine';
+import { COSTUME_TILE_SIZE, TILE_SEED, paintCostumeTile } from './costumeTile';
+import type { FighterMaterial } from './toonMaterials';
+
+/** Per-vertex cloth mask the fighter merge writes: 1 on costume cloth, 0 elsewhere. */
+export const CLOTH_ATTRIBUTE = 'costumeCloth';
+/** Tile repeats per metre of costume: about 30 cm a tile, close to one texel per screen pixel at the fight camera. */
+export const TILE_REPEAT_PER_M = 3.2;
+/** How far the tile moves the base colour either way at its darkest and lightest texels (0..1). */
+export const PAINT_AMOUNT = 0.22;
+/** Sharpens the blend between the three projections, so no face shows a smeared mix of two. */
+const BLEND_SHARPNESS = 4;
+const PATCH_KEY = 'ballot-costume-paint-v1';
+
+let tile: THREE.DataTexture | null = null;
+
+/** The shared cloth tile texture, created on first use and never disposed. */
+export function costumeTileTexture(): THREE.DataTexture {
+  if (tile) return tile;
+  const texture = new THREE.DataTexture(paintCostumeTile(COSTUME_TILE_SIZE, TILE_SEED), COSTUME_TILE_SIZE, COSTUME_TILE_SIZE, THREE.RedFormat);
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.RepeatWrapping;
+  texture.magFilter = THREE.LinearFilter;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.generateMipmaps = true;
+  texture.needsUpdate = true;
+  tile = texture;
+  return texture;
+}
+
+const VERTEX_HEAD = `attribute float ${CLOTH_ATTRIBUTE};
+varying vec3 vCostumePos;
+varying vec3 vCostumeNormal;
+varying float vCostumeCloth;
+`;
+
+const VERTEX_BODY = `#include <begin_vertex>
+vCostumePos = position * ${TILE_REPEAT_PER_M.toFixed(3)};
+vCostumeNormal = normal;
+vCostumeCloth = ${CLOTH_ATTRIBUTE};
+`;
+
+const FRAGMENT_HEAD = `uniform sampler2D costumeTile;
+varying vec3 vCostumePos;
+varying vec3 vCostumeNormal;
+varying float vCostumeCloth;
+`;
+
+const FRAGMENT_BODY = `#include <color_fragment>
+{
+  vec3 costumeW = pow(abs(normalize(vCostumeNormal)), vec3(${BLEND_SHARPNESS.toFixed(1)}));
+  costumeW /= max(costumeW.x + costumeW.y + costumeW.z, 0.0001);
+  float costumeT = texture2D(costumeTile, vCostumePos.zy).r * costumeW.x
+    + texture2D(costumeTile, vCostumePos.xz).r * costumeW.y
+    + texture2D(costumeTile, vCostumePos.xy).r * costumeW.z;
+  diffuseColor.rgb *= 1.0 + (costumeT - 0.5) * 2.0 * ${PAINT_AMOUNT.toFixed(3)} * vCostumeCloth;
+}
+`;
+
+/** Adds the painted costume surface to a vertex-painted fighter material; its geometry needs the cloth attribute. */
+export function addCostumePaint(material: FighterMaterial): void {
+  chainShaderPatch(material, PATCH_KEY, (shader) => {
+    shader.uniforms.costumeTile = { value: costumeTileTexture() };
+    shader.vertexShader = VERTEX_HEAD + shader.vertexShader.replace('#include <begin_vertex>', VERTEX_BODY);
+    shader.fragmentShader = FRAGMENT_HEAD + shader.fragmentShader.replace('#include <color_fragment>', FRAGMENT_BODY);
+  });
+}
