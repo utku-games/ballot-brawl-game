@@ -1,13 +1,16 @@
 /**
  * Tests the fighter merge: every roster fighter ends as one painted skinned body plus its ink hull, still following its pivots.
  * Raising an arm pivot must move the merged arm's vertices, and the hull shares the body's geometry and skeleton.
+ * The merged body also carries a cloth mask, so its costume takes the painted tile while skin stays flat.
  * Builds rigs in a headless scene, so no WebGL is needed.
  */
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { RosterDataError } from '../core/errors';
 import { creditFor, toneOf } from '../roster/credits';
+import { Outfit } from '../roster/lookTypes';
 import { ROSTER } from '../roster/roster';
+import { CLOTH_ATTRIBUTE } from './costumePaint';
 import { buildFighterRig, type FighterRig } from './fighterModel';
 
 const TEAM = 0x3a8dff;
@@ -81,5 +84,16 @@ describe('fighter merge', () => {
       expect((m.material as THREE.MeshToonMaterial).vertexColors).toBe(true);
     }
     for (const m of bodyMeshes(rig)) expect(rig.flashMaterials).toContain(m.material as THREE.MeshToonMaterial);
+  });
+
+  it('marks costume cloth for the painted tile, leaves skin unmarked and gives animals no cloth', () => {
+    for (const f of ROSTER) {
+      const [body] = bodyMeshes(rigFor(f.id));
+      const mask = body.geometry.getAttribute(CLOTH_ATTRIBUTE);
+      expect(mask, f.id).toBeDefined();
+      const values = new Set(Array.from(mask.array));
+      expect(values.has(1), f.id).toBe(f.look.outfit !== Outfit.Fur);
+      expect(values.has(0), f.id).toBe(true);
+    }
   });
 });

@@ -3,11 +3,13 @@
  * Every part (legs, torso, arms, hands, skirts, held props, the neck and hats) becomes one skinned mesh per toon band
  * setting, each part bound to the pivot it hung from, so the animator keeps driving the same pivots and the head still
  * turns to the camera; fighters share one ramp, so a fighter is one mesh.
- * Part colours move into vertex colours, near-black costume colours are lifted to the ink floor so outlines and bands read.
+ * Part colours move into vertex colours, near-black costume colours are lifted to the ink floor so outlines and bands read,
+ * and a cloth mask marks which vertices take the painted costume tile (costumePaint.ts).
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RigBuildError } from '../core/errors';
+import { CLOTH_ATTRIBUTE } from './costumePaint';
 import { holdBright, liftDark } from './inkFloor';
 import type { MaterialSet } from './outfitMeshes';
 import type { ToonBands } from './surfaceLooks';
@@ -28,6 +30,7 @@ interface Part {
   mesh: THREE.Mesh;
   material: FighterMaterial;
   bands: Readonly<ToonBands>;
+  cloth: boolean;
 }
 
 /** A plain mesh drawn with one of this fighter's costume materials (not the head card, ring or an earlier merge). */
@@ -41,7 +44,7 @@ function partsUnder(root: THREE.Object3D, skip: ReadonlySet<THREE.Object3D>, mat
     if (skip.has(o)) return;
     if (isOwnPart(o, materials)) {
       const material = o.material as FighterMaterial;
-      parts.push({ mesh: o, material, bands: materials.bandsOf(material) });
+      parts.push({ mesh: o, material, bands: materials.bandsOf(material), cloth: materials.isCloth(material) });
     }
     for (const child of o.children) visit(child);
   };
@@ -62,6 +65,7 @@ function paintedGeometry(part: Part, space: THREE.Matrix4): THREE.BufferGeometry
   const colors = new Float32Array(count * RGB);
   for (let i = 0; i < count; i += 1) colors.set([r, gr, b], i * RGB);
   g.setAttribute('color', new THREE.BufferAttribute(colors, RGB));
+  g.setAttribute(CLOTH_ATTRIBUTE, new THREE.BufferAttribute(new Float32Array(count).fill(part.cloth ? 1 : 0), 1));
   return g;
 }
 

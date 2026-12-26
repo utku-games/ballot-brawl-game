@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import plan from './review.json' with { type: 'json' };
-import { HIT_FRAME_PUNCHES, LOAD_MS, PUNCH_GAP_MS, REVIEW_SHOTS, ShotEntry, StepKind, Strike, UnknownShotError, shotFor, stepsDuration } from './reviewShots.ts';
+import { FIGHT_BANNER, HIT_FRAME_PUNCHES, INTRO_TIMEOUT_MS, LOAD_MS, PUNCH_GAP_MS, REVIEW_SHOTS, ShotEntry, StepKind, Strike, UnknownShotError, shotFor, stepsDuration } from './reviewShots.ts';
 
 const FPS_SUFFIX = '-fps';
 
@@ -37,7 +37,7 @@ describe('review shots', () => {
   });
 
   it('times the steps as waits plus punch gaps', () => {
-    expect(stepsDuration(shotFor('chamber-intro').steps)).toBe(LOAD_MS + 2600);
+    expect(stepsDuration(shotFor('chamber-intro').steps)).toBe(LOAD_MS + INTRO_TIMEOUT_MS + 400);
     expect(stepsDuration(shotFor('trading-exchange').steps)).toBe(LOAD_MS + 3500 + 10 * PUNCH_GAP_MS);
   });
 
@@ -51,6 +51,10 @@ describe('review shots', () => {
   it('refuses missing and unknown ids', () => {
     expect(() => shotFor(null)).toThrow(UnknownShotError);
     expect(() => shotFor('nowhere')).toThrow(/known: chamber-intro/);
+  });
+
+  it('starts the chamber intro picture from the FIGHT! banner, not a fixed time', () => {
+    expect(shotFor('chamber-intro').steps).toContainEqual({ kind: StepKind.UntilText, text: FIGHT_BANNER, timeoutMs: INTRO_TIMEOUT_MS });
   });
 
   it('lands a kick, not a punch, on the kick-hit camera', () => {

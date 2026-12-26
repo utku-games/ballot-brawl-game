@@ -10,6 +10,7 @@ import { Build, Headwear, Neckwear, Outfit, Prop } from '../roster/lookTypes';
 import type { FighterLook } from '../roster/rosterTypes';
 import { Anchor, ColorSlot, Shape, type Paint, type PartSpec } from './partSpec';
 import { FIGHTER_BANDS, type ToonBands } from './surfaceLooks';
+import { addCostumePaint } from './costumePaint';
 import { createFighterMaterial, type FighterMaterial } from './toonMaterials';
 
 /** Trousers are the main colour darkened by this factor. */
@@ -17,11 +18,14 @@ export const PANTS_DARKEN = 0.7;
 const SEGMENTS = 14;
 const WHITE = 0xffffff;
 const RATIO_STEPS = 100;
+/** Colour slots that are costume cloth, so the merge paints the cloth tile onto them. */
+const CLOTH_SLOTS: ReadonlySet<Paint> = new Set<Paint>([ColorSlot.Main, ColorSlot.MainDark, ColorSlot.Accent]);
 
 export class MaterialSet {
   private readonly byColor = new Map<string, FighterMaterial>();
   private readonly bandsByMaterial = new Map<FighterMaterial, Readonly<ToonBands>>();
   private readonly painted = new Map<string, FighterMaterial>();
+  private readonly cloth = new Set<FighterMaterial>();
   private readonly slots: Readonly<Record<Exclude<ColorSlot, ColorSlot.Fixed>, number>>;
 
   constructor(look: Readonly<FighterLook>, tone: number) {
@@ -45,7 +49,20 @@ export class MaterialSet {
       this.byColor.set(key, m);
       this.bandsByMaterial.set(m, bands);
     }
+    if (CLOTH_SLOTS.has(paint)) this.cloth.add(m);
     return m;
+  }
+
+  /** The material for a paint that is costume cloth whatever its slot (a kit's white shirt front, say). */
+  getCloth(paint: Paint): FighterMaterial {
+    const m = this.get(paint);
+    this.cloth.add(m);
+    return m;
+  }
+
+  /** True for a material that carries costume cloth, which the merged body paints with the cloth tile. */
+  isCloth(material: FighterMaterial): boolean {
+    return this.cloth.has(material);
   }
 
   /** True for a costume material this set made (not a merged, vertex-painted one). */
@@ -67,6 +84,7 @@ export class MaterialSet {
     if (!m) {
       m = createFighterMaterial(WHITE, bands);
       m.vertexColors = true;
+      addCostumePaint(m);
       this.painted.set(key, m);
     }
     return m;
@@ -85,6 +103,7 @@ export class MaterialSet {
     this.byColor.clear();
     this.painted.clear();
     this.bandsByMaterial.clear();
+    this.cloth.clear();
   }
 }
 

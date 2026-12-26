@@ -5,6 +5,25 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.37.0] - 2026-12-26
+
+### Added
+- Painted costumes: costume cloth carries brush strokes over a fine twill, from one 64 x 64 tile painted at load time
+  (`view/costumeTile.ts`, `view/costumePaint.ts`), so it adds nothing to the download. The fighter merge marks cloth
+  vertices, so skin, hair, shoes and held props stay flat, and the toon bands are unchanged.
+- Stage props have a used finish: grime near the floor, rubbed tops, scuffs and polished streaks (`view/propFinish.ts`).
+  Floors, walls, screens and pictures are left alone.
+- Directed set pieces (`view/cameraDirector.ts`): the match intro cuts to a low hero close-up of each fighter in turn and
+  pulls back to the fight; a super pushes in on its attacker with a Dutch tilt and flashes the screen edge in the team
+  colour behind speed lines (`ui/superFlash.ts`); the win eases in close on the winners and orbits them. Reduced
+  motion turns them off, as it did the old finisher zoom, which the super push-in replaces.
+- Three review cameras, `intro-closeup`, `super-camera` and `victory`, with `-fps` runs; review steps can wait for a
+  HUD banner, tap a key, or punch until a banner shows.
+
+### Changed
+- The camera keeps fighters above the HUD's bottom power band, so feet and ground rings no longer sit under the key hint.
+- The `chamber-intro` review camera waits for the FIGHT! banner instead of a fixed time, so its frame matches between runs.
+
 ## [0.36.0] - 2026-12-26
 
 ### Added

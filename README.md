@@ -139,7 +139,7 @@ CI, coverage floors and the engine bump procedure: [docs/development.md](docs/de
 
 The target look, palette, budgets and review cameras are in [docs/art-direction.md](docs/art-direction.md).
 
-`npm run review -- --out <folder>` takes the six review cameras headless (screenshots plus `metrics.json` with frame
+`npm run review -- --out <folder>` takes the nine review cameras headless (screenshots plus `metrics.json` with frame
 rate, draw calls and triangles); run `npx playwright-core install chromium` once first.
 
 The Chamber (parliament benches with a seated crowd), The Trading Floor (an exchange board with a candlestick chart,

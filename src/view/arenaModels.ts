@@ -15,6 +15,7 @@ import type { KitCrowd } from './crowdKitView';
 import { buildGallerySet } from './gallerySet';
 import { addNearLayer } from './nearLayer';
 import { buildPollingStationSet } from './pollingStationSet';
+import { finishProps, MappedSurfaces } from './propFinish';
 import { buildRooftopSet } from './rooftopSet';
 import { buildTradingFloorSet, type ArenaAnimator } from './tradingFloorSet';
 import { DISPOSED_FLAG, OWN_MATERIAL_FLAG, SHARED_FLAG } from './stageProps';
@@ -144,6 +145,7 @@ export function buildArena(kind: ArenaKind): ArenaScene {
   const animateSet = BUILDERS[kind](group, style, materials) ?? STILL;
   addNearLayer(group, kind, materials);
   paintArenaSurfaces(group, materials, style, kind);
+  finishProps(group, new Set([materials.floor, materials.wall]), MappedSurfaces.Skip);
   const crowdGroups: THREE.Object3D[] = [];
   group.traverse((o) => { if (o.name === CROWD_KEY) crowdGroups.push(o); });
   return {

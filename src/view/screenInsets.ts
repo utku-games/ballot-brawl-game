@@ -1,6 +1,7 @@
 /**
  * Screen insets: the parts of the screen covered by the HUD and the touch controls, as fractions of its size.
- * The HUD always covers a band at the top; the touch buttons cover the bottom in portrait and the right side in landscape.
+ * The HUD covers a band at the top and its power meters a band at the bottom; the touch buttons cover the bottom in
+ * portrait and the right side in landscape.
  * Pure: the caller measures the elements and passes plain rectangles, and each inset is capped so the fight stays visible.
  */
 
@@ -29,13 +30,14 @@ function cap(fraction: number): number {
 }
 
 /**
- * Insets for a width x height screen whose HUD ends hudBottom pixels from the top and whose touch controls fill
- * controls (null when hidden).
+ * Insets for a width x height screen whose top HUD ends hudBottom pixels from the top, whose bottom HUD band (the power
+ * meters) starts hudFloor pixels from the top, and whose touch controls fill controls (null when hidden).
  */
-export function screenInsets(width: number, height: number, hudBottom: number, controls: Readonly<ScreenRect> | null): ScreenInsets {
+export function screenInsets(width: number, height: number, hudBottom: number, hudFloor: number, controls: Readonly<ScreenRect> | null): ScreenInsets {
   if (width <= 0 || height <= 0) return { ...NO_INSETS };
   const top = cap(hudBottom / height);
-  if (!controls) return { ...NO_INSETS, top };
-  if (height >= width) return { ...NO_INSETS, top, bottom: cap((height - controls.top) / height) };
-  return { ...NO_INSETS, top, right: cap((width - controls.left) / width) };
+  const floor = cap((height - hudFloor) / height);
+  if (!controls) return { ...NO_INSETS, top, bottom: floor };
+  if (height >= width) return { ...NO_INSETS, top, bottom: Math.max(floor, cap((height - controls.top) / height)) };
+  return { ...NO_INSETS, top, bottom: floor, right: cap((width - controls.left) / width) };
 }

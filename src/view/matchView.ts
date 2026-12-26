@@ -1,7 +1,8 @@
 /**
  * The 3D side of a match: builds the arena and one FighterView per fighter, renders interpolated states,
  * draws thrown projectiles, and turns fight events into effects (sparks, impact stars, skid dust, head wobble,
- * camera shake, the finisher zoom, quake shockwaves and rush trails).
+ * camera shake, quake shockwaves and rush trails) and directed camera shots (cameraDirector.ts: the intro close-ups,
+ * the super push-in and the winners' orbit).
  * It owns nothing of the simulation; the match session feeds it states and events every frame.
  * Floor rings take each team's colour and shape from the shared team markers; flashes, shake and zoom are scaled by the
  * match's motion effects (the Reduced motion setting).
@@ -18,6 +19,7 @@ import { fighterById } from '../roster/roster';
 import { FinisherStyle } from '../roster/signatureTypes';
 import { ARENA_STYLES, type ArenaKind } from './arenaKinds';
 import { buildArena, disposeArena, type ArenaScene } from './arenaModels';
+import { DirectorCues, scaleShot, type FloorPoint } from './cameraDirector';
 import { CameraRig } from './cameraRig';
 import type { ScreenInsets } from './screenInsets';
 import { faceTexture } from './faceTextures';
@@ -73,6 +75,7 @@ export class MatchView {
   private readonly extras: ExtrasView;
   /** Fighters hit by a finisher during the tick being handled, so their knockout can launch them. */
   private readonly finisherTargets = new Set<string>();
+  private readonly cues = new DirectorCues();
   private time = 0;
   private firstFrame = true;
 
@@ -106,11 +109,14 @@ export class MatchView {
   /** Clears every fighter's end-of-match mood, before a replay shows the fight again. */
   clearMoods(): void {
     for (const fv of this.fighters.values()) fv.setMood(Mood.None);
+    this.cues.clearEnding();
   }
 
-  /** Turns every fighter's intro gesture on or off. */
-  setIntro(on: boolean): void {
+  /** Turns every fighter's intro gesture on for an intro of `seconds`, with a close-up on each fighter, or off. */
+  setIntro(on: boolean, seconds: number): void {
     for (const fv of this.fighters.values()) fv.setIntro(on);
+    if (on) this.cues.cueIntro(this.time, seconds, [...this.fighters.keys()]);
+    else this.cues.endIntro();
   }
 
   /** Marks player-controlled fighters with a floor marker of the player's colour and shape. */
@@ -129,6 +135,8 @@ export class MatchView {
   render(prev: Readonly<MatchState>, cur: Readonly<MatchState>, alpha: number, time: number, dt: number): void {
     const living = cur.fighters.filter(isAlive);
     const framed = cur.phase === MatchPhase.Over || living.length === 0 ? cur.fighters : living;
+    const positions = new Map<string, FloorPoint>(cur.fighters.map((f) => [f.slotId, { x: f.x, z: f.z }]));
+    this.camera.direct(scaleShot(this.cues.shotAt(time, positions), this.motion.zoom));
     this.camera.update(framed, dt, this.firstFrame);
     const cameraQuat = this.view.camera.quaternion;
     cur.fighters.forEach((f, i) => this.fighters.get(f.slotId)?.update(prev.fighters[i] ?? f, f, alpha, time, dt, cameraQuat));
@@ -192,9 +200,10 @@ export class MatchView {
       const t = bySlot.get(e.target);
       if (t) this.effects.burst(BurstKind.GuardBreak, t.x, HIT_HEIGHT, t.z);
     } else if (e.kind === 'swing' && e.move === MoveKind.Finisher) {
-      const a = bySlot.get(e.attacker);
-      if (a && this.motion.zoom > 0) this.camera.zoomTo(a.x, a.z, this.motion.zoom);
+      this.cues.cueSuper(this.time, e.attacker);
     } else if (e.kind === 'matchOver') {
+      const winners = [...bySlot.values()].filter((f) => e.winner !== null && f.team === e.winner).map((f) => f.slotId);
+      if (winners.length > 0) this.cues.cueVictory(this.time, winners);
       for (const [slot, fv] of this.fighters) {
         const team = bySlot.get(slot)?.team;
         fv.setMood(e.winner === null ? Mood.Lose : team === e.winner ? Mood.Win : Mood.Lose);
