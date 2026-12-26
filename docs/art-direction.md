@@ -2,7 +2,7 @@
 Art direction of Ballot Brawl: the target look of the fights, menus and lineup, written against the owner's references.
 It keeps the 3D free-movement brawl and adopts the references' arcade presentation: hand-drawn figures, painted
 layered stages with reacting spectators, the classic fighting-game HUD and big callouts and effects.
-It follows utku-games/gaming-hq STANDARDS.md, sets the palette and budgets and fixes the six review cameras.
+It follows utku-games/gaming-hq STANDARDS.md, sets the palette and budgets and fixes the nine review cameras.
 -->
 
 # Ballot Brawl art direction
@@ -144,18 +144,26 @@ judge performance on a real device with the FPS counter (F3).
 - Set dressing near the camera stays below the fighters' heads, so nothing passes between the camera and the fight.
 - The fighting floor stays clear of props, for gameplay. Near-edge props are required in wide and team framings; a
   tight 1v1 framing may crop them, since its frame bottom meets the floor in front of the fighters (decided 2026-12-22).
-- Knockout replays and the match intro may push in; gameplay never does.
+- Knockout replays and the match intro may push in; gameplay never does. The set pieces are directed
+  (`src/view/cameraDirector.ts`): the intro cuts to a low hero close-up of each fighter in turn, then pulls back; a
+  super pushes in on its attacker with a Dutch tilt while the screen edge flashes in the team colour behind speed lines
+  (`src/ui/superFlash.ts`); the win eases in on the winners and orbits them. Reduced motion turns all three off.
+- The HUD's top band and its bottom power band are camera insets, so feet and ground rings stay clear of the key hint.
 
 ## Fixed review cameras
 
-Six cameras, captured at 1280 by 720 in headless Chromium by the engine's `utku-review` from the plan
+Nine cameras, captured at 1280 by 720 in headless Chromium by the engine's `utku-review` from the plan
 `scripts/review/review.json`. Its page (`scripts/review/review.html`) boots the game for a share link, or the lineup scene, pins the page clock and random seed so CPU picks and AI choices
 repeat, and drives the same clicks and key presses every run. Fights are timed in wall-clock milliseconds, so a
-mid-fight frame can land a few ticks apart between runs.
+mid-fight frame can land a few ticks apart between runs; shots that wait for a HUD banner (READY?, FIGHT!, K.O.!,
+FINISHER READY) start from that fight moment instead.
 
 | Camera | Opens | Setup | Capture |
 | --- | --- | --- | --- |
-| `chamber-intro` | `?duel=boris-johnson~keir-starmer` | The Chamber, 1v1 | 1.2 s after Start Brawl, during the intro |
+| `chamber-intro` | `?duel=boris-johnson~keir-starmer` | The Chamber, 1v1 | 0.4 s after the FIGHT! banner ends the intro |
+| `intro-closeup` | `?duel=boris-johnson~keir-starmer` | The Chamber, 1v1 | 0.4 s after the READY? banner, the first intro close-up |
+| `super-camera` | `?duel=keir-starmer~emmanuel-macron` | The Chamber, 1v1 | five taunts fill the meter, then the special fires the super; 0.3 s later |
+| `victory` | `?duel=cristiano-ronaldo~lionel-messi` | The Trading Floor, 1v1 | punches until K.O.!, the replay skipped, 1.4 s into the win |
 | `trading-exchange` | `?duel=cristiano-ronaldo~lionel-messi` | The Trading Floor, 1v1 | 3.5 s after Start, then 10 punches walking forward |
 | `rooftop-team` | `?duel=albert-einstein~nikola-tesla` | 2v2, The Rooftop | 4 s after Start, then 3 punches walking forward |
 | `polling-station` | `?duel=cristiano-ronaldo~lionel-messi` | The Polling Station, 1v1 | 3.5 s after Start, then 10 punches walking forward |

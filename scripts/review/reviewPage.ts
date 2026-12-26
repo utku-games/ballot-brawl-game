@@ -81,8 +81,27 @@ async function landHit(punches: number, strike: Strike): Promise<void> {
   }
 }
 
+/** Waits frame by frame until the page shows `text`, or the timeout passes. */
+async function untilText(text: string, timeoutMs: number): Promise<void> {
+  const until = performance.now() + timeoutMs;
+  while (!document.body.innerText.includes(text) && performance.now() < until) await BROWSER_CLOCK.nextFrame();
+}
+
+/** Walks toward the rival punching until the page shows `text`, at most `punches` times. */
+async function pressureUntil(text: string, punches: number): Promise<void> {
+  key('keydown', WALK_KEY);
+  for (let i = 0; i < punches && !document.body.innerText.includes(text); i++) {
+    punch();
+    await BROWSER_CLOCK.wait(PUNCH_GAP_MS);
+  }
+  key('keyup', WALK_KEY);
+}
+
 async function play(step: ShotStep): Promise<void> {
   if (step.kind === StepKind.Wait) return BROWSER_CLOCK.wait(step.ms);
+  if (step.kind === StepKind.UntilText) return untilText(step.text, step.timeoutMs);
+  if (step.kind === StepKind.Press) return press(step.code);
+  if (step.kind === StepKind.PressureUntil) return pressureUntil(step.text, step.punches);
   if (step.kind === StepKind.Click) return clickButton(step.label, step.partial);
   if (step.kind === StepKind.Hit) return landHit(step.punches, step.strike);
   key('keydown', WALK_KEY);
