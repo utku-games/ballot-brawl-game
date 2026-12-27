@@ -2,15 +2,17 @@
  * Gives the stage props a used finish: grime that gathers near the floor, rubbed and polished tops, scuffs, and glossy wear streaks.
  * It patches each standard material once, in world space, so every bench, desk, railing and store prop gets it without textures or extra draw calls.
  * Floors, walls, painted cards, screens and see-through overlays are left alone; propFinishTakes is the pure test of which materials qualify.
+ * Finished meshes also get drawn edges from propEdges.ts: light worn outer corners and thin ink in inner creases.
  */
 import * as THREE from 'three';
 import { chainShaderPatch } from '@utku/engine';
+import { BARY_ATTRIBUTE, CREASE_ATTRIBUTE, tagCreases } from './propEdges';
 
 /** Grime darkens surfaces within this height of the floor, in metres, by up to this share. */
 export const GRIME_HEIGHT = 0.7;
-export const GRIME_AMOUNT = 0.26;
+export const GRIME_AMOUNT = 0.36;
 /** Upward faces (tops of desks, benches and railings) are rubbed lighter by this share and polished glossier. */
-export const TOP_LIFT = 0.1;
+export const TOP_LIFT = 0.22;
 /** Scuffs: world-space noise frequency per metre and how far a scuff darkens. */
 export const SCUFF_FREQ = 2.4;
 export const SCUFF_AMOUNT = 0.12;
@@ -24,11 +26,24 @@ const STREAK_STRETCH = 5;
 const FLOOR_Y = 0;
 /** userData flag on a material that already has the finish. */
 export const FINISH_FLAG = 'propFinish';
-const PATCH_KEY = 'ballot-prop-finish-v1';
+const PATCH_KEY = 'ballot-prop-finish-v2';
+/** Drawn edges: outer corners get a light worn edge, inner creases a thin ink line, both in screen pixels. */
+export const EDGE_LIGHT_PX = 2.6;
+export const EDGE_INK_PX = 1.4;
+/** A worn edge lifts the surface colour by this gain plus a flat paint-white amount. */
+export const EDGE_LIGHT_GAIN = 1.6;
+export const EDGE_LIGHT_ADD = 0.1;
+/** An ink crease keeps this share of the surface colour: a darker tone of the same paint, not black. */
+export const EDGE_INK_SHADE = 0.42;
+/** Drawn edges fade out between these camera distances in metres, so far props stay painted, not wired. */
+export const EDGE_FADE_NEAR = 24;
+export const EDGE_FADE_FAR = 48;
 
-const VERTEX_HEAD = 'varying vec3 vPropWorld;\nvarying vec3 vPropNormal;\n';
+const VERTEX_HEAD = `varying vec3 vPropWorld;\nvarying vec3 vPropNormal;\nattribute vec3 ${CREASE_ATTRIBUTE};\nattribute vec3 ${BARY_ATTRIBUTE};\nvarying vec3 vPropCrease;\nvarying vec3 vPropBary;\n`;
 const VERTEX_BODY = `#include <project_vertex>
 {
+  vPropCrease = ${CREASE_ATTRIBUTE};
+  vPropBary = ${BARY_ATTRIBUTE};
   vec4 propPos = vec4(transformed, 1.0);
   vec3 propNormal = objectNormal;
 #ifdef USE_INSTANCING
@@ -59,7 +74,21 @@ float prop_noise(vec3 x) {
 `;
 
 const f = (v: number): string => v.toFixed(3);
-const FRAGMENT_HEAD = `varying vec3 vPropWorld;\nvarying vec3 vPropNormal;\n${NOISE_GLSL}`;
+const FRAGMENT_HEAD = `varying vec3 vPropWorld;\nvarying vec3 vPropNormal;\nvarying vec3 vPropCrease;\nvarying vec3 vPropBary;\n${NOISE_GLSL}`;
+const EDGE_GLSL = `
+{
+  vec3 edgePx = vPropBary / max(fwidth(vPropBary), vec3(1e-4));
+  vec3 isConvex = step(0.5, vPropCrease) * (1.0 - step(1.5, vPropCrease));
+  vec3 isConcave = step(1.5, vPropCrease);
+  vec3 light = (1.0 - smoothstep(${f(EDGE_LIGHT_PX - 0.5)}, ${f(EDGE_LIGHT_PX + 0.5)}, edgePx)) * isConvex;
+  vec3 ink = (1.0 - smoothstep(${f(EDGE_INK_PX - 0.5)}, ${f(EDGE_INK_PX + 0.5)}, edgePx)) * isConcave;
+  float edgeFade = 1.0 - smoothstep(${f(EDGE_FADE_NEAR)}, ${f(EDGE_FADE_FAR)}, distance(cameraPosition, vPropWorld));
+  float edgeLight = max(max(light.x, light.y), light.z) * edgeFade;
+  float edgeInk = max(max(ink.x, ink.y), ink.z) * edgeFade;
+  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * ${f(EDGE_INK_SHADE)}, edgeInk);
+  diffuseColor.rgb = mix(diffuseColor.rgb, min(diffuseColor.rgb * ${f(EDGE_LIGHT_GAIN)} + ${f(EDGE_LIGHT_ADD)}, vec3(1.0)), edgeLight);
+}
+`;
 const COLOR_BODY = `#include <color_fragment>
 float propTop = smoothstep(0.55, 0.9, normalize(vPropNormal).y);
 float propStreak = smoothstep(0.45, 0.75, prop_noise(vPropWorld * vec3(${f(STREAK_FREQ)}, ${f(STREAK_FREQ * STREAK_STRETCH)}, ${f(STREAK_FREQ * STREAK_STRETCH)})));
@@ -68,7 +97,7 @@ float propStreak = smoothstep(0.45, 0.75, prop_noise(vPropWorld * vec3(${f(STREA
   float scuff = smoothstep(0.6, 0.85, prop_noise(vPropWorld * ${f(SCUFF_FREQ)}) * 0.6 + prop_noise(vPropWorld * ${f(SCUFF_FREQ * 3.1)}) * 0.4);
   diffuseColor.rgb *= (1.0 - ${f(GRIME_AMOUNT)} * grime) * (1.0 - ${f(SCUFF_AMOUNT)} * scuff) * (1.0 + ${f(TOP_LIFT)} * propTop);
 }
-`;
+${EDGE_GLSL}`;
 const ROUGHNESS_BODY = `#include <roughnessmap_fragment>
 roughnessFactor = max(${f(MIN_ROUGHNESS)}, roughnessFactor * mix(1.0, ${f(POLISH_ROUGHNESS)}, clamp(propStreak * (0.4 + 0.6 * propTop), 0.0, 1.0)));
 `;
@@ -132,5 +161,12 @@ export function finishProps(root: THREE.Object3D, skip: ReadonlySet<THREE.Materi
   for (const mesh of meshes) {
     if (isSetSurface(new THREE.Box3().setFromObject(mesh).getSize(size))) for (const m of materialsOf(mesh)) left.add(m);
   }
-  for (const mesh of meshes) for (const m of materialsOf(mesh)) if (propFinishTakes(m, left, mapped)) addPropFinish(m);
+  for (const mesh of meshes) {
+    let finished = false;
+    for (const m of materialsOf(mesh)) {
+      if (propFinishTakes(m, left, mapped)) addPropFinish(m);
+      if (m.userData[FINISH_FLAG] === true && !left.has(m)) finished = true;
+    }
+    if (finished) tagCreases(mesh.geometry);
+  }
 }
