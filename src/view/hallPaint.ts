@@ -25,6 +25,9 @@ const GREEN_SHIFT = 8;
 const HALF = 2;
 /** Frame width round every picture, pixels. */
 export const FRAME_PX = 2;
+/** Booth panels get a second, inner frame ring and a light bevel line inside it, so the plywood reads as drawn joinery. */
+const BOOTH_FRAME_RINGS = 2;
+const BEVEL_LIGHT = 0.45;
 /** Grain: how much a streak can lighten or darken the base, and how many rows one streak runs. */
 const GRAIN_SHADE = 0.12;
 const GRAIN_RUN = 6;
@@ -86,6 +89,18 @@ function frame(px: Uint8Array, spec: Readonly<PanelSpec>): void {
   rect(px, spec, spec.width - FRAME_PX, 0, FRAME_PX, spec.height, spec.frame);
 }
 
+function boothFrame(px: Uint8Array, spec: Readonly<PanelSpec>): void {
+  const inset = FRAME_PX * BOOTH_FRAME_RINGS;
+  const ring = (d: number, w: number, color: number): void => {
+    rect(px, spec, d, d, spec.width - d * HALF, w, color);
+    rect(px, spec, d, spec.height - d - w, spec.width - d * HALF, w, color);
+    rect(px, spec, d, d, w, spec.height - d * HALF, color);
+    rect(px, spec, spec.width - d - w, d, w, spec.height - d * HALF, color);
+  };
+  ring(0, inset, spec.frame);
+  ring(inset, 1, shade(spec.base, BEVEL_LIGHT));
+}
+
 function notice(px: Uint8Array, spec: Readonly<PanelSpec>): void {
   const w = Math.round(spec.width * NOTICE_W);
   const h = Math.round(spec.height * NOTICE_H);
@@ -95,7 +110,7 @@ function notice(px: Uint8Array, spec: Readonly<PanelSpec>): void {
   for (let l = 0; l < NOTICE_LINES; l += 1) rect(px, spec, x0 + LINE_INSET, y0 + LINE_INSET + l * LINE_GAP, w - LINE_INSET * HALF, 1, INK);
 }
 
-/** A booth panel: grained plywood, scuffed along the bottom, a paper notice near the top and a darker frame. */
+/** A booth panel: grained plywood, scuffed along the bottom, a paper notice near the top and a thick drawn frame with a light bevel. */
 export function paintBoothPanel(spec: Readonly<PanelSpec>): Uint8Array {
   const px = new Uint8Array(spec.width * spec.height * RGBA);
   const wearTop = spec.height * (1 - WEAR_BAND);
@@ -107,7 +122,7 @@ export function paintBoothPanel(spec: Readonly<PanelSpec>): Uint8Array {
     }
   }
   notice(px, spec);
-  frame(px, spec);
+  boothFrame(px, spec);
   return px;
 }
 

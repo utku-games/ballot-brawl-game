@@ -1,5 +1,5 @@
 /**
- * Gives the stage props a used finish: grime that gathers near the floor, rubbed and polished tops, scuffs, and glossy wear streaks.
+ * Gives the stage props a used finish: grime that gathers near the floor, rubbed and polished tops, and glossy wear streaks.
  * It patches each standard material once, in world space, so every bench, desk, railing and store prop gets it without textures or extra draw calls.
  * Floors, walls, painted cards, screens and see-through overlays are left alone; propFinishTakes is the pure test of which materials qualify.
  * Finished meshes also get drawn edges from propEdges.ts: light worn outer corners and thin ink in inner creases.
@@ -13,9 +13,6 @@ export const GRIME_HEIGHT = 0.7;
 export const GRIME_AMOUNT = 0.36;
 /** Upward faces (tops of desks, benches and railings) are rubbed lighter by this share and polished glossier. */
 export const TOP_LIFT = 0.22;
-/** Scuffs: world-space noise frequency per metre and how far a scuff darkens. */
-export const SCUFF_FREQ = 2.4;
-export const SCUFF_AMOUNT = 0.12;
 /** Roughness is multiplied by this inside a polished streak, but never falls below the floor value. */
 export const POLISH_ROUGHNESS = 0.45;
 export const MIN_ROUGHNESS = 0.22;
@@ -26,18 +23,18 @@ const STREAK_STRETCH = 5;
 const FLOOR_Y = 0;
 /** userData flag on a material that already has the finish. */
 export const FINISH_FLAG = 'propFinish';
-const PATCH_KEY = 'ballot-prop-finish-v2';
+const PATCH_KEY = 'ballot-prop-finish-v3';
 /** Drawn edges: outer corners get a light worn edge, inner creases a thin ink line, both in screen pixels. */
-export const EDGE_LIGHT_PX = 2.6;
-export const EDGE_INK_PX = 1.4;
+export const EDGE_LIGHT_PX = 3.2;
+export const EDGE_INK_PX = 2;
 /** A worn edge lifts the surface colour by this gain plus a flat paint-white amount. */
 export const EDGE_LIGHT_GAIN = 1.6;
 export const EDGE_LIGHT_ADD = 0.1;
 /** An ink crease keeps this share of the surface colour: a darker tone of the same paint, not black. */
 export const EDGE_INK_SHADE = 0.42;
 /** Drawn edges fade out between these camera distances in metres, so far props stay painted, not wired. */
-export const EDGE_FADE_NEAR = 24;
-export const EDGE_FADE_FAR = 48;
+export const EDGE_FADE_NEAR = 40;
+export const EDGE_FADE_FAR = 70;
 
 const VERTEX_HEAD = `varying vec3 vPropWorld;\nvarying vec3 vPropNormal;\nattribute vec3 ${CREASE_ATTRIBUTE};\nattribute vec3 ${BARY_ATTRIBUTE};\nvarying vec3 vPropCrease;\nvarying vec3 vPropBary;\n`;
 const VERTEX_BODY = `#include <project_vertex>
@@ -94,8 +91,7 @@ float propTop = smoothstep(0.55, 0.9, normalize(vPropNormal).y);
 float propStreak = smoothstep(0.45, 0.75, prop_noise(vPropWorld * vec3(${f(STREAK_FREQ)}, ${f(STREAK_FREQ * STREAK_STRETCH)}, ${f(STREAK_FREQ * STREAK_STRETCH)})));
 {
   float grime = (1.0 - smoothstep(0.0, ${f(GRIME_HEIGHT)}, vPropWorld.y - ${f(FLOOR_Y)})) * (0.55 + 0.45 * prop_noise(vPropWorld * 3.0));
-  float scuff = smoothstep(0.6, 0.85, prop_noise(vPropWorld * ${f(SCUFF_FREQ)}) * 0.6 + prop_noise(vPropWorld * ${f(SCUFF_FREQ * 3.1)}) * 0.4);
-  diffuseColor.rgb *= (1.0 - ${f(GRIME_AMOUNT)} * grime) * (1.0 - ${f(SCUFF_AMOUNT)} * scuff) * (1.0 + ${f(TOP_LIFT)} * propTop);
+  diffuseColor.rgb *= (1.0 - ${f(GRIME_AMOUNT)} * grime) * (1.0 + ${f(TOP_LIFT)} * propTop);
 }
 ${EDGE_GLSL}`;
 const ROUGHNESS_BODY = `#include <roughnessmap_fragment>

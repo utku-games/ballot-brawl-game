@@ -11,6 +11,7 @@ import type { ArenaStyle } from './arenaKinds';
 import { BACK_Z, box, place, type ArenaMaterials } from './arenaKit';
 import { seatsOnBenches, VOTER_COLORS, type BenchRow } from './crowdLayout';
 import { buildCrowd } from './crowdView';
+import { paintCurtain, paintVoteSign, type CurtainSpec, type SignSpec } from './boothPaint';
 import { paintBoothPanel, paintTallyBoard, type PanelSpec } from './hallPaint';
 import { placeStoreProps, storePropsAvailable, type PropPlacement } from './stageProps';
 import { paintedPicture } from './stagePaint';
@@ -44,6 +45,12 @@ const BAR_MARGIN = 0.35;
 /** Painted pictures: booth plywood and chalkboard, their sizes in pixels and their colours. */
 const BOOTH_PAINT: PanelSpec = { width: 64, height: 96, seed: 3, base: 0x9a6a3e, frame: 0x5a3a20 };
 const BOARD_PAINT: PanelSpec = { width: 160, height: 32, seed: 5, base: 0x24342c, frame: 0x6a4626 };
+/** Curtains drawn as toon folds, and the printed VOTE board on top of each booth's front: size and paint. */
+const CURTAIN_PAINT: Omit<CurtainSpec, 'color'> = { width: 64, height: 64, folds: 5 };
+const CURTAIN_GLOW = 0.45;
+const SIGN_W = 1.3;
+const SIGN_H = 0.34;
+const SIGN_PAINT: Omit<SignSpec, 'ink'> = { width: 104, height: 28, frame: 0x2a2030 };
 /** Bunting: flags along the back wall either side of the tally board, alternating colours. */
 const FLAG_COUNT = 24;
 const FLAG_SIZE = 0.45;
@@ -57,13 +64,24 @@ const DESK_X = ARENA_HALF_WIDTH + 1.6;
 const DESK_Z = -1.5;
 const CHAIR_BACK = 0.8;
 
+/** Cloth painted as drawn folds, lit a little from within so the booth colours stay as punchy as the bunting. */
+function curtainMaterial(color: number): THREE.MeshStandardMaterial {
+  const material = paintedPicture(paintCurtain({ ...CURTAIN_PAINT, color }), CURTAIN_PAINT.width, CURTAIN_PAINT.height);
+  material.emissive.setHex(0xffffff);
+  material.emissiveMap = material.map;
+  material.emissiveIntensity = CURTAIN_GLOW;
+  return material;
+}
+
 function addBooths(group: THREE.Group, style: ArenaStyle, m: ArenaMaterials): void {
   const plywood = paintedPicture(paintBoothPanel(BOOTH_PAINT), BOOTH_PAINT.width, BOOTH_PAINT.height);
+  const curtains = [curtainMaterial(style.accent), curtainMaterial(style.trim)];
+  const sign = paintedPicture(paintVoteSign({ ...SIGN_PAINT, ink: style.trim }), SIGN_PAINT.width, SIGN_PAINT.height);
   for (const [i, x] of BOOTH_XS.entries()) {
     place(group, box(BOOTH_W, BOOTH_H, BOOTH_D, plywood), x, BOOTH_H / HALF, BOOTH_Z).castShadow = true;
-    const curtain = m.glow(i % HALF === 0 ? style.accent : style.trim);
-    place(group, box(BOOTH_W * 0.8, CURTAIN_DROP, 0.04, curtain), x, BOOTH_H - CURTAIN_DROP / HALF - 0.1, BOOTH_Z + BOOTH_D / HALF + 0.03);
+    place(group, box(BOOTH_W * 0.8, CURTAIN_DROP, 0.04, curtains[i % HALF]), x, BOOTH_H - CURTAIN_DROP / HALF - 0.1, BOOTH_Z + BOOTH_D / HALF + 0.03);
     place(group, box(BOOTH_W + 0.1, 0.08, BOOTH_D + 0.1, m.trim), x, BOOTH_H + 0.04, BOOTH_Z);
+    place(group, box(SIGN_W, SIGN_H, 0.04, sign), x, BOOTH_H + 0.08 + SIGN_H / HALF, BOOTH_Z + BOOTH_D / HALF - 0.04);
   }
 }
 
