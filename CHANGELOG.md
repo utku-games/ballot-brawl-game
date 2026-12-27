@@ -5,6 +5,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.38.0] - 2026-12-28
+
 ### Changed
 - Stage props are drawn, not rendered: hard edges found at load time (`view/propEdges.ts`) are painted in the prop
   finish as light worn outer corners and thin ink in inner creases, fading out beyond 40 m; the dark scuff specks are
