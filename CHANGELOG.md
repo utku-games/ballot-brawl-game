@@ -5,6 +5,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- Stage props are drawn, not rendered: hard edges found at load time (`view/propEdges.ts`) are painted in the prop
+  finish as light worn outer corners and thin ink in inner creases, fading out beyond 40 m; the dark scuff specks are
+  gone. The Chamber's bench fronts get drawn panelling with a lighter nosing and a dark kick plinth
+  (`view/benchPanels.ts`); the Polling Station's booths get toon-folded curtains, VOTE boards and thicker frames
+  (`view/boothPaint.ts`); each Trading Floor desk gets its own printed mat with a keyboard, papers and a coffee ring
+  (`view/deskPaint.ts`, `view/deskTops.ts`). At most seven more draw calls per arena, no download.
+
 ## [0.37.0] - 2026-12-26
 
 ### Added

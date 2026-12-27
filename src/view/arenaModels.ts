@@ -12,6 +12,7 @@ import { addPanelling, addSconces, addSpeakerChair, addWindows } from './arenaDr
 import { seatsOnBenches, SUIT_COLORS, type BenchRow, type SeatGap } from './crowdLayout';
 import { buildCrowd, CROWD_KEY } from './crowdView';
 import type { KitCrowd } from './crowdKitView';
+import { addBenchPanelling } from './benchPanels';
 import { buildGallerySet } from './gallerySet';
 import { addNearLayer } from './nearLayer';
 import { buildPollingStationSet } from './pollingStationSet';
@@ -67,6 +68,7 @@ function buildParliament(group: THREE.Group, _style: ArenaStyle, m: ArenaMateria
     place(group, box(benchWidth, BACKREST_HEIGHT, BACKREST_DEPTH, m.panel), 0, row.top + BACKREST_HEIGHT / 2, row.z - BENCH_DEPTH / 2 + BACKREST_DEPTH / 2);
     place(group, box(benchWidth, BENCH_RAIL, BENCH_RAIL, m.trim), 0, row.top - BENCH_RAIL, row.z + BENCH_DEPTH / 2);
   }
+  addBenchPanelling(group, BENCH_ROWS, benchWidth, BENCH_DEPTH, m.accent);
   const pilasterHeight = WALL_HEIGHT - 1 - PILASTER_BOTTOM;
   for (const x of CHAMBER_PILASTERS) {
     place(group, box(PILASTER_WIDTH, pilasterHeight, 0.18, m.edge), x, PILASTER_BOTTOM + pilasterHeight / 2 - FLOOR_THICKNESS, BACK_Z - 0.7);
