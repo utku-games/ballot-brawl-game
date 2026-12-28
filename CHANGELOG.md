@@ -5,6 +5,18 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.40.0] - 2026-12-28
+
+### Changed
+
+- The crowd looks like real people instead of mannequins. The spectator kit is now brawl-spectator-kit 1.2.0 (store
+  pin v0.31.0 to v0.36.0; no other pinned asset changed): jackets and tops with shoulders and a waist, open jackets
+  over a shirt and collar, belted trousers with knees, shaped sleeves, hands and shoes, and heads with a jaw and real
+  hair shapes. Each spectator gets a shirt colour (`SHIRT_COLORS`). The crowd drops the fighters' ink outline and is
+  shaded in six soft bands, builds and heights stay within everyday proportions (no stretched bodies), heads are drawn
+  at 0.8 of the kit size, and the Polling Station voters wear muted everyday colours instead of bright tops. Draw
+  calls fall by about 32 per arena (no crowd outline layers).
+
 ## [0.39.0] - 2026-12-28
 
 ### Added

@@ -1,7 +1,8 @@
 /**
  * Draws a crowd from the spectator kit with one instanced mesh per kit node and paint role, so dozens of varied people cost about a dozen draw calls.
  * Each spectator is coloured from their seat (jacket, trousers or hat, skin, hair), wears a body, head and hair style chosen by their look,
- * turns a little toward a neighbour or the fight, and carries the fighters' ink outline (an instanced hull per layer; faces and shoes have none).
+ * and turns a little toward a neighbour or the fight. The crowd has no ink outline and softer shading than the fighters,
+ * so it reads as real people behind the cartoon brawlers rather than more toys.
  * Every frame they move by crowdMotion.ts: an idle bob on their own phase, and bouncing or jumping while the crowd is excited.
  */
 import * as THREE from 'three';
@@ -12,7 +13,6 @@ import { HairStyle } from './spectatorLooks';
 import { SpectatorNode, SpectatorRole, type SpectatorKit } from './spectatorKit';
 import { CROWD_KIT_BANDS } from './surfaceLooks';
 import { createFighterMaterial } from './toonMaterials';
-import { addInstancedHull } from './inkHull';
 import { liftDark } from './inkFloor';
 
 const WHITE = 0xffffff;
@@ -23,7 +23,7 @@ const CROWD_FLOOR = 0.16;
 const SHADE_COLOR = 0x1a1410;
 /** Heads (with their hair and hats) drawn at this share of the kit's size: everyday proportions, so the crowd reads
  * as people behind the bobblehead fighters rather than more toys. */
-export const CROWD_HEAD_SCALE = 0.84;
+export const CROWD_HEAD_SCALE = 0.8;
 /** Faces are drawn in the spectator's own skin darkened to this share, a soft feature line instead of black dots. */
 export const FACE_SHADE = 0.45;
 const HAIR_NODES: Readonly<Record<HairStyle, SpectatorNode>> = {
@@ -51,6 +51,7 @@ function roleColor(seat: Readonly<Seat>, role: SpectatorRole, node: SpectatorNod
     case SpectatorRole.Trim: return seat.look.pants;
     case SpectatorRole.Skin: return seat.skin;
     case SpectatorRole.Hair: return seat.look.hairColor;
+    case SpectatorRole.Shirt: return seat.look.shirt;
     default: return null;
   }
 }
@@ -107,7 +108,6 @@ export class KitCrowd {
     });
     this.layers.push({ mesh, seats: list, onHead: node === SpectatorNode.Head || node in HAIR_NODE_SET });
     this.group.add(mesh);
-    if (!shade) addInstancedHull(mesh);
   }
 
   /** Raises the crowd's excitement (a hit about 0.3, a knockout 1). */
