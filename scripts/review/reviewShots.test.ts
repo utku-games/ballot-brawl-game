@@ -27,6 +27,7 @@ describe('review shots', () => {
   it('starts fights from the game and the lineup from the lineup scene', () => {
     expect(shotFor('rooftop-team').entry).toBe(ShotEntry.Game);
     expect(shotFor('lineup-legends').entry).toBe(ShotEntry.Lineup);
+    expect(shotFor('lineup-politicians').entry).toBe(ShotEntry.Lineup);
   });
 
   it('picks 2v2 before the stage in the team fight and ends with three punches', () => {

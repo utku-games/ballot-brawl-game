@@ -5,6 +5,21 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.39.0] - 2026-12-28
+
+### Added
+
+- Suit cuts: every suited fighter now has their own cut and colour (double-breasted, three-piece with a watch chain,
+  open collar, ceremonial sash, scarf, shirtsleeves with braces, campaign rosette and a mandarin tunic), so no two
+  politicians wear the same outfit (`src/view/suitCuts.ts`).
+- A `lineup-politicians` review camera, so suits of the same colour family are judged side by side.
+
+### Changed
+
+- The spectator kit crowd reads as people rather than toys: a thinner, softer outline, heads at everyday proportions,
+  faces in darkened skin instead of black dots, softer shading bands, muted everyday clothes, and heads that look
+  around when calm and turn to the fight when excited.
+
 ## [0.38.0] - 2026-12-28
 
 ### Changed

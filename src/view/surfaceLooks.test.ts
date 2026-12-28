@@ -4,11 +4,11 @@
  * Pure data checks with no Three.js.
  */
 import { describe, expect, it } from 'vitest';
-import { COSTUME_BANDS, FIGHTER_BANDS, SKIN_BANDS } from './surfaceLooks';
+import { COSTUME_BANDS, CROWD_KIT_BANDS, FIGHTER_BANDS, SKIN_BANDS } from './surfaceLooks';
 
 describe('toon ramps', () => {
   it('keeps two to three bands on every ramp', () => {
-    for (const b of [FIGHTER_BANDS, COSTUME_BANDS, SKIN_BANDS]) {
+    for (const b of [FIGHTER_BANDS, COSTUME_BANDS, SKIN_BANDS, CROWD_KIT_BANDS]) {
       expect(b.steps).toBeGreaterThanOrEqual(2);
       expect(b.steps).toBeLessThanOrEqual(3);
     }
@@ -18,5 +18,9 @@ describe('toon ramps', () => {
     expect(SKIN_BANDS.shadowLevel).toBeGreaterThan(COSTUME_BANDS.shadowLevel);
     expect(FIGHTER_BANDS.shadowLevel).toBeGreaterThan(COSTUME_BANDS.shadowLevel);
     expect(FIGHTER_BANDS.shadowLevel).toBeLessThan(SKIN_BANDS.shadowLevel);
+  });
+
+  it('shades the kit crowd softer than the fighters, so it never out-contrasts the fight', () => {
+    expect(CROWD_KIT_BANDS.shadowLevel).toBeGreaterThan(FIGHTER_BANDS.shadowLevel);
   });
 });

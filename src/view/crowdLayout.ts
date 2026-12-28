@@ -67,8 +67,10 @@ export function standingCrowd(rows: readonly StandingRow[]): Seat[] {
   return seats;
 }
 
-/** Politicians' suits for the Chamber benches: deep, saturated navy, burgundy, forest and plum, with camel and slate. */
-export const SUIT_COLORS: readonly number[] = [0x22365e, 0x6a2433, 0x24503a, 0x33363e, 0x9a7448, 0x2e4f9a, 0x5a2e5e, 0x4a5a6e];
+/** Politicians' suits for the Chamber benches: navy, burgundy, forest and plum, with camel, slate, light grey, tan and cream. */
+export const SUIT_COLORS: readonly number[] = [
+  0x22365e, 0x6a2433, 0x24503a, 0x33363e, 0x9a7448, 0x3a5288, 0x5a3e5a, 0x4a5a6e, 0x8e939c, 0xa8885a, 0x5c6068, 0xcfc4a8,
+];
 /** Election-day voters for the Polling Station stand: casual tops biased to the hall's brick, bunting red and blue,
  * mustard and cream, a step less saturated than the fighters' shirts so the crowd never competes with them. */
 export const VOTER_COLORS: readonly number[] = [0xb8483e, 0x3a62a8, 0xc89a40, 0x4a7a5a, 0xa85a5a, 0xe2d6c0, 0x6a5a88, 0x4a8a98, 0xb86a3a];

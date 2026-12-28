@@ -37,13 +37,17 @@ export function hullMaterial(): THREE.MeshBasicMaterial {
 
 let sharedCrowd: THREE.MeshBasicMaterial | null = null;
 const CROWD_HULL_NAME = 'crowd_ink_hull';
+/** The crowd's outline: a softer plum-grey ink, so spectators keep a drawn edge without the fighters' heavy toy outline. */
+export const CROWD_HULL_INK = 0x3a3040;
+/** The crowd's outline width: a bit under half the fighters', about 2 px at 720 p. */
+export const CROWD_HULL_WIDTH = 0.002;
 
-/** The hull material for instanced crowd layers: the same ink and width, with normals turned by each instance's matrix. */
+/** The hull material for instanced crowd layers: a thinner, softer ink, with normals turned by each instance's matrix. */
 export function crowdHullMaterial(): THREE.MeshBasicMaterial {
   if (sharedCrowd) return sharedCrowd;
-  const material = new THREE.MeshBasicMaterial({ color: HULL_INK, side: THREE.BackSide });
+  const material = new THREE.MeshBasicMaterial({ color: CROWD_HULL_INK, side: THREE.BackSide });
   material.onBeforeCompile = (shader) => {
-    shader.uniforms.hullWidth = { value: HULL_WIDTH };
+    shader.uniforms.hullWidth = { value: CROWD_HULL_WIDTH };
     shader.vertexShader = `uniform float hullWidth;\n${shader.vertexShader}`.replace(
       '#include <project_vertex>',
       `#include <project_vertex>

@@ -169,6 +169,7 @@ FINISHER READY) start from that fight moment instead.
 | `polling-station` | `?duel=cristiano-ronaldo~lionel-messi` | The Polling Station, 1v1 | 3.5 s after Start, then 10 punches walking forward |
 | `kick-hit` | `?duel=keir-starmer~emmanuel-macron` | The Chamber, 1v1 | 3.5 s after Start, 10 punches walking forward, then kicks until one lands |
 | `lineup-legends` | `lineup.html?category=legends&pose=idle` | the first six Legends in idle | after load |
+| `lineup-politicians` | `lineup.html?category=politicians&pose=idle` | the first six Politicians in idle, so suit cuts are judged side by side | after load |
 
 Each camera also has a `-fps` run that plays 5 s after reaching the same frame and measures the frame rate. Every shot
 reports the draw calls and triangles per frame over all passes, counted at the WebGL calls. The command starts its own

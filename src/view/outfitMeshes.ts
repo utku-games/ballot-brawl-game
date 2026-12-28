@@ -6,7 +6,7 @@
  */
 import * as THREE from 'three';
 import { RigBuildError } from '../core/errors';
-import { Build, Headwear, Neckwear, Outfit, Prop } from '../roster/lookTypes';
+import { Build, Headwear, Neckwear, Outfit, Prop, SuitCut } from '../roster/lookTypes';
 import type { FighterLook } from '../roster/rosterTypes';
 import { Anchor, ColorSlot, Shape, type Paint, type PartSpec } from './partSpec';
 import { FIGHTER_BANDS, type ToonBands } from './surfaceLooks';
@@ -159,7 +159,7 @@ export function attachParts(parts: readonly PartSpec[], anchors: ReadonlyMap<Anc
 
 /** A look with no colours of its own, for objects such as items and anvils that only use fixed colours. */
 const FIXED_ONLY_LOOK: Readonly<FighterLook> = {
-  build: Build.Average, outfit: Outfit.Suit, neckwear: Neckwear.None, headwear: Headwear.None, prop: Prop.None,
+  build: Build.Average, outfit: Outfit.Suit, neckwear: Neckwear.None, headwear: Headwear.None, prop: Prop.None, cut: SuitCut.Classic,
   suitColor: 0, accentColor: 0, skinColor: 0, hairColor: 0,
 };
 

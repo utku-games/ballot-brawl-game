@@ -16,6 +16,7 @@ import { HEAD_CARD_SIZE, HEAD_GRID, HeadCard } from './headCard';
 import { headwearHeight, headwearParts } from './headwearParts';
 import { neckwearParts } from './neckwearParts';
 import { outfitLayout, type OutfitLayout } from './outfitParts';
+import { suitCutDress } from './suitCuts';
 import { mergeBody } from './fighterMerge';
 import { fighterKit, type FighterKit } from './fighterKit';
 import { addInkHull } from './inkHull';
@@ -184,11 +185,23 @@ function buildRingAndMarker(root: THREE.Group, teamColor: number, ringShape: Tea
 /** Ring shape when a caller names none (the dev lineup scene and model tests). */
 export const DEFAULT_RING_SHAPE = TeamShape.Circle;
 
+/** The outfit layout with the fighter's suit cut applied: its extra pieces on top, its shirt and sleeve paint if it sets them. */
+function dressedLayout(def: FighterDef, dims: Readonly<BodyDims>): OutfitLayout {
+  const base = outfitLayout(def.look.outfit, dims);
+  const cut = suitCutDress(def.look.outfit, def.look.cut, dims);
+  return {
+    ...base,
+    sleeves: cut.sleeves ?? base.sleeves,
+    parts: [...base.parts, ...cut.parts],
+    kit: { ...base.kit, shirt: cut.shirt ?? base.kit.shirt },
+  };
+}
+
 /** Builds a fighter; teamColor and ringShape style the floor ring that marks the fighter's team. */
 export function buildFighterRig(def: FighterDef, tone: number, face: THREE.Texture, credit: FaceCredit, teamColor: number,
   ringShape: TeamShape = DEFAULT_RING_SHAPE): FighterRig {
   const dims = bodyDims(def.look.build);
-  const layout = outfitLayout(def.look.outfit, dims);
+  const layout = dressedLayout(def, dims);
   const loaded = fighterKit();
   const shade = new THREE.Color(tone).multiplyScalar(SHADE_DARKEN).getHex();
   const sculpt = loaded ? { kit: loaded, pieces: kitPieces(layout.kit), layout, shade } : null;

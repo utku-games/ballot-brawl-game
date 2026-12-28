@@ -4,11 +4,14 @@
  * [build, outfit, neckwear, headwear, prop], and the signature as [finisher style, gesture, projectile].
  * It only reshapes data; validation happens in roster.ts.
  */
-import type { LookKit } from './lookTypes';
+import { SuitCut, type LookKit } from './lookTypes';
 import type { Category, FighterDef } from './rosterTypes';
 import type { Signature } from './signatureTypes';
 
 export type StatTriple = readonly [power: number, speed: number, toughness: number];
+/** The cut a row gets when it names none: the plain suit every fighter wore before cuts existed. */
+export const DEFAULT_SUIT_CUT = SuitCut.Classic;
+
 export type ColorQuad = readonly [suit: number, accent: number, skin: number, hair: number];
 
 export interface FighterRow {
@@ -21,6 +24,8 @@ export interface FighterRow {
   kit: LookKit;
   signature: Signature;
   boss: boolean;
+  /** How a suit-type outfit is cut; DEFAULT_SUIT_CUT when left out. */
+  cut?: SuitCut;
 }
 
 export function defineFighter(category: Category, row: Readonly<FighterRow>): FighterDef {
@@ -35,7 +40,7 @@ export function defineFighter(category: Category, row: Readonly<FighterRow>): Fi
     category,
     stats: { power, speed, toughness },
     finisher: row.finisher,
-    look: { build, outfit, neckwear, headwear, prop, suitColor, accentColor, skinColor, hairColor },
+    look: { build, outfit, neckwear, headwear, prop, cut: row.cut ?? DEFAULT_SUIT_CUT, suitColor, accentColor, skinColor, hairColor },
     signature: { style, gesture, projectile },
     boss: row.boss,
   };
