@@ -133,6 +133,8 @@ export const REVIEW_SHOTS: Readonly<Record<string, ReviewShot>> = {
   /** The only camera that lands a kick, so the kick's stretch, star and dust are reviewed too. */
   'kick-hit': fight(['The Chamber'], 3500, 10, Strike.Kick),
   'lineup-legends': { entry: ShotEntry.Lineup, steps: [wait(LOAD_MS)], finish: [] },
+  /** The first six Politicians side by side, so suits of the same colour family are judged together. */
+  'lineup-politicians': { entry: ShotEntry.Lineup, steps: [wait(LOAD_MS)], finish: [] },
 };
 
 export class UnknownShotError extends Error {
