@@ -5,6 +5,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.39.0] - 2026-12-28
+
 ### Added
 
 - Suit cuts: every suited fighter now has their own cut and colour (double-breasted, three-piece with a watch chain,
