@@ -5,6 +5,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.40.0] - 2026-12-28
+
 ### Changed
 
 - The crowd looks like real people instead of mannequins. The spectator kit is now brawl-spectator-kit 1.2.0 (store
