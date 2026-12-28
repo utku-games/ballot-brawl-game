@@ -10,7 +10,7 @@ import { nextExcitement, spectatorPose } from './crowdMotion';
 import { spectatorBody } from './spectatorBodies';
 import { HairStyle } from './spectatorLooks';
 import { SpectatorNode, SpectatorRole, type SpectatorKit } from './spectatorKit';
-import { COSTUME_BANDS } from './surfaceLooks';
+import { CROWD_KIT_BANDS } from './surfaceLooks';
 import { createFighterMaterial } from './toonMaterials';
 import { addInstancedHull } from './inkHull';
 import { liftDark } from './inkFloor';
@@ -21,6 +21,11 @@ const WHITE = 0xffffff;
 const CROWD_FLOOR = 0.16;
 /** Eyes, mouths and shoes. */
 const SHADE_COLOR = 0x1a1410;
+/** Heads (with their hair and hats) drawn at this share of the kit's size: everyday proportions, so the crowd reads
+ * as people behind the bobblehead fighters rather than more toys. */
+export const CROWD_HEAD_SCALE = 0.84;
+/** Faces are drawn in the spectator's own skin darkened to this share, a soft feature line instead of black dots. */
+export const FACE_SHADE = 0.45;
 const HAIR_NODES: Readonly<Record<HairStyle, SpectatorNode>> = {
   [HairStyle.Short]: SpectatorNode.HairShort,
   [HairStyle.Long]: SpectatorNode.HairLong,
@@ -38,7 +43,9 @@ function bodyNode(seat: Readonly<Seat>): SpectatorNode {
   return spectatorBody(seat.standing, seat.look.cheer, seat.look.body);
 }
 
-function roleColor(seat: Readonly<Seat>, role: SpectatorRole): number | null {
+/** Colour of one spectator's surface for a role on a node; null keeps the layer's own material colour. */
+function roleColor(seat: Readonly<Seat>, role: SpectatorRole, node: SpectatorNode): number | null {
+  if (role === SpectatorRole.Shade) return node === SpectatorNode.Head ? faceShade(seat.skin) : null;
   switch (role) {
     case SpectatorRole.Cloth: return seat.suit;
     case SpectatorRole.Trim: return seat.look.pants;
@@ -46,6 +53,12 @@ function roleColor(seat: Readonly<Seat>, role: SpectatorRole): number | null {
     case SpectatorRole.Hair: return seat.look.hairColor;
     default: return null;
   }
+}
+
+/** The skin darkened to FACE_SHADE, for eyes and mouth. */
+export function faceShade(skin: number): number {
+  const scale = (shift: number): number => Math.round(((skin >> shift) & 0xff) * FACE_SHADE) << shift;
+  return scale(16) | scale(8) | scale(0);
 }
 
 function nodesOf(seat: Readonly<Seat>): SpectatorNode[] {
@@ -61,6 +74,7 @@ export class KitCrowd {
   private readonly matrix = new THREE.Matrix4();
   private readonly lean = new THREE.Quaternion();
   private readonly turn = new THREE.Quaternion();
+  private readonly headTurn = new THREE.Quaternion();
   private readonly scale = new THREE.Vector3();
   private readonly position = new THREE.Vector3();
   private readonly up = new THREE.Vector3();
@@ -77,14 +91,15 @@ export class KitCrowd {
 
   private addLayer(node: SpectatorNode, role: SpectatorRole, geometry: THREE.BufferGeometry, list: number[]): void {
     const shade = role === SpectatorRole.Shade;
-    const material = createFighterMaterial(shade ? SHADE_COLOR : WHITE, COSTUME_BANDS);
+    const tinted = !shade || node === SpectatorNode.Head;
+    const material = createFighterMaterial(tinted ? WHITE : SHADE_COLOR, CROWD_KIT_BANDS);
     const mesh = new THREE.InstancedMesh(geometry, material, list.length);
     mesh.name = `crowd_${node}_${role}`;
     mesh.receiveShadow = true;
     mesh.frustumCulled = false;
     const color = new THREE.Color();
     list.forEach((seat, i) => {
-      const hex = roleColor(this.seats[seat], role);
+      const hex = roleColor(this.seats[seat], role, node);
       if (hex === null) return;
       color.setHex(hex);
       const [r, g, b] = liftDark([color.r, color.g, color.b], CROWD_FLOOR);
@@ -114,14 +129,16 @@ export class KitCrowd {
         this.lean.setFromAxisAngle(axis, seat.lean);
         this.turn.setFromAxisAngle(vertical, seat.look.turn).multiply(this.lean);
         this.position.set(pose.x, pose.y, pose.z);
+        let rotation = this.turn;
         if (layer.onHead) {
           this.up.set(0, pose.neck, 0).applyQuaternion(this.turn);
           this.position.add(this.up);
-          this.scale.setScalar(1);
+          this.scale.setScalar(CROWD_HEAD_SCALE);
+          rotation = this.headTurn.setFromAxisAngle(vertical, pose.headTurn).premultiply(this.turn);
         } else {
           this.scale.set(seat.look.build, seat.look.height, seat.look.build);
         }
-        layer.mesh.setMatrixAt(i, this.matrix.compose(this.position, this.turn, this.scale));
+        layer.mesh.setMatrixAt(i, this.matrix.compose(this.position, rotation, this.scale));
       });
       layer.mesh.instanceMatrix.needsUpdate = true;
     }

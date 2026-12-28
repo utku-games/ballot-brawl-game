@@ -3,7 +3,7 @@
  * Fighters are plain data so adding a new caricature means adding one entry and one face image, not code.
  * Stats are small integers that the fight layer turns into health, damage, speed and size.
  */
-import type { Build, Headwear, Neckwear, Outfit, Prop } from './lookTypes';
+import type { Build, Headwear, Neckwear, Outfit, Prop, SuitCut } from './lookTypes';
 import type { FighterSignature } from './signatureTypes';
 
 /** Fighter groups: four story categories, each with regulars and one boss, plus Specials for Brawl only. */
@@ -35,6 +35,8 @@ export interface FighterLook {
   neckwear: Neckwear;
   headwear: Headwear;
   prop: Prop;
+  /** How a suit-type outfit is cut and dressed; other outfits ignore it. */
+  cut: SuitCut;
   /** Main colour: the outfit. */
   suitColor: number;
   /** Neckwear and trim. */

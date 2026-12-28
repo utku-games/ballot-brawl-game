@@ -35,6 +35,29 @@ export enum Outfit {
   Fur = 'fur',
 }
 
+/**
+ * How a suit-type outfit (suit, trouser suit, frock coat) is cut and dressed, so two suited fighters never look alike:
+ * the base cut adds the details each one is known by, from a double-breasted front to a rosette on the lapel.
+ */
+export enum SuitCut {
+  Classic = 'classic',
+  DoubleBreasted = 'double-breasted',
+  /** A waistcoat over the shirt front, with a watch chain. */
+  ThreePiece = 'three-piece',
+  /** No tie: a coloured shirt open at the collar. */
+  OpenCollar = 'open-collar',
+  /** A ceremonial sash across the chest with a medallion. */
+  Sash = 'sash',
+  /** A long scarf in the accent colour draped round the neck. */
+  Scarf = 'scarf',
+  /** Jacket off: shirt sleeves under a waistcoat, with braces. */
+  Shirtsleeves = 'shirtsleeves',
+  /** A large campaign rosette on the lapel and a pocket square. */
+  Rosette = 'rosette',
+  /** A high, closed collar with a button row and four patch pockets. */
+  Mandarin = 'mandarin',
+}
+
 export enum Neckwear {
   None = 'none',
   Tie = 'tie',

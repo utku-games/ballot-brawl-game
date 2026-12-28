@@ -35,7 +35,10 @@ export const CHEER_SHARE = 0.3;
 export const HAIR_COLORS: readonly number[] = [0x1a1410, 0x3a2414, 0x6a4424, 0xb89058, 0x8a8a8a, 0x2a1a10, 0xd8c8a8];
 export const PANTS_COLORS: readonly number[] = [0x22262e, 0x3a3f4a, 0x2a3a5a, 0x4a3a2a, 0x5a5a62, 0x1a1a1e];
 /** Shirts and jackets for casual onlookers (the benches use the politicians' suit colours). */
-export const CASUAL_COLORS: readonly number[] = [0x3a8a9a, 0xc8a040, 0x8a3a4a, 0x5a7a3a, 0xe8e0d0, 0x4a5a8a, 0xd86a3a, 0x7a5a9a];
+/** Muted everyday clothing tones (denim, camel, wine, olive, cream, slate), never toy-bright. */
+export const CASUAL_COLORS: readonly number[] = [
+  0x4f7a80, 0xa8905a, 0x7a4048, 0x5e6e48, 0xd8d0c0, 0x55607e, 0xa8664a, 0x6e5e7e, 0x4a5a72, 0x9a7a58, 0x8a8a88, 0xe0dcd4,
+];
 /** Builds from slight to stocky and heights from short to tall, so no two neighbours share a silhouette. */
 const BUILD_MIN = 0.78;
 const BUILD_SPAN = 0.5;
