@@ -16,6 +16,6 @@ export const FIGHTER_BANDS: Readonly<ToonBands> = { steps: 3, shadowLevel: 0.52 
 /** Crowd bodies: three crisp bands with a fairly dark shadow side. */
 export const COSTUME_BANDS: Readonly<ToonBands> = { steps: 3, shadowLevel: 0.5 };
 /** The spectator kit crowd: softer bands than the fighters, so the people behind read as a calm painted backdrop, not toys. */
-export const CROWD_KIT_BANDS: Readonly<ToonBands> = { steps: 3, shadowLevel: 0.64 };
+export const CROWD_KIT_BANDS: Readonly<ToonBands> = { steps: 6, shadowLevel: 0.6 };
 /** Crowd heads: lighter shade so skin stays clean. */
 export const SKIN_BANDS: Readonly<ToonBands> = { steps: 3, shadowLevel: 0.68 };
