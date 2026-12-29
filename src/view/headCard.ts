@@ -8,9 +8,10 @@
 import * as THREE from 'three';
 import type { FaceLandmarks } from '../roster/credits';
 import { isNeutral, warpPoint, type Expression } from './faceWarp';
-import { addRimLight } from '@utku/engine';
+import { addRimLight, type RimLight } from '@utku/engine';
 import { decodeSilhouette, dilate } from './silhouette';
 import { addStickerBorder, type StickerBorder } from './stickerBorder';
+import { nodePorts } from './nodePorts';
 
 /** Card width and height in meters, and how far its edges curve back. */
 export const HEAD_CARD_SIZE = 0.92;
@@ -24,7 +25,7 @@ const BORDER: StickerBorder = { color: 0xf7f2e6, width: 0.032, samples: 12 };
 /** Extra grid cells the card keeps past the face so the border has geometry to draw on (one cell is 1 / HEAD_GRID). */
 const BORDER_CELLS = 2;
 /** A soft light rim on the face so it separates from dark backdrops without looking pasted on. */
-const FACE_RIM = { color: 0xfff4e0, strength: 0.25, power: 3 };
+const FACE_RIM: RimLight = { color: 0xfff4e0, strength: 0.25, power: 3 };
 /** Draw order of every head card: after the impact stars (sparkStars.ts STAR_RENDER_ORDER and the one above it). */
 export const HEAD_CARD_RENDER_ORDER = 30;
 /** Expression change below which the mesh is not rebuilt. */
@@ -41,12 +42,7 @@ export class HeadCard {
     for (let i = 0; i < BORDER_CELLS; i += 1) cells = dilate(cells);
     this.geometry = bentCard(cells);
     this.base = Float32Array.from(this.geometry.getAttribute('position').array as Float32Array);
-    const material = new THREE.MeshStandardMaterial({
-      map: face, alphaTest: ALPHA_CUTOFF, side: THREE.DoubleSide, roughness: SKIN_ROUGHNESS,
-    });
-    addStickerBorder(material, BORDER, new THREE.Color(BORDER.color));
-    addRimLight(material, FACE_RIM);
-    this.mesh = new THREE.Mesh(this.geometry, material);
+    this.mesh = new THREE.Mesh(this.geometry, cardMaterial(face));
     this.mesh.castShadow = true;
     this.mesh.renderOrder = HEAD_CARD_RENDER_ORDER;
   }
@@ -78,6 +74,28 @@ export class HeadCard {
     this.geometry.dispose();
     (this.mesh.material as THREE.Material).dispose();
   }
+}
+
+/**
+ * The card's photo material with the sticker border and the face rim: GLSL patches on WebGL, the TSL ports from the
+ * session's node ports on WebGPURenderer. The photo texture and its settings are the same on both.
+ */
+function cardMaterial(face: THREE.Texture): THREE.Material {
+  const parameters: THREE.MeshStandardMaterialParameters = {
+    map: face, alphaTest: ALPHA_CUTOFF, side: THREE.DoubleSide, roughness: SKIN_ROUGHNESS,
+  };
+  const paper = new THREE.Color(BORDER.color);
+  const ports = nodePorts();
+  if (ports) {
+    const node = ports.standardMaterial(parameters);
+    ports.addStickerBorder(node, BORDER, paper);
+    ports.addRimLight(node, FACE_RIM);
+    return node as unknown as THREE.Material;
+  }
+  const material = new THREE.MeshStandardMaterial(parameters);
+  addStickerBorder(material, BORDER, paper);
+  addRimLight(material, FACE_RIM);
+  return material;
 }
 
 /** A curved card grid keeping only the given cells, so the geometry itself has the head's shape. */

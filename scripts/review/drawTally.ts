@@ -1,6 +1,7 @@
 /**
  * Counts WebGL draw calls and triangles for the review captures without reaching into the game's renderer.
  * It wraps the draw functions of WebGL2RenderingContext, so every pass (shadow maps, outlines, the main pass) is included.
+ * WebGPURenderer sessions add the renderer's own per-frame counters with addFrame instead, since WebGPU has no such context.
  * The tally arithmetic is pure; `installDrawTally` is the only part that touches the browser's prototypes.
  */
 
@@ -34,6 +35,12 @@ export function trianglesOf(mode: number, count: number, instances: number): num
 export function countDraw(tally: DrawTally, mode: number, count: number, instances: number): void {
   tally.calls += 1;
   tally.triangles += trianglesOf(mode, count, instances);
+}
+
+/** Adds one whole frame's counters, as a renderer reports them, to `tally`. */
+export function addFrame(tally: DrawTally, frame: Readonly<{ drawCalls: number; triangles: number }>): void {
+  tally.calls += frame.drawCalls;
+  tally.triangles += frame.triangles;
 }
 
 /** The average per frame of what `tally` collected over `frames` frames. */

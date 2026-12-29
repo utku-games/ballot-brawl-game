@@ -6,7 +6,7 @@
  * It is served only by the dev server through lineup.html; production builds bundle index.html alone.
  */
 import * as THREE from 'three';
-import { createGameRenderer } from '@utku/engine';
+import { createSessionRenderer } from '../view/sessionBackend';
 import { PlatformError } from '../core/errors';
 import { creditFor, toneOf } from '../roster/credits';
 import { fightersIn } from '../roster/roster';
@@ -103,7 +103,7 @@ function faceCamera(rig: FighterRig, cameraQuat: THREE.Quaternion): void {
   rig.head.quaternion.copy(parent.invert()).multiply(cameraQuat);
 }
 
-function start(): void {
+async function start(): Promise<void> {
   const container = document.getElementById('app');
   if (!container) throw new PlatformError('Missing #app element');
   const params = new URLSearchParams(window.location.search);
@@ -111,7 +111,7 @@ function start(): void {
   const pose = (params.get('pose') as Pose | null) ?? Pose.Idle;
   const half = Number(params.get('half') ?? '0');
   const shot: MoveShot = { move: (params.get('move') as MoveKind | null) ?? MoveKind.Punch, frame: Number(params.get('frame') ?? '0') };
-  const view = createGameRenderer(container);
+  const view = await createSessionRenderer(container);
   const arena = ARENA_FOR_CATEGORY[category];
   applyRenderLook(view);
   useArenaEnvironment(view, ARENA_STYLES[arena].environment);

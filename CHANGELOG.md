@@ -5,6 +5,30 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Renderer choice (graphics plan, headline 1): `src/core/rendererBackend.ts` keeps the classic WebGL renderer as the
+  default and wherever WebGPU is missing, and `?renderer=webgpu|fallback|webgl` forces one that can run;
+  `docs/webgpu-port.md` lists each ported file, the order and the GPU numbers.
+- Review shots record the graphics backend in `metrics.json`.
+- Three.js WebGPURenderer behind `?renderer=webgpu` (WebGPU) and `?renderer=fallback` (its WebGL2 backend), through
+  utku-engine's `createGpuGameRenderer`, loaded on demand, so classic sessions download only about 7 kB more (gzip) than before, the newer engine. The
+  classic WebGLRenderer stays the default: WebGPU held 60 fps on every shot but was slower on two (`docs/webgpu-port.md`).
+- TSL node-material ports of the game's five shader patches in `src/view/gpu/`, each with a test of how it attaches to
+  its material: the fighter and crowd ink hulls, the costume paint, the prop finish (on node twins of the prop
+  materials) and the head cards' sticker border; fighter and face rims use the engine's `addGpuRimLight` and the hit
+  effects its `gpuParticleView`.
+- Review shots on WebGPURenderer count draws from the renderer's own per-frame counters, and every review shot records
+  the distinct materials and compiled programs and pipelines before and after its measured run.
+
+### Changed
+
+- utku-engine pinned at v0.22.1 (was v0.19.0).
+- The portal build check matches the CrazyGames adapter by `CrazyGames` and `requestAd(`, since three's WebGPU code
+  calls `requestAdapter`.
+- The triangle and draw-call caps in `docs/art-direction.md` are lifted on the owner's call; the frame-rate floors and
+  the download size still hold.
+
 ## [0.41.0] - 2026-12-29
 
 ### Changed

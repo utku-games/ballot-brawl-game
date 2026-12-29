@@ -120,11 +120,14 @@ Each arena keeps one palette across floor, walls, trim, sky and fog (`src/view/a
 
 ## Budgets
 
+On 2026-12-29 the owner lifted the triangle and draw-call caps (graphics plan, headline 1: WebGPU, no budgets). The
+frame-rate floors and the download size still hold; counts stay in `metrics.json` so a change in cost is still visible.
+
 | Budget | Desktop web | Phone |
 | --- | --- | --- |
 | Frame rate | 60 fps | 30 fps or more, 60 where the device allows |
-| Triangles drawn per frame (all passes, 4v4 with crowd) | 1.5 M | 600 k |
-| Draw calls per frame | 600 | 300 |
+| Triangles drawn per frame (all passes, 4v4 with crowd) | no cap: the frame rate decides | no cap: the frame rate decides |
+| Draw calls per frame | no cap: the frame rate decides | no cap: the frame rate decides |
 | Hero model (one fighter with costume) | 8 k triangles, textures 1K | same |
 | Face card | 384 px WebP (as shipped) | same |
 | Props and set dressing | 2 k triangles per model, 512 px textures | same files |

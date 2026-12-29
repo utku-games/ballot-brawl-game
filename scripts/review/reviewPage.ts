@@ -1,13 +1,14 @@
 /**
  * Browser entry of scripts/review/review.html, the page utku-review opens for each Ballot Brawl review camera.
  * It pins the clock and random seed, counts draws, boots the game or the lineup scene, plays the camera's steps and
- * reports the per-frame draw calls and triangles (with `mode=fps`, the measured frame rate too) through reportReview,
- * after playing the camera's finishing steps, which stop on the frame a punch lands so the picture shows its sparks.
+ * reports the per-frame draw calls and triangles, the graphics backend and the material, program and pipeline counts
+ * before and after the measured run (with `mode=fps`, the measured frame rate too) through reportReview, after playing the camera's finishing steps, which stop on the frame a punch lands so the
+ * picture shows its sparks.
  * It is served only by the dev server; production builds bundle index.html alone.
  */
 import { BROWSER_CLOCK, measureFrames, reportReview, type MeasurePlan } from '@utku/engine';
 import { FIXED_CLOCK, pinnedNow, seededRandom } from './pageClock.ts';
-import { installDrawTally, perFrame, type DrawTally, type FrameCounters } from './drawTally.ts';
+import { addFrame, installDrawTally, perFrame, type DrawTally, type FrameCounters } from './drawTally.ts';
 import { PUNCH_GAP_MS, ShotEntry, StepKind, Strike, shotFor, type ShotStep } from './reviewShots.ts';
 
 /** Module paths the dev server serves; kept as strings so the scripts typecheck does not pull in the game's sources. */
@@ -20,6 +21,8 @@ const MODE_PARAM = 'mode';
 const FPS_MODE = 'fps';
 /** Frames over which the draw counters are averaged once the shot has settled. */
 const COUNTER_FRAMES = 30;
+/** The backend name a classic WebGLRenderer session publishes (core/rendererBackend.ts); the others are WebGPURenderer. */
+const CLASSIC_BACKEND = 'webgl2';
 /**
  * Frame-rate run: 5 s with the first fifth dropped. The engine's default run is longer than the fights last, so it would
  * also time the results menu, where nothing is drawn; the counters taken after the run show whether it stayed in the fight.
@@ -112,13 +115,29 @@ async function play(step: ShotStep): Promise<void> {
   key('keyup', WALK_KEY);
 }
 
-/** Averages the draw counters over the next COUNTER_FRAMES frames. */
+/** The page's session fields (src/view/sessionBackend.ts), read without importing the game's sources. */
+interface SessionWindow extends Window {
+  ballotBackend?: { backend: string };
+  ballotCounters?: () => { drawCalls: number; triangles: number };
+  ballotRenderStats?: () => { materials: number; programs: number; pipelines: number };
+}
+
+/**
+ * Averages the draw counters over the next COUNTER_FRAMES frames. Classic WebGL sessions count through the wrapped
+ * context; WebGPURenderer sessions (WebGPU or its WebGL2 backend) add up the renderer's own counters for each frame.
+ */
 async function sampleCounters(): Promise<FrameCounters> {
+  const page = window as SessionWindow;
+  const frameCounters = page.ballotBackend !== undefined && page.ballotBackend.backend !== CLASSIC_BACKEND ? page.ballotCounters : undefined;
+  const rendererTally: DrawTally = { calls: 0, triangles: 0 };
   await BROWSER_CLOCK.nextFrame();
   tally.calls = 0;
   tally.triangles = 0;
-  for (let i = 0; i < COUNTER_FRAMES; i++) await BROWSER_CLOCK.nextFrame();
-  return perFrame(tally, COUNTER_FRAMES);
+  for (let i = 0; i < COUNTER_FRAMES; i++) {
+    await BROWSER_CLOCK.nextFrame();
+    if (frameCounters) addFrame(rendererTally, frameCounters());
+  }
+  return perFrame(frameCounters ? rendererTally : tally, COUNTER_FRAMES);
 }
 
 void reportReview(async () => {
@@ -126,8 +145,12 @@ void reportReview(async () => {
   const shot = shotFor(query.get(SHOT_PARAM));
   await import(/* @vite-ignore */ ENTRY_MODULES[shot.entry]);
   for (const step of shot.steps) await play(step);
+  const page = window as SessionWindow;
+  const statsBefore = page.ballotRenderStats?.() ?? null;
   const rate = query.get(MODE_PARAM) === FPS_MODE ? await measureFrames(() => undefined, REVIEW_MEASURE, BROWSER_CLOCK) : {};
   const counters = await sampleCounters();
+  const stats = page.ballotRenderStats?.() ?? null;
   for (const step of shot.finish) await play(step);
-  return { ...rate, counters };
+  const backend = page.ballotBackend ?? null;
+  return { ...rate, counters, backend, statsBefore, stats };
 }, document.body);

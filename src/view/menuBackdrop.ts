@@ -3,7 +3,7 @@
  * It reuses the arena builder and the engine renderer, so the menus cost no extra assets.
  * The arena changes with the context (for example the chosen story category).
  */
-import type { GameRenderer } from '@utku/engine';
+import type { SceneRenderer } from './sceneRenderer';
 import { ARENA_STYLES, type ArenaKind } from './arenaKinds';
 import { buildArena, disposeArena, type ArenaScene } from './arenaModels';
 import { useArenaEnvironment } from './renderLook';
@@ -19,7 +19,7 @@ export class MenuBackdrop {
   private kind: ArenaKind | null = null;
   private time = 0;
 
-  constructor(private readonly view: GameRenderer) {}
+  constructor(private readonly view: SceneRenderer) {}
 
   show(kind: ArenaKind): void {
     if (this.kind === kind && this.arena) return;

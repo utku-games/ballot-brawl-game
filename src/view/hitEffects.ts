@@ -8,6 +8,7 @@
  */
 import * as THREE from 'three';
 import { ParticlePool } from '@utku/engine';
+import { nodePorts } from './nodePorts';
 
 export enum BurstKind {
   Punch = 'punch',
@@ -56,14 +57,17 @@ const DRAG = 2.5;
 const SIZE_END_RATIO = 0.5;
 
 export class HitEffects {
-  private readonly glow = new ParticlePool(GLOW_CAPACITY, true);
-  private readonly dust = new ParticlePool(DUST_CAPACITY, false);
+  private readonly glow = new ParticlePool(GLOW_CAPACITY, true, nodePorts()?.particleView ?? null);
+  private readonly dust = new ParticlePool(DUST_CAPACITY, false, nodePorts()?.particleView ?? null);
   private readonly color = new THREE.Color();
 
   constructor(private readonly scene: THREE.Scene) {
     /** Sparks draw over the fighters: a hit lands between two bodies and head cards, which would otherwise hide it. */
-    (this.glow.points.material as THREE.Material).depthTest = false;
-    scene.add(this.glow.points, this.dust.points);
+    this.glow.object.traverse((o) => {
+      const material = (o as THREE.Mesh).material;
+      if (material) for (const m of Array.isArray(material) ? material : [material]) m.depthTest = false;
+    });
+    scene.add(this.glow.object, this.dust.object);
   }
 
   burst(kind: BurstKind, x: number, y: number, z: number): void {
@@ -96,7 +100,7 @@ export class HitEffects {
   }
 
   dispose(): void {
-    this.scene.remove(this.glow.points, this.dust.points);
+    this.scene.remove(this.glow.object, this.dust.object);
     this.glow.dispose();
     this.dust.dispose();
   }
