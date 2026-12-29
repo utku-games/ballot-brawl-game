@@ -10,7 +10,7 @@ All notable changes to this project are documented here. The format follows
 - An `ultra` look tier on the classic WebGL renderer, the default on desktop: a 4096-texel sun shadow map with a
   1.25-texel blur for tighter, darker contact shadows, 8x MSAA with light sharpening, full-opacity ink, glossier
   floors, thinner haze and a grade with more contrast and saturation and warm midtones, highlight gain left neutral
-  (`src/view/ultraLook.ts`). The look before it is the `classic` tier, kept on phones, on WebGPURenderer and with
+  (`src/view/ultraLook.ts`). The look before it is the `classic` tier, kept on phones, on WebGPURenderer (also when it fails to start and the classic renderer stands in) and with
   `?look=classic`; `?look=ultra` forces ultra on a WebGL session. The choice is `src/core/lookTier.ts`, and review
   shots record it in `metrics.json`.
 

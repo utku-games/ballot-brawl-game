@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { chooseLookTier, type LookInputs } from './lookTier';
 
-const DESKTOP: LookInputs = { param: null, coarsePointer: false, backend: 'webgl2' };
+const DESKTOP: LookInputs = { param: null, coarsePointer: false, backend: 'webgl2', fellBack: false };
 
 describe('chooseLookTier', () => {
   it('gives desktop classic-renderer sessions the ultra tier', () => {
@@ -20,6 +20,10 @@ describe('chooseLookTier', () => {
       expect(chooseLookTier({ ...DESKTOP, backend })).toEqual({ tier: 'classic', reason: 'not-classic-renderer' });
       expect(chooseLookTier({ ...DESKTOP, backend, param: 'ultra' }).tier).toBe('classic');
     }
+  });
+  it('keeps a WebGPU session that fell back to the classic renderer on the classic look, even when forced', () => {
+    expect(chooseLookTier({ ...DESKTOP, fellBack: true })).toEqual({ tier: 'classic', reason: 'webgpu-fallback' });
+    expect(chooseLookTier({ ...DESKTOP, fellBack: true, param: 'ultra' })).toEqual({ tier: 'classic', reason: 'webgpu-fallback' });
   });
   it('lets ?look=classic ask for the fallback look anywhere', () => {
     expect(chooseLookTier({ ...DESKTOP, param: 'classic' })).toEqual({ tier: 'classic', reason: 'forced-by-param' });

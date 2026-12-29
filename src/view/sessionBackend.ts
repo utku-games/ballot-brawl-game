@@ -55,13 +55,22 @@ export function pickSessionBackend(): BackendChoice {
 /** The backend that actually draws, set when the renderer is created; classic WebGL until then. */
 let drawingBackend: RendererBackend = 'webgl2';
 
+/** Whether WebGPURenderer failed to start and the classic renderer draws in its place; false until then. */
+let fellBack = false;
+
 /** The backend this session draws with, after any fallback; read it after createSessionRenderer. */
 export function sessionDrawingBackend(): RendererBackend {
   return drawingBackend;
 }
 
+/** Whether this session's WebGPURenderer failed to start, so the classic renderer stands in for it. */
+export function sessionFellBack(): boolean {
+  return fellBack;
+}
+
 function publish(backend: SessionBackend, started: Started): SceneRenderer {
   drawingBackend = backend.backend;
+  fellBack = backend.failure !== null;
   const target = window as BackendWindow;
   target.ballotBackend = Object.freeze(backend);
   target.ballotCounters = () => started.view.counters();
