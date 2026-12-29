@@ -7,7 +7,7 @@
  */
 import type { Node } from 'three/webgpu';
 import {
-  attribute, cameraPosition, clamp, distance, float, floor, fract, fwidth, materialColor, materialRoughness, max, min, mix,
+  attribute, cameraPosition, clamp, distance, float, floor, fract, fwidth, materialRoughness, max, min, mix,
   normalWorldGeometry, normalize, positionWorld, smoothstep, step, vec3, vec4, vertexColor,
 } from 'three/tsl';
 import { BARY_ATTRIBUTE, CREASE_ATTRIBUTE } from '../propEdges';
@@ -16,6 +16,7 @@ import {
   FLOOR_Y, GRIME_AMOUNT, GRIME_HEIGHT, MIN_ROUGHNESS, POLISH_ROUGHNESS, STREAK_FREQ, STREAK_STRETCH, TOP_LIFT,
 } from '../propFinish';
 import type { StandardNodeMaterial } from '../nodePorts';
+import { baseColorOf } from './ownColor';
 
 /** Hash constants of prop_hash in the GLSL patch. */
 const HASH_SCALE = 0.3183099;
@@ -78,7 +79,7 @@ function edgeWeights(): { light: Node<'float'>; ink: Node<'float'> } {
 
 /** The material's colour before the finish, with its vertex colours folded in (the GLSL finish runs after them). */
 function baseColor(material: StandardNodeMaterial): Node<'vec4'> {
-  const previous = vec4((material.colorNode as Node<'vec4'> | null) ?? (materialColor as unknown as Node<'vec4'>));
+  const previous = baseColorOf(material);
   if (!material.vertexColors) return previous;
   material.vertexColors = false;
   return previous.mul(vertexColor());

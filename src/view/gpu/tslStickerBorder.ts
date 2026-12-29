@@ -30,7 +30,7 @@ export function addGpuStickerBorder(material: MeshStandardNodeMaterial, border: 
   if (bordered.has(material)) return;
   if (!material.map) throw new InvalidStateError('The sticker border needs the photo in the material map');
   bordered.add(material);
-  const tint = vec4(materialReference('color', 'color') as unknown as Node<'vec3'>, 1);
+  const tint = vec4(materialReference('color', 'color', material) as unknown as Node<'vec3'>, 1);
   material.colorNode = tint.mul(stickerTexel(material.map, border, uniform(paper)));
   material.needsUpdate = true;
 }

@@ -6,10 +6,11 @@
  * vertex colours and the rim light stay as they are.
  */
 import type { MeshToonNodeMaterial, Node, Texture } from 'three/webgpu';
-import { abs, attribute, float, materialColor, max, normalGeometry, normalize, positionGeometry, pow, texture, vec3, vec4 } from 'three/tsl';
+import { abs, attribute, float, max, normalGeometry, normalize, positionGeometry, pow, texture, vec3, vec4 } from 'three/tsl';
 import {
   BLEND_SHARPNESS, BROAD_AMOUNT, BROAD_OFFSET, BROAD_SCALE, CLOTH_ATTRIBUTE, PAINT_AMOUNT, TILE_REPEAT_PER_M, costumeTileTexture,
 } from '../costumePaint';
+import { baseColorOf } from './ownColor';
 
 /** Keeps the weight sum away from zero. */
 const MIN_WEIGHT_SUM = 0.0001;
@@ -40,7 +41,7 @@ export function costumeGain(tile: Texture): Node<'float'> {
 export function addGpuCostumePaint(material: MeshToonNodeMaterial): void {
   if (painted.has(material)) return;
   painted.add(material);
-  const base = vec4((material.colorNode as Node<'vec4'> | null) ?? (materialColor as unknown as Node<'vec4'>));
+  const base = baseColorOf(material);
   material.colorNode = vec4(base.rgb.mul(costumeGain(costumeTileTexture())), base.a);
   material.needsUpdate = true;
 }
