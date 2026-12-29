@@ -15,9 +15,12 @@ const GOOGLE_FONTS_HOST = 'fonts.googleapis.com';
 const BUNDLED_FONT_FILE = /(^|\/)bungee-latin-400-normal-[\w-]+\.woff2$/;
 /** Calls that only the service worker registration code makes. */
 const REGISTRATION_CALL = 'serviceWorker.register';
-/** Code only each SDK adapter contains: the SDK global it reads and a call only that SDK has. */
+/**
+ * Code only each SDK adapter contains: the SDK global it reads and a call only that SDK has. The CrazyGames call is
+ * matched with its bracket, since three's WebGPU renderer calls navigator.gpu.requestAdapter.
+ */
 const ADAPTER_MARKERS: Readonly<Record<string, readonly string[]>> = {
-  [CRAZYGAMES_SDK_URL]: ['requestAd'],
+  [CRAZYGAMES_SDK_URL]: ['CrazyGames', 'requestAd('],
   [POKI_SDK_URL]: ['PokiSDK', 'rewardedBreak'],
 };
 

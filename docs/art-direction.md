@@ -107,7 +107,7 @@ Each arena keeps one palette across floor, walls, trim, sky and fog (`src/view/a
 
 - **Sky:** each arena's authored sky (`environment` in `arenaKinds.ts`), painted with clouds or a skyline silhouette,
   never a bare gradient; the Rooftop's becomes a painted sunset skyline.
-- **Key light:** the arena's sun, aimed at the arena centre, soft shadows (blur 2.5 texels, `src/view/renderLook.ts`).
+- **Key light:** the arena's sun, aimed at the arena centre, soft shadows (blur 2.5 texels, `src/view/renderLook.ts`); the desktop `ultra` tier tightens them to 1.25 texels on a 4096 map (`src/view/ultraLook.ts`).
 - **Ambient occlusion:** contact shade under every fighter and in set crevices; the engine's SSAO where the budget
   allows.
 - **Tone mapping and grade:** the engine's tone mapping, then the arena grade (saturation 1.1, contrast 1.06,
@@ -120,11 +120,14 @@ Each arena keeps one palette across floor, walls, trim, sky and fog (`src/view/a
 
 ## Budgets
 
+On 2026-12-29 the owner lifted the triangle and draw-call caps (graphics plan, headline 1: WebGPU, no budgets). The
+frame-rate floors and the download size still hold; counts stay in `metrics.json` so a change in cost is still visible.
+
 | Budget | Desktop web | Phone |
 | --- | --- | --- |
 | Frame rate | 60 fps | 30 fps or more, 60 where the device allows |
-| Triangles drawn per frame (all passes, 4v4 with crowd) | 1.5 M | 600 k |
-| Draw calls per frame | 600 | 300 |
+| Triangles drawn per frame (all passes, 4v4 with crowd) | no cap: the frame rate decides | no cap: the frame rate decides |
+| Draw calls per frame | no cap: the frame rate decides | no cap: the frame rate decides |
 | Hero model (one fighter with costume) | 8 k triangles, textures 1K | same |
 | Face card | 384 px WebP (as shipped) | same |
 | Props and set dressing | 2 k triangles per model, 512 px textures | same files |

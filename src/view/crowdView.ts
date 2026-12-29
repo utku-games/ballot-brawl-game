@@ -1,8 +1,8 @@
 /**
  * Draws a crowd: the spectator kit's varied, moving people (crowdKitView.ts) once the kit has loaded, else a seated
  * capsule crowd of two instanced meshes, toon-banded bodies and skin-toned heads, which the kit replaces when it arrives.
- * The returned group owns its geometries and materials; disposeArena frees them with the rest of the arena, and the
- * group's `crowd` user data holds the KitCrowd that the arena animates and excites.
+ * The returned group owns its geometries and materials, and disposeArena frees them with the rest of the arena.
+ * The group's `crowd` user data holds the KitCrowd that the arena animates and excites.
  */
 import * as THREE from 'three';
 import type { Seat } from './crowdLayout';

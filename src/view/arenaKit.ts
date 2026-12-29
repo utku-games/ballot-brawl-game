@@ -4,10 +4,12 @@
  * Used by the arena builder and the set dressing, so both draw from the same materials and stay cheap on phones.
  */
 import * as THREE from 'three';
-import { createSurfaceMaterial } from '@utku/engine';
+import { createSurfaceMaterial, resolveSurfaceLook } from '@utku/engine';
 import { ARENA_HALF_DEPTH, ARENA_HALF_WIDTH } from '../core/arena';
 import type { ArenaStyle, SurfaceSpec } from './arenaKinds';
 import { floorTexture } from './floorTextures';
+import { activeLookTier } from './renderLook';
+import { glossierLook } from './ultraLook';
 
 export const FLOOR_THICKNESS = 0.3;
 /** Z of the back of the set, behind the fighting floor; the back wall stands 1 m behind it. */
@@ -53,13 +55,19 @@ function surface(spec: SurfaceSpec, color: number): THREE.MeshStandardMaterial {
   return createSurfaceMaterial(spec.preset, { ...spec.tweaks, color });
 }
 
+/** The floor's surface: glossier on the ultra tier, so the boards and tiles catch a sharper sheen. */
+function floorSurface(spec: SurfaceSpec, color: number): THREE.MeshStandardMaterial {
+  if (activeLookTier() !== 'ultra') return surface(spec, color);
+  return createSurfaceMaterial(spec.preset, glossierLook(resolveSurfaceLook(spec.preset, { ...spec.tweaks, color })));
+}
+
 export function arenaMaterials(style: ArenaStyle): ArenaMaterials {
-  const floor = surface(style.surfaces.floor, style.floor);
+  const floor = floorSurface(style.surfaces.floor, style.floor);
   floor.map = floorTexture(style.floorPattern, ARENA_HALF_WIDTH * 2, ARENA_HALF_DEPTH * 2, style.floorTile);
   const glows = new Map<number, THREE.Material>();
   return {
     floor,
-    edge: surface(style.surfaces.floor, style.floorEdge),
+    edge: floorSurface(style.surfaces.floor, style.floorEdge),
     wall: surface(style.surfaces.wall, style.wall),
     trim: createSurfaceMaterial('metal', { color: style.trim, roughness: TRIM_ROUGHNESS }),
     accent: surface(style.surfaces.accent, style.accent),

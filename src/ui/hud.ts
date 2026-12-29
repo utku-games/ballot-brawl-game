@@ -1,8 +1,8 @@
 /**
  * The in-match arcade HUD: a square portrait and a long health bar per fighter, mirrored from the centre, each bar with
- * a lagging damage segment and a team-colour frame; the timer over a KO badge that flashes when anyone drops below 20%;
- * a segmented power meter in each bottom corner (the player's side with its guard bar and "FINISHER READY" cue); and a
- * centre banner for announcements. It only touches the DOM when a displayed value actually changes.
+ * a lagging damage segment and a team-colour frame, and the timer over a KO badge that flashes when anyone drops below 20%.
+ * A segmented power meter sits in each bottom corner (the player's side with its guard bar and "FINISHER READY" cue),
+ * and a centre banner shows announcements. It only touches the DOM when a displayed value actually changes.
  */
 import { make, restartAnimation } from '@utku/engine';
 import { faceUrl } from '../core/assets';

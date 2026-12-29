@@ -28,6 +28,9 @@ export class DailyChallengeError extends GameError {}
 /** A Ranked date or season key is malformed. */
 export class RankedError extends GameError {}
 
+/** A material or renderer is set up for the wrong renderer path (a node material without the session's node ports). */
+export class RenderSetupError extends GameError {}
+
 /** Why a shared replay link cannot be played. */
 export enum ReplayFailure {
   /** The link is longer than any replay the game writes. */

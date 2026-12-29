@@ -1,9 +1,11 @@
 /**
  * Inverted-hull ink outline for fighters and the instanced crowd: a back-face copy of the body pushed out along its normals.
  * The push grows with distance from the camera, so the line stays an even few pixels thick at any framing.
- * The hull shares the body's geometry and skeleton, so it costs one extra draw call and follows every pose.
+ * The hull shares the body's geometry and skeleton, so it costs one extra draw call and follows every pose; on
+ * WebGPURenderer the session's node ports supply the TSL hulls (gpu/tslInkHull.ts) in place of these GLSL patches.
  */
 import * as THREE from 'three';
+import { nodePorts } from './nodePorts';
 
 /** Ink colour of the outline, the same plum-black as the screen outlines. */
 export const HULL_INK = 0x1a1220;
@@ -17,7 +19,9 @@ const HULL_NAME = 'ink_hull';
 let shared: THREE.MeshBasicMaterial | null = null;
 
 /** The one hull material all fighters share; it is never disposed with a fighter. */
-export function hullMaterial(): THREE.MeshBasicMaterial {
+export function hullMaterial(): THREE.Material {
+  const ports = nodePorts();
+  if (ports) return ports.hullMaterial();
   if (shared) return shared;
   const material = new THREE.MeshBasicMaterial({ color: HULL_INK, side: THREE.BackSide });
   material.onBeforeCompile = (shader) => {
@@ -43,7 +47,9 @@ export const CROWD_HULL_INK = 0x3a3040;
 export const CROWD_HULL_WIDTH = 0.002;
 
 /** The hull material for instanced crowd layers: a thinner, softer ink, with normals turned by each instance's matrix. */
-export function crowdHullMaterial(): THREE.MeshBasicMaterial {
+export function crowdHullMaterial(): THREE.Material {
+  const ports = nodePorts();
+  if (ports) return ports.crowdHullMaterial();
   if (sharedCrowd) return sharedCrowd;
   const material = new THREE.MeshBasicMaterial({ color: CROWD_HULL_INK, side: THREE.BackSide });
   material.onBeforeCompile = (shader) => {

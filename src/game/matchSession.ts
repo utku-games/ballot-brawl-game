@@ -10,7 +10,8 @@
  * with Subtitles on, each special and finisher call-out also shows as a caption naming the fighter.
  */
 import type { MotionEffects } from '../core/motionEffects';
-import { FixedStepClock, type GameRenderer } from '@utku/engine';
+import { FixedStepClock } from '@utku/engine';
+import type { SceneRenderer } from '../view/sceneRenderer';
 import { METER_MAX, TICK_SECONDS } from '../fight/fightConstants';
 import { EndReason, MatchPhase, type FighterInput, type MatchState, type TeamIndex } from '../fight/fightTypes';
 import { isAlive } from '../fight/matchQueries';
@@ -54,7 +55,7 @@ export interface MatchOutcome {
 }
 
 export interface SessionDeps {
-  renderer: GameRenderer;
+  renderer: SceneRenderer;
   hudParent: HTMLElement;
   audio: GameAudio;
   touch: TouchControls | null;
