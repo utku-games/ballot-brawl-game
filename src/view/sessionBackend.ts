@@ -7,12 +7,19 @@
  */
 import type { RenderCounters } from '@utku/engine';
 import { chooseBackend, RENDERER_PARAM, WEBGPU_BUILT, type BackendChoice } from '../core/rendererBackend';
-import { startGpuSession } from './gpu/gpuSession';
+import { gpuRenderStats, startGpuSession } from './gpu/gpuSession';
+import type { RenderStats } from './renderStats';
 import { clearNodePorts } from './nodePorts';
 import type { SceneRenderer } from './sceneRenderer';
 
+/** A renderer and its stats reader. */
+interface Started {
+  view: SceneRenderer;
+  stats: () => RenderStats;
+}
+
 /** The classic renderer, loaded on demand so the eager bundle never references it. */
-async function classicRenderer(container: HTMLElement): Promise<SceneRenderer> {
+async function classicRenderer(container: HTMLElement): Promise<Started> {
   const { startClassicSession } = await import('./classicSession');
   return startClassicSession(container);
 }
@@ -30,6 +37,8 @@ interface BackendWindow extends Window {
   ballotBackend?: SessionBackend;
   /** The renderer's draw counters for the last frame, read by the review page on WebGPURenderer sessions. */
   ballotCounters?: () => RenderCounters;
+  /** Distinct materials and compiled programs and pipelines, read by the review page around each fps run. */
+  ballotRenderStats?: () => RenderStats;
 }
 
 /** Picks this session's backend from the page; the pure rules are chooseBackend's. */
@@ -41,11 +50,12 @@ export function pickSessionBackend(): BackendChoice {
   });
 }
 
-function publish(backend: SessionBackend, view: SceneRenderer): SceneRenderer {
+function publish(backend: SessionBackend, started: Started): SceneRenderer {
   const target = window as BackendWindow;
   target.ballotBackend = Object.freeze(backend);
-  target.ballotCounters = () => view.counters();
-  return view;
+  target.ballotCounters = () => started.view.counters();
+  target.ballotRenderStats = started.stats;
+  return started.view;
 }
 
 /**
@@ -59,7 +69,7 @@ export async function createSessionRenderer(container: HTMLElement): Promise<Sce
   const canvasesBefore = new Set(container.querySelectorAll('canvas'));
   try {
     const view = await startGpuSession(container, choice.backend === 'webgl2-node');
-    return publish({ ...choice, usesWebGPU: view.usesWebGPU, failure: null }, view);
+    return publish({ ...choice, usesWebGPU: view.usesWebGPU, failure: null }, { view, stats: () => gpuRenderStats(view) });
   } catch (error) {
     clearNodePorts();
     for (const canvas of container.querySelectorAll('canvas')) if (!canvasesBefore.has(canvas)) canvas.remove();

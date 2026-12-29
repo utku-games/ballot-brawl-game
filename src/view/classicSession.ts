@@ -5,12 +5,20 @@
  * not reference the classic renderer.
  * The material builders take their GLSL path because no node ports are installed on this path.
  */
-import { createGameRenderer } from '@utku/engine';
+import { createGameRenderer, type GameRenderer } from '@utku/engine';
+import { uniqueMaterials, type RenderStats } from './renderStats';
 import { clearNodePorts } from './nodePorts';
 import type { SceneRenderer } from './sceneRenderer';
 
-/** Clears any node ports and creates the classic renderer in `container`. */
-export function startClassicSession(container: HTMLElement): SceneRenderer {
+/** Distinct materials in the scene and the programs WebGLRenderer has compiled (a program is its pipeline here). */
+function classicStats(view: GameRenderer): RenderStats {
+  const programs = view.renderer.info.programs?.length ?? 0;
+  return { materials: uniqueMaterials(view.scene), programs, pipelines: programs };
+}
+
+/** Clears any node ports and creates the classic renderer in `container`, with its stats reader. */
+export function startClassicSession(container: HTMLElement): { view: SceneRenderer; stats: () => RenderStats } {
   clearNodePorts();
-  return createGameRenderer(container);
+  const view = createGameRenderer(container);
+  return { view, stats: () => classicStats(view) };
 }

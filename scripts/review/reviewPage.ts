@@ -1,8 +1,8 @@
 /**
  * Browser entry of scripts/review/review.html, the page utku-review opens for each Ballot Brawl review camera.
  * It pins the clock and random seed, counts draws, boots the game or the lineup scene, plays the camera's steps and
- * reports the per-frame draw calls and triangles and the graphics backend (with `mode=fps`, the measured frame rate
- * too) through reportReview, after playing the camera's finishing steps, which stop on the frame a punch lands so the
+ * reports the per-frame draw calls and triangles, the graphics backend and the material, program and pipeline counts
+ * before and after the measured run (with `mode=fps`, the measured frame rate too) through reportReview, after playing the camera's finishing steps, which stop on the frame a punch lands so the
  * picture shows its sparks.
  * It is served only by the dev server; production builds bundle index.html alone.
  */
@@ -119,6 +119,7 @@ async function play(step: ShotStep): Promise<void> {
 interface SessionWindow extends Window {
   ballotBackend?: { backend: string };
   ballotCounters?: () => { drawCalls: number; triangles: number };
+  ballotRenderStats?: () => { materials: number; programs: number; pipelines: number };
 }
 
 /**
@@ -144,9 +145,12 @@ void reportReview(async () => {
   const shot = shotFor(query.get(SHOT_PARAM));
   await import(/* @vite-ignore */ ENTRY_MODULES[shot.entry]);
   for (const step of shot.steps) await play(step);
+  const page = window as SessionWindow;
+  const statsBefore = page.ballotRenderStats?.() ?? null;
   const rate = query.get(MODE_PARAM) === FPS_MODE ? await measureFrames(() => undefined, REVIEW_MEASURE, BROWSER_CLOCK) : {};
   const counters = await sampleCounters();
+  const stats = page.ballotRenderStats?.() ?? null;
   for (const step of shot.finish) await play(step);
-  const backend = (window as SessionWindow).ballotBackend ?? null;
-  return { ...rate, counters, backend };
+  const backend = page.ballotBackend ?? null;
+  return { ...rate, counters, backend, statsBefore, stats };
 }, document.body);

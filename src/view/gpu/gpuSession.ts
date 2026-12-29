@@ -1,13 +1,14 @@
 /**
  * Starts a WebGPURenderer session: installs the game's node-material ports, then creates the engine's GPU game renderer.
- * It is the only module the WebGPU path loads (main.ts and the lineup scene import it dynamically), so three/webgpu, the
- * engine's TSL ports and this folder's patches ship in their own chunk that WebGL sessions never download.
+ * It is the entry of the WebGPURenderer path every player takes (sessionBackend.ts), and it reads the render stats the
+ * review captures record (distinct materials, compiled programs and pipelines).
  * The renderer draws through WebGPU where the browser gives an adapter and through WebGPURenderer's WebGL2 backend otherwise.
  */
 import type * as THREE from 'three';
 import { MeshPhysicalNodeMaterial, MeshStandardNodeMaterial, MeshToonNodeMaterial } from 'three/webgpu';
 import { addGpuRimLight, createGpuGameRenderer, gpuParticleView, type GpuGameRenderer } from '@utku/engine/webgpu';
 import { installNodePorts, type NodePorts, type StandardNodeMaterial } from '../nodePorts';
+import { uniqueMaterials, type RenderStats } from '../renderStats';
 import { addGpuCostumePaint } from './tslCostumePaint';
 import { gpuCrowdHullMaterial, gpuHullMaterial } from './tslInkHull';
 import { addGpuPropFinish } from './tslPropFinish';
@@ -55,4 +56,20 @@ export const GPU_NODE_PORTS: NodePorts = {
 export async function startGpuSession(container: HTMLElement, forceWebGL: boolean): Promise<GpuGameRenderer> {
   installNodePorts(GPU_NODE_PORTS);
   return createGpuGameRenderer(container, forceWebGL);
+}
+
+/** The parts of WebGPURenderer's private pipeline cache the stats read (three 0.187). */
+interface PipelineCache {
+  caches: Map<unknown, unknown>;
+  programs: { vertex: Map<unknown, unknown>; fragment: Map<unknown, unknown> };
+}
+
+/** Distinct materials in the scene and the programs and render pipelines WebGPURenderer has compiled so far. */
+export function gpuRenderStats(view: GpuGameRenderer): RenderStats {
+  const cache = (view.renderer as unknown as { _pipelines: PipelineCache | null })._pipelines;
+  return {
+    materials: uniqueMaterials(view.scene),
+    programs: cache ? cache.programs.vertex.size + cache.programs.fragment.size : 0,
+    pipelines: cache ? cache.caches.size : 0,
+  };
 }
