@@ -5,6 +5,19 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- WebGPU groundwork (graphics plan, headline 1): `src/core/rendererBackend.ts` chooses WebGPU where the browser has it
+  and the build supports it, WebGL2 otherwise, and `?renderer=webgpu|webgl` forces one that can run. The build ships
+  with `WEBGPU_BUILT` off, so every session still draws with WebGL2 until utku-engine's renderer and this game's
+  shader patches are ported to node materials; `docs/webgpu-port.md` lists each file and the order.
+- Review shots record the graphics backend in `metrics.json`.
+
+### Changed
+
+- The triangle and draw-call caps in `docs/art-direction.md` are lifted on the owner's call; the frame-rate floors and
+  the download size still hold.
+
 ## [0.41.0] - 2026-12-29
 
 ### Changed

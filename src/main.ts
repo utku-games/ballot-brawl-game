@@ -27,6 +27,7 @@ import { TouchControls } from './ui/touchControls';
 import { applyRenderLook } from './view/renderLook';
 import { loadFighterKit } from './view/fighterKit';
 import { loadSpectatorKit } from './view/spectatorKit';
+import { pickSessionBackend } from './view/sessionBackend';
 
 const APP_ELEMENT_ID = 'app';
 const MS_PER_SECOND = 1000;
@@ -34,6 +35,8 @@ const MAX_FRAME_SECONDS = 0.1;
 
 const container = document.getElementById(APP_ELEMENT_ID);
 if (!container) throw new PlatformError(`Missing #${APP_ELEMENT_ID} element`);
+/** WebGL2 until the WebGPU port lands (docs/webgpu-port.md); recorded for review captures. */
+pickSessionBackend();
 const renderer = createGameRenderer(container);
 applyRenderLook(renderer);
 /** Fighters are built at match start; the sculpted kit loads meanwhile and they fall back to primitives without it. */

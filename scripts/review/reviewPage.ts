@@ -1,8 +1,9 @@
 /**
  * Browser entry of scripts/review/review.html, the page utku-review opens for each Ballot Brawl review camera.
  * It pins the clock and random seed, counts draws, boots the game or the lineup scene, plays the camera's steps and
- * reports the per-frame draw calls and triangles (with `mode=fps`, the measured frame rate too) through reportReview,
- * after playing the camera's finishing steps, which stop on the frame a punch lands so the picture shows its sparks.
+ * reports the per-frame draw calls and triangles and the graphics backend (with `mode=fps`, the measured frame rate
+ * too) through reportReview, after playing the camera's finishing steps, which stop on the frame a punch lands so the
+ * picture shows its sparks.
  * It is served only by the dev server; production builds bundle index.html alone.
  */
 import { BROWSER_CLOCK, measureFrames, reportReview, type MeasurePlan } from '@utku/engine';
@@ -129,5 +130,6 @@ void reportReview(async () => {
   const rate = query.get(MODE_PARAM) === FPS_MODE ? await measureFrames(() => undefined, REVIEW_MEASURE, BROWSER_CLOCK) : {};
   const counters = await sampleCounters();
   for (const step of shot.finish) await play(step);
-  return { ...rate, counters };
+  const backend = (window as Window & { ballotBackend?: unknown }).ballotBackend ?? null;
+  return { ...rate, counters, backend };
 }, document.body);
