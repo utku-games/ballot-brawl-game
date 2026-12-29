@@ -1,51 +1,52 @@
 /**
- * Tests the backend choice: WebGPURenderer for every player, on WebGPU where the browser has it and on its WebGL2
- * backend elsewhere, and the classic WebGLRenderer only for `?renderer=webgl` or a build without WebGPU support.
+ * Tests the backend choice: the classic WebGLRenderer by default, WebGPURenderer on request (on WebGPU where the browser
+ * has it, on its WebGL2 backend elsewhere), and WebGPURenderer by default only once WEBGPU_DEFAULT is on.
  * The `?renderer=` parameter forces a backend, but never one that cannot run, so a capture cannot end on a blank canvas.
- * The shipped build supports WebGPURenderer, so WebGPU is the default wherever the browser offers it.
+ * The shipped build has the WebGPU ports built but not the default, after the 2026-12-30 frame-rate captures.
  */
 import { describe, expect, it } from 'vitest';
-import { chooseBackend, WEBGPU_BUILT } from './rendererBackend';
+import { chooseBackend, WEBGPU_BUILT, WEBGPU_DEFAULT, type BackendInputs } from './rendererBackend';
+
+const SHIPPED: BackendInputs = { param: null, hasWebGpu: true, webGpuBuilt: true, webGpuDefault: false };
+const DEFAULT_ON: BackendInputs = { ...SHIPPED, webGpuDefault: true };
 
 describe('chooseBackend', () => {
-  it('uses WebGPU when the browser has it and the build supports it', () => {
-    expect(chooseBackend({ param: null, hasWebGpu: true, webGpuBuilt: true })).toEqual({ backend: 'webgpu', reason: 'webgpu-available' });
+  it('uses the classic renderer by default while WebGPU is not the default', () => {
+    expect(chooseBackend(SHIPPED)).toEqual({ backend: 'webgl2', reason: 'classic-default' });
+    expect(chooseBackend({ ...SHIPPED, hasWebGpu: false }).backend).toBe('webgl2');
   });
 
-  it('keeps WebGPURenderer on its WebGL2 backend when the browser has no WebGPU', () => {
-    expect(chooseBackend({ param: null, hasWebGpu: false, webGpuBuilt: true })).toEqual({ backend: 'webgl2-node', reason: 'webgpu-unavailable' });
+  it('uses WebGPU by default once it is the default and the browser has it', () => {
+    expect(chooseBackend(DEFAULT_ON)).toEqual({ backend: 'webgpu', reason: 'webgpu-available' });
+    expect(chooseBackend({ ...DEFAULT_ON, hasWebGpu: false })).toEqual({ backend: 'webgl2-node', reason: 'webgpu-unavailable' });
   });
 
-  it('uses the classic renderer while the build does not support WebGPURenderer', () => {
-    expect(chooseBackend({ param: null, hasWebGpu: true, webGpuBuilt: false })).toEqual({ backend: 'webgl2', reason: 'webgpu-not-built' });
-    expect(chooseBackend({ param: 'fallback', hasWebGpu: true, webGpuBuilt: false }).backend).toBe('webgl2');
-  });
-
-  it('lets ?renderer=webgl ask for the classic renderer even where WebGPU runs', () => {
-    expect(chooseBackend({ param: 'webgl', hasWebGpu: true, webGpuBuilt: true })).toEqual({ backend: 'webgl2', reason: 'forced-by-param' });
-    expect(chooseBackend({ param: ' WebGL2 ', hasWebGpu: true, webGpuBuilt: true }).backend).toBe('webgl2');
+  it('honours ?renderer=webgpu where WebGPU runs, else takes the WebGL2 backend of WebGPURenderer', () => {
+    expect(chooseBackend({ ...SHIPPED, param: 'webgpu' })).toEqual({ backend: 'webgpu', reason: 'forced-by-param' });
+    expect(chooseBackend({ ...SHIPPED, param: 'webgpu', hasWebGpu: false })).toEqual({ backend: 'webgl2-node', reason: 'webgpu-unavailable' });
   });
 
   it('lets ?renderer=fallback force the WebGL2 backend of WebGPURenderer', () => {
-    expect(chooseBackend({ param: 'fallback', hasWebGpu: true, webGpuBuilt: true })).toEqual({ backend: 'webgl2-node', reason: 'forced-by-param' });
+    expect(chooseBackend({ ...SHIPPED, param: 'fallback' })).toEqual({ backend: 'webgl2-node', reason: 'forced-by-param' });
   });
 
-  it('honours ?renderer=webgpu only when WebGPU can run', () => {
-    expect(chooseBackend({ param: 'webgpu', hasWebGpu: true, webGpuBuilt: true })).toEqual({ backend: 'webgpu', reason: 'forced-by-param' });
-    expect(chooseBackend({ param: 'webgpu', hasWebGpu: false, webGpuBuilt: true })).toEqual({ backend: 'webgl2-node', reason: 'webgpu-unavailable' });
-    expect(chooseBackend({ param: 'webgpu', hasWebGpu: true, webGpuBuilt: false })).toEqual({ backend: 'webgl2', reason: 'webgpu-not-built' });
+  it('lets ?renderer=webgl force the classic renderer even when WebGPU is the default', () => {
+    expect(chooseBackend({ ...DEFAULT_ON, param: 'webgl' })).toEqual({ backend: 'webgl2', reason: 'forced-by-param' });
+    expect(chooseBackend({ ...DEFAULT_ON, param: ' WebGL2 ' }).backend).toBe('webgl2');
   });
 
-  it('ignores an unknown parameter value', () => {
-    expect(chooseBackend({ param: 'vulkan', hasWebGpu: true, webGpuBuilt: true })).toEqual({ backend: 'webgpu', reason: 'webgpu-available' });
+  it('never uses WebGPURenderer in a build without it', () => {
+    for (const param of [null, 'webgpu', 'fallback']) {
+      expect(chooseBackend({ ...DEFAULT_ON, param, webGpuBuilt: false })).toEqual({ backend: 'webgl2', reason: 'webgpu-not-built' });
+    }
   });
 
-  it('returns a frozen choice', () => {
-    expect(Object.isFrozen(chooseBackend({ param: null, hasWebGpu: false, webGpuBuilt: false }))).toBe(true);
+  it('ignores an unknown parameter value and returns a frozen choice', () => {
+    expect(chooseBackend({ ...SHIPPED, param: 'vulkan' }).backend).toBe('webgl2');
+    expect(Object.isFrozen(chooseBackend(SHIPPED))).toBe(true);
   });
 
-  it('ships with WebGPURenderer on, so it is the default where the browser has WebGPU', () => {
-    expect(WEBGPU_BUILT).toBe(true);
-    expect(chooseBackend({ param: null, hasWebGpu: true, webGpuBuilt: WEBGPU_BUILT }).backend).toBe('webgpu');
+  it('ships with the WebGPU ports built but the classic renderer as the default', () => {
+    expect([WEBGPU_BUILT, WEBGPU_DEFAULT]).toEqual([true, false]);
   });
 });

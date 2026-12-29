@@ -1,7 +1,7 @@
 /**
  * Starts a WebGPURenderer session: installs the game's node-material ports, then creates the engine's GPU game renderer.
- * It is the entry of the WebGPURenderer path every player takes (sessionBackend.ts), and it reads the render stats the
- * review captures record (distinct materials, compiled programs and pipelines).
+ * It is the only module of the WebGPURenderer path, imported on demand by sessionBackend.ts, so three's WebGPU build and
+ * these ports ship in their own chunk; it also reads the render stats the captures record (materials, programs, pipelines).
  * The renderer draws through WebGPU where the browser gives an adapter and through WebGPURenderer's WebGL2 backend otherwise.
  */
 import type * as THREE from 'three';

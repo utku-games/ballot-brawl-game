@@ -1,8 +1,8 @@
 /**
  * Starts a classic WebGLRenderer session: the engine's createGameRenderer with this game's GLSL patches, as before the
  * WebGPU switch.
- * Sessions load it on demand, only for `?renderer=webgl` or when WebGPURenderer cannot start, so the eager bundle does
- * not reference the classic renderer.
+ * It is the default session and the one a WebGPURenderer session falls back to when it cannot start; it imports nothing
+ * from three's WebGPU build, so classic sessions download what they did before the port.
  * The material builders take their GLSL path because no node ports are installed on this path.
  */
 import { createGameRenderer, type GameRenderer } from '@utku/engine';

@@ -1,10 +1,9 @@
 /**
- * Chooses the renderer for a session: three.js WebGPURenderer for every player, drawing through WebGPU where the
- * browser offers it and through its own WebGL2 backend elsewhere, and the classic WebGLRenderer only on request.
- * `?renderer=webgl` asks for the classic renderer (comparisons with the pre-WebGPU look), `?renderer=fallback` forces
- * WebGPURenderer's WebGL2 backend and `?renderer=webgpu` forces WebGPU where it runs; the build switch WEBGPU_BUILT
- * sends every session to the classic renderer when off.
- * It is pure: the URL parameter, the browser's WebGPU flag and the build's support flag in, a frozen decision out.
+ * Chooses the renderer for a session: the classic WebGLRenderer by default, and three.js WebGPURenderer on request
+ * (`?renderer=webgpu`, or `?renderer=fallback` for its WebGL2 backend), drawing the TSL ports of the game's patches.
+ * WebGPU becomes the default only when WEBGPU_DEFAULT is turned on, which waits on it holding 60 fps on every review
+ * shot and matching the classic renderer (docs/webgpu-port.md has the numbers); `?renderer=webgl` forces classic.
+ * It is pure: the URL parameter, the browser's WebGPU flag and the build switches in, a frozen decision out.
  */
 
 /**
@@ -14,16 +13,22 @@
 export type RendererBackend = 'webgpu' | 'webgl2-node' | 'webgl2';
 
 /** Why a backend was chosen, for the console, metrics.json and tests. */
-export type BackendReason = 'forced-by-param' | 'webgpu-available' | 'webgpu-unavailable' | 'webgpu-not-built';
+export type BackendReason = 'forced-by-param' | 'classic-default' | 'webgpu-available' | 'webgpu-unavailable' | 'webgpu-not-built';
 
 /** The URL parameter that forces a backend. */
 export const RENDERER_PARAM = 'renderer';
 
 /**
- * Whether this build's materials and post chain run under WebGPURenderer. On since the port in docs/webgpu-port.md
- * landed; false would send every session to the classic WebGLRenderer.
+ * Whether this build's materials and post chain run under WebGPURenderer, so `?renderer=webgpu` can use it. On since
+ * the port in docs/webgpu-port.md landed; false would send every session to the classic WebGLRenderer.
  */
 export const WEBGPU_BUILT = true;
+
+/**
+ * Whether WebGPURenderer is the default. Off: on the 2026-12-30 GPU captures it held 60 fps on every shot but fell
+ * behind the classic renderer on two (rooftop-team 106.7 and polling-station 98.7 fps against 120).
+ */
+export const WEBGPU_DEFAULT = false;
 
 /** Parameter values that force each backend. */
 const FORCE_VALUES: Readonly<Record<string, RendererBackend>> = Object.freeze({
@@ -41,6 +46,8 @@ export interface BackendInputs {
   hasWebGpu: boolean;
   /** Whether the build supports WebGPURenderer (WEBGPU_BUILT in the shipped game). */
   webGpuBuilt: boolean;
+  /** Whether WebGPURenderer is the default (WEBGPU_DEFAULT in the shipped game). */
+  webGpuDefault: boolean;
 }
 
 /** The chosen backend and the reason. */
@@ -55,13 +62,14 @@ function choice(backend: RendererBackend, reason: BackendReason): BackendChoice 
 
 /**
  * Picks the backend. A forcing parameter wins only for a backend that can run: WebGPU is forced only where the browser
- * has it, and WebGPURenderer is used only when the build supports it, so a forced backend never yields a blank canvas.
+ * has it (else WebGPURenderer takes its WebGL2 backend), and WebGPURenderer only when the build supports it.
  */
 export function chooseBackend(inputs: Readonly<BackendInputs>): BackendChoice {
   const forced = inputs.param === null ? undefined : FORCE_VALUES[inputs.param.trim().toLowerCase()];
   if (forced === 'webgl2') return choice('webgl2', 'forced-by-param');
   if (!inputs.webGpuBuilt) return choice('webgl2', 'webgpu-not-built');
   if (forced === 'webgl2-node') return choice('webgl2-node', 'forced-by-param');
+  if (forced === undefined && !inputs.webGpuDefault) return choice('webgl2', 'classic-default');
   if (!inputs.hasWebGpu) return choice('webgl2-node', 'webgpu-unavailable');
   return choice('webgpu', forced === 'webgpu' ? 'forced-by-param' : 'webgpu-available');
 }

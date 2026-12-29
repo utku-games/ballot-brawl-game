@@ -11,19 +11,19 @@ All notable changes to this project are documented here. The format follows
   and the build supports it, WebGL2 otherwise, and `?renderer=webgpu|webgl` forces one that can run;
   `docs/webgpu-port.md` lists each ported file and the order.
 - Review shots record the graphics backend in `metrics.json`.
-- Every player draws with three.js WebGPURenderer through utku-engine's `createGpuGameRenderer`: on WebGPU where the
-  browser has it, on WebGPURenderer's own WebGL2 backend elsewhere (`?renderer=fallback` forces it). The classic
-  WebGLRenderer with its GLSL patches loads on demand only for `?renderer=webgl` or when WebGPURenderer cannot start.
+- Three.js WebGPURenderer behind `?renderer=webgpu` (WebGPU) and `?renderer=fallback` (its WebGL2 backend), through
+  utku-engine's `createGpuGameRenderer`, loaded on demand so classic sessions download what they did before. The
+  classic WebGLRenderer stays the default: WebGPU held 60 fps on every shot but was slower on two (`docs/webgpu-port.md`).
 - TSL node-material ports of the game's five shader patches in `src/view/gpu/`, each with a test of how it attaches to
   its material: the fighter and crowd ink hulls, the costume paint, the prop finish (on node twins of the prop
   materials) and the head cards' sticker border; fighter and face rims use the engine's `addGpuRimLight` and the hit
   effects its `gpuParticleView`.
-- Review shots on WebGPURenderer count draws from the renderer's own per-frame counters.
-- The download grows by about 240 kB gzip, the WebGPU renderer (see `docs/webgpu-port.md`, Download size).
+- Review shots on WebGPURenderer count draws from the renderer's own per-frame counters, and every review shot records
+  the distinct materials and compiled programs and pipelines before and after its measured run.
 
 ### Changed
 
-- utku-engine pinned at v0.22.0 (was v0.19.0).
+- utku-engine pinned at v0.22.1 (was v0.19.0).
 - The portal build check matches the CrazyGames adapter by `CrazyGames` and `requestAd(`, since three's WebGPU code
   calls `requestAdapter`.
 - The triangle and draw-call caps in `docs/art-direction.md` are lifted on the owner's call; the frame-rate floors and

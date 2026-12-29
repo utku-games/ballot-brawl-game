@@ -17,24 +17,62 @@ back to its own WebGL2 backend elsewhere, drawing the same node materials. Once 
 
 ## What ships now
 
-- Every player draws with three.js WebGPURenderer through the engine's `createGpuGameRenderer`
-  (`@utku/engine/webgpu`, utku-engine v0.22.0): on WebGPU where the browser has `navigator.gpu`, and on
-  WebGPURenderer's own WebGL2 backend elsewhere, with the same node materials (`src/core/rendererBackend.ts`).
-- The classic WebGLRenderer with the GLSL patches (`src/view/classicSession.ts`) is imported on demand, only for
-  `?renderer=webgl` (comparisons with the pre-WebGPU look) or when WebGPURenderer fails to start.
-- `?renderer=webgpu` forces WebGPU where it runs; `?renderer=fallback` forces WebGPURenderer's WebGL2 backend.
+- The classic WebGLRenderer with the GLSL patches (`src/view/classicSession.ts`) stays the default for every player,
+  because WebGPURenderer was slower on two review shots (see Decision below).
+- `?renderer=webgpu` draws with three.js WebGPURenderer through the engine's `createGpuGameRenderer`
+  (`@utku/engine/webgpu`, utku-engine v0.22.1) on WebGPU where the browser has it; `?renderer=fallback` uses
+  WebGPURenderer's own WebGL2 backend with the same node materials. `?renderer=webgl` forces the classic renderer.
+- `WEBGPU_DEFAULT` in `src/core/rendererBackend.ts` turns WebGPU on as the default (WebGPURenderer's WebGL2 backend
+  where the browser lacks WebGPU) once it passes the bar.
 - `src/view/sessionBackend.ts` creates the renderer and publishes `window.ballotBackend` (backend `webgpu`,
-  `webgl2-node` or `webgl2`, the reason, `usesWebGPU` and any start failure); review shots copy it into `metrics.json`.
+  `webgl2-node` or `webgl2`, the reason, `usesWebGPU` and any start failure) and `window.ballotRenderStats` (distinct
+  materials, compiled programs and pipelines); review shots copy both into `metrics.json`.
 - `src/view/nodePorts.ts` is the switch the material builders read: the toon materials, ink hulls, costume paint, prop
   finish, head cards and hit effects take the node path when the WebGPURenderer session has installed its ports.
 
 ### Download size
 
-The WebGPU renderer is new code every player downloads (three's `three.webgpu.js` and the engine's TSL post chain,
-about 240 kB gzip). The classic renderer's import is lazy in the game, but its weight still ships in the vendor chunk:
-utku-engine bundles its main entry as one module, so `createGameRenderer` and its post-processing passes cannot be
-split out of it. Without the classic path the vendor chunk is 118 kB gzip smaller; an engine entry of its own for the
-WebGL renderer would let the lazy import drop that weight for everyone who does not ask for it.
+`src/view/gpu/gpuSession.ts` is imported on demand, so three's WebGPU build, the engine's WebGPU entry and the TSL
+ports ship in their own chunks (`vendor-webgpu` 235.1 kB gzip, `gpuSession` 1.9 kB) that classic sessions never fetch.
+
+| Session | Eager JS, gzip | Before the port |
+| --- | --- | --- |
+| Classic (default) | 442.0 kB (index 165.7, vendor 271.9, shared 4.4) | 434.5 kB (index 168.6, vendor 265.9) |
+| `?renderer=webgpu` or `fallback` | 679.0 kB (classic plus 237.0 kB on demand) | - |
+
+The vendor chunk grows by 6 kB with utku-engine v0.19.0 to v0.22.1 itself. If WebGPU ever becomes the only renderer,
+note that utku-engine bundles its main entry as one module, so the classic renderer's weight (about 118 kB gzip) stays
+in the vendor chunk until the engine gives its WebGL renderer an entry of its own.
+
+## Decision (GPU captures, 2026-12-30)
+
+The rule: WebGPU becomes the default only if it holds 60 fps or more on every shot and is at least as fast as the
+classic renderer. All three renderers ran every review shot under the shared GPU lock, headless Chromium, muted, on the
+studio Mac (120 Hz display, so 120 is the cap). Fps over 30 frames, p95 frame time in ms:
+
+| Shot | Classic WebGL | WebGPU | WebGPURenderer WebGL2 |
+| --- | --- | --- | --- |
+| chamber-intro | 120 (10.1) | 120 (10.0) | 120 (9.9) |
+| trading-exchange | 120 (9.9) | 120 (10.2) | 116.4 (10.0) |
+| rooftop-team | 120 (10.0) | **106.7** (10.3) | 116.8 (9.8) |
+| polling-station | 120 (9.9) | **98.7** (10.0) | 99.0 (10.0) |
+| kick-hit | 120 (9.7) | 120 (10.1) | 120 (9.7) |
+| lineup-legends | 120 (9.5) | 120 (9.3) | 119.9 (9.6) |
+| lineup-politicians | 120 (9.6) | 120 (9.6) | 120 (9.2) |
+| intro-closeup | 120 (9.7) | 120 (9.8) | 107.0 (9.6) |
+| super-camera | 120 (10.0) | 120 (9.8) | 111.9 (9.9) |
+| victory | 120 (9.8) | 120.1 (10.0) | 120.1 (9.9) |
+
+WebGPU holds 60 everywhere but falls behind the classic renderer on rooftop-team and polling-station, the two busiest
+arenas, and the WebGL2 fallback falls behind on five shots, so the classic renderer stays the default.
+
+Pipelines are shared: on WebGPU the scene draws with 54 to 93 distinct materials through 50 to 58 render pipelines
+(82 to 105 vertex plus fragment programs), against 35 to 48 programs on the classic renderer. During a measured run
+WebGPU compiled at most 6 more pipelines (new effects coming on screen, not rebuilds), and none on the lineups.
+
+Looks: on the static lineups the mean difference per channel is 2.5 (WebGPU) and 1.4 (fallback against WebGPU) out of
+255; the ink hulls, sticker borders, costume paint and prop finish match. The fight shots differ by 5 to 28 because each
+renderer catches the scripted fight at a slightly different moment, not because of the look.
 
 ## Inventory
 
@@ -81,7 +119,3 @@ Canvas 2D textures (share card, market textures, surface atlas) need no change.
 3. Done: the five patches above, each with a test of how it attaches to its material; then the draw tally.
 4. Done: `WEBGPU_BUILT` on; every review shot captured with `?renderer=webgpu` and `?renderer=webgl` (see GPU check).
 5. Next: with the caps lifted, spend the headroom on look work, judged by blind review and the frame-rate floors.
-
-## Needs the GPU
-
-Steps 2, 4 and 5 need captures on a free GPU: a side-by-side of each review shot on both backends, and the fps runs.

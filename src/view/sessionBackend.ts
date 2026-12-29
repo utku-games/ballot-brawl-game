@@ -1,13 +1,13 @@
 /**
  * Browser adapter for the renderer: reads `?renderer=` and `navigator.gpu`, picks the session's backend once, creates the
  * matching renderer and publishes the choice on `window.ballotBackend` for the review captures.
- * Every player gets WebGPURenderer (gpu/gpuSession.ts), on WebGPU or on its own WebGL2 backend; the classic
- * WebGLRenderer (classicSession.ts) is loaded on demand only for `?renderer=webgl` or when WebGPURenderer cannot start.
+ * Players get the classic WebGLRenderer (classicSession.ts) by default; WebGPURenderer (gpu/gpuSession.ts, on WebGPU or
+ * its own WebGL2 backend) is loaded on demand for `?renderer=webgpu` or `?renderer=fallback`, so classic sessions never fetch it.
  * The decision itself is the pure chooseBackend in core/rendererBackend.ts; this file does the page reads and window writes.
  */
 import type { RenderCounters } from '@utku/engine';
-import { chooseBackend, RENDERER_PARAM, WEBGPU_BUILT, type BackendChoice } from '../core/rendererBackend';
-import { gpuRenderStats, startGpuSession } from './gpu/gpuSession';
+import { chooseBackend, RENDERER_PARAM, WEBGPU_BUILT, WEBGPU_DEFAULT, type BackendChoice } from '../core/rendererBackend';
+import { startClassicSession } from './classicSession';
 import type { RenderStats } from './renderStats';
 import { clearNodePorts } from './nodePorts';
 import type { SceneRenderer } from './sceneRenderer';
@@ -18,10 +18,11 @@ interface Started {
   stats: () => RenderStats;
 }
 
-/** The classic renderer, loaded on demand so the eager bundle never references it. */
-async function classicRenderer(container: HTMLElement): Promise<Started> {
-  const { startClassicSession } = await import('./classicSession');
-  return startClassicSession(container);
+/** WebGPURenderer and its stats reader, loaded on demand so classic sessions never download three's WebGPU build. */
+async function gpuRenderer(container: HTMLElement, forceWebGL: boolean): Promise<Started & { usesWebGPU: boolean }> {
+  const { gpuRenderStats, startGpuSession } = await import('./gpu/gpuSession');
+  const view = await startGpuSession(container, forceWebGL);
+  return { view, stats: () => gpuRenderStats(view), usesWebGPU: view.usesWebGPU };
 }
 
 /** What the review page reads: the choice, whether WebGPU itself draws, and the error that forced a fallback. */
@@ -47,6 +48,7 @@ export function pickSessionBackend(): BackendChoice {
     param: new URLSearchParams(window.location.search).get(RENDERER_PARAM),
     hasWebGpu: 'gpu' in navigator,
     webGpuBuilt: WEBGPU_BUILT,
+    webGpuDefault: WEBGPU_DEFAULT,
   });
 }
 
@@ -65,16 +67,16 @@ function publish(backend: SessionBackend, started: Started): SceneRenderer {
  */
 export async function createSessionRenderer(container: HTMLElement): Promise<SceneRenderer> {
   const choice = pickSessionBackend();
-  if (choice.backend === 'webgl2') return publish({ ...choice, usesWebGPU: false, failure: null }, await classicRenderer(container));
+  if (choice.backend === 'webgl2') return publish({ ...choice, usesWebGPU: false, failure: null }, startClassicSession(container));
   const canvasesBefore = new Set(container.querySelectorAll('canvas'));
   try {
-    const view = await startGpuSession(container, choice.backend === 'webgl2-node');
-    return publish({ ...choice, usesWebGPU: view.usesWebGPU, failure: null }, { view, stats: () => gpuRenderStats(view) });
+    const started = await gpuRenderer(container, choice.backend === 'webgl2-node');
+    return publish({ ...choice, usesWebGPU: started.usesWebGPU, failure: null }, started);
   } catch (error) {
     clearNodePorts();
     for (const canvas of container.querySelectorAll('canvas')) if (!canvasesBefore.has(canvas)) canvas.remove();
     const failure = error instanceof Error ? error.message : String(error);
     console.warn('WebGPURenderer failed to start, drawing with the classic WebGL renderer:', failure);
-    return publish({ backend: 'webgl2', reason: choice.reason, usesWebGPU: false, failure }, await classicRenderer(container));
+    return publish({ backend: 'webgl2', reason: choice.reason, usesWebGPU: false, failure }, startClassicSession(container));
   }
 }
