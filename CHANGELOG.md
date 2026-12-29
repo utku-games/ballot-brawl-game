@@ -5,6 +5,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.41.0] - 2026-12-29
+
 ### Changed
 
 - Arenas with still sets (the Chamber, the Grand Gallery, the Studio, the Rooftop and the Polling Station) merge their
