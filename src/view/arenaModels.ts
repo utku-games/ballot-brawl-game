@@ -18,6 +18,7 @@ import { addNearLayer } from './nearLayer';
 import { buildPollingStationSet } from './pollingStationSet';
 import { finishProps, MappedSurfaces } from './propFinish';
 import { buildRooftopSet } from './rooftopSet';
+import { mergeStaticMeshes } from './staticMerge';
 import { buildTradingFloorSet, type ArenaAnimator } from './tradingFloorSet';
 import { DISPOSED_FLAG, OWN_MATERIAL_FLAG, SHARED_FLAG } from './stageProps';
 import { BACK_WALL, paintArenaSurfaces } from './surfaceAtlas';
@@ -148,6 +149,7 @@ export function buildArena(kind: ArenaKind): ArenaScene {
   addNearLayer(group, kind, materials);
   paintArenaSurfaces(group, materials, style, kind);
   finishProps(group, new Set([materials.floor, materials.wall]), MappedSurfaces.Skip);
+  if (animateSet === STILL) mergeStaticMeshes(group);
   const crowdGroups: THREE.Object3D[] = [];
   group.traverse((o) => { if (o.name === CROWD_KEY) crowdGroups.push(o); });
   return {

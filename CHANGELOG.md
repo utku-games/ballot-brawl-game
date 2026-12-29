@@ -5,6 +5,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.41.0] - 2026-12-29
+
+### Changed
+
+- Arenas with still sets (the Chamber, the Grand Gallery, the Studio, the Rooftop and the Polling Station) merge their
+  plain set pieces into one mesh per material when built (`staticMerge.ts`), so the set costs a few draw calls instead
+  of one per piece. The politicians lineup draws 175 instead of 331 (gate 294), the legends lineup 141 instead of 291,
+  and the Chamber fight 131 instead of 240; the lineup captures are pixel-identical and every shot stays at 120 fps.
+
 ## [0.40.0] - 2026-12-28
 
 ### Changed
