@@ -10,25 +10,8 @@ import { PORTAL_TARGET_ENV } from './src/portal/portalTargets.ts';
 import { targetFromEnv, viteSettingsFor } from './scripts/portal/portalPlugin.ts';
 
 const DEV_SERVER_PORT = 5175;
-/**
- * The WebGPU part of three.js (its webgpu and tsl builds and the node addons the engine's WebGPU path imports) and the
- * engine's WebGPU entry, loaded with src/view/gpu/gpuSession.ts only when a session draws with WebGPURenderer.
- */
-const WEBGPU_MODULES = new RegExp([
-  String.raw`node_modules[\\/]three[\\/]build[\\/]three\.(webgpu|tsl)`,
-  String.raw`node_modules[\\/]three[\\/]examples[\\/]jsm[\\/](tsl[\\/]|lights[\\/]Sun(LightNode|ShadowNode)|objects[\\/]SkyMesh)`,
-  String.raw`node_modules[\\/]@utku[\\/]engine[\\/]dist[\\/]webgpu`,
-].join('|'));
-/** Modules of three.js and the engine; the vendor chunks below split them by WEBGPU_MODULES. */
-const THREE_OR_ENGINE = /node_modules[\\/](three|@utku)[\\/]/;
-/**
- * three.js core and the engine go in one long-lived vendor chunk; PeerJS stays in its own chunk, loaded only for online
- * play. The vendor chunk takes its modules first (higher priority), so three's shared core stays in it rather than
- * being pulled into the WebGPU chunk, which would make that chunk load eagerly.
- */
-const VENDOR_CHUNK = { name: 'vendor', test: (id: string): boolean => THREE_OR_ENGINE.test(id) && !WEBGPU_MODULES.test(id), priority: 2 };
-/** three's WebGPU build and the engine's WebGPU entry: their own chunk, fetched by WebGPU sessions only. */
-const GPU_VENDOR_CHUNK = { name: 'vendor-webgpu', test: WEBGPU_MODULES, priority: 1 };
+/** three.js and the engine go in one long-lived vendor chunk; PeerJS stays in its own chunk, loaded only for online play. */
+const VENDOR_CHUNK = { name: 'vendor', test: /node_modules[\\/](three|@utku)[\\/]/ };
 /** three.js alone is about 700 kB minified, so the vendor chunk exceeds Vite's 500 kB warning; limit in kB. */
 const CHUNK_SIZE_WARNING_KB = 900;
 /**
@@ -54,7 +37,7 @@ export default defineConfig({
   build: {
     outDir: target.outDir,
     chunkSizeWarningLimit: CHUNK_SIZE_WARNING_KB,
-    rolldownOptions: { output: { codeSplitting: { groups: [VENDOR_CHUNK, GPU_VENDOR_CHUNK] } } },
+    rolldownOptions: { output: { codeSplitting: { groups: [VENDOR_CHUNK] } } },
   },
   test: {
     include: ['src/**/*.test.ts', 'scripts/**/*.test.ts'],

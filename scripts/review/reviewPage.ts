@@ -21,8 +21,8 @@ const MODE_PARAM = 'mode';
 const FPS_MODE = 'fps';
 /** Frames over which the draw counters are averaged once the shot has settled. */
 const COUNTER_FRAMES = 30;
-/** The backend name a WebGPURenderer session publishes (core/rendererBackend.ts). */
-const WEBGPU_BACKEND = 'webgpu';
+/** The backend name a classic WebGLRenderer session publishes (core/rendererBackend.ts); the others are WebGPURenderer. */
+const CLASSIC_BACKEND = 'webgl2';
 /**
  * Frame-rate run: 5 s with the first fifth dropped. The engine's default run is longer than the fights last, so it would
  * also time the results menu, where nothing is drawn; the counters taken after the run show whether it stayed in the fight.
@@ -122,12 +122,12 @@ interface SessionWindow extends Window {
 }
 
 /**
- * Averages the draw counters over the next COUNTER_FRAMES frames. WebGL sessions count through the wrapped context;
- * WebGPURenderer sessions add up the renderer's own counters for each frame, which cover every pass on either backend.
+ * Averages the draw counters over the next COUNTER_FRAMES frames. Classic WebGL sessions count through the wrapped
+ * context; WebGPURenderer sessions (WebGPU or its WebGL2 backend) add up the renderer's own counters for each frame.
  */
 async function sampleCounters(): Promise<FrameCounters> {
   const page = window as SessionWindow;
-  const frameCounters = page.ballotBackend?.backend === WEBGPU_BACKEND ? page.ballotCounters : undefined;
+  const frameCounters = page.ballotBackend !== undefined && page.ballotBackend.backend !== CLASSIC_BACKEND ? page.ballotCounters : undefined;
   const rendererTally: DrawTally = { calls: 0, triangles: 0 };
   await BROWSER_CLOCK.nextFrame();
   tally.calls = 0;

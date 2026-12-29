@@ -1,20 +1,27 @@
 /**
- * Browser adapter for the graphics backend: reads `?renderer=` and `navigator.gpu`, picks the session's backend once,
- * creates the matching renderer and publishes the choice on `window.ballotBackend` for the review captures.
- * WebGPU sessions load the gpu/gpuSession chunk (three/webgpu, the TSL ports) on demand and draw with WebGPURenderer,
- * which uses its WebGL2 backend where no adapter is given; WebGL sessions keep the engine's WebGLRenderer and GLSL patches.
+ * Browser adapter for the renderer: reads `?renderer=` and `navigator.gpu`, picks the session's backend once, creates the
+ * matching renderer and publishes the choice on `window.ballotBackend` for the review captures.
+ * Every player gets WebGPURenderer (gpu/gpuSession.ts), on WebGPU or on its own WebGL2 backend; the classic
+ * WebGLRenderer (classicSession.ts) is loaded on demand only for `?renderer=webgl` or when WebGPURenderer cannot start.
  * The decision itself is the pure chooseBackend in core/rendererBackend.ts; this file does the page reads and window writes.
  */
-import { createGameRenderer, type RenderCounters } from '@utku/engine';
+import type { RenderCounters } from '@utku/engine';
 import { chooseBackend, RENDERER_PARAM, WEBGPU_BUILT, type BackendChoice } from '../core/rendererBackend';
+import { startGpuSession } from './gpu/gpuSession';
 import { clearNodePorts } from './nodePorts';
 import type { SceneRenderer } from './sceneRenderer';
 
+/** The classic renderer, loaded on demand so the eager bundle never references it. */
+async function classicRenderer(container: HTMLElement): Promise<SceneRenderer> {
+  const { startClassicSession } = await import('./classicSession');
+  return startClassicSession(container);
+}
+
 /** What the review page reads: the choice, whether WebGPU itself draws, and the error that forced a fallback. */
 export interface SessionBackend extends BackendChoice {
-  /** True when WebGPURenderer draws through WebGPU, false on WebGL2 (either renderer). */
+  /** True when WebGPURenderer draws through WebGPU, false on WebGL2 (its fallback backend or the classic renderer). */
   usesWebGPU: boolean;
-  /** Why the WebGPU session could not start, when it fell back to the WebGL renderer; null otherwise. */
+  /** Why WebGPURenderer could not start, when the session fell back to the classic renderer; null otherwise. */
   failure: string | null;
 }
 
@@ -43,22 +50,21 @@ function publish(backend: SessionBackend, view: SceneRenderer): SceneRenderer {
 
 /**
  * Creates the session's renderer on the chosen backend and publishes it; call before any material is built, since the
- * WebGPU session installs the node ports the material builders read. A WebGPU session that cannot start (its chunk fails
- * to load, or the renderer fails to initialise) falls back to the WebGL renderer and records why.
+ * WebGPURenderer session installs the node ports the material builders read. A WebGPURenderer that cannot start falls
+ * back to the classic renderer and records why.
  */
 export async function createSessionRenderer(container: HTMLElement): Promise<SceneRenderer> {
   const choice = pickSessionBackend();
-  if (choice.backend === 'webgl2') return publish({ ...choice, usesWebGPU: false, failure: null }, createGameRenderer(container));
+  if (choice.backend === 'webgl2') return publish({ ...choice, usesWebGPU: false, failure: null }, await classicRenderer(container));
   const canvasesBefore = new Set(container.querySelectorAll('canvas'));
   try {
-    const { startGpuSession } = await import('./gpu/gpuSession');
-    const view = await startGpuSession(container, false);
+    const view = await startGpuSession(container, choice.backend === 'webgl2-node');
     return publish({ ...choice, usesWebGPU: view.usesWebGPU, failure: null }, view);
   } catch (error) {
     clearNodePorts();
     for (const canvas of container.querySelectorAll('canvas')) if (!canvasesBefore.has(canvas)) canvas.remove();
     const failure = error instanceof Error ? error.message : String(error);
-    console.warn('WebGPU session failed, drawing with WebGL:', failure);
-    return publish({ backend: 'webgl2', reason: choice.reason, usesWebGPU: false, failure }, createGameRenderer(container));
+    console.warn('WebGPURenderer failed to start, drawing with the classic WebGL renderer:', failure);
+    return publish({ backend: 'webgl2', reason: choice.reason, usesWebGPU: false, failure }, await classicRenderer(container));
   }
 }

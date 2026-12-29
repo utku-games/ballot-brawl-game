@@ -13,8 +13,8 @@ Playable: Story, Rivalry Battles, Daily Challenge, Ranked, Training, Brawl, Part
 own body types and costumes, six arenas. See
 [ROADMAP.md](ROADMAP.md).
 
-The game draws with three.js WebGPURenderer (WebGPU) where the browser supports it and with WebGL2 elsewhere; add
-`?renderer=webgl` to the address to force WebGL2. See [docs/webgpu-port.md](docs/webgpu-port.md).
+The game draws with three.js WebGPURenderer: on WebGPU where the browser supports it, on its WebGL2 backend elsewhere.
+Add `?renderer=webgl` to the address for the classic WebGL renderer. See [docs/webgpu-port.md](docs/webgpu-port.md).
 
 ## Modes
 

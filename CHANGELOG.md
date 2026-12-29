@@ -11,16 +11,15 @@ All notable changes to this project are documented here. The format follows
   and the build supports it, WebGL2 otherwise, and `?renderer=webgpu|webgl` forces one that can run;
   `docs/webgpu-port.md` lists each ported file and the order.
 - Review shots record the graphics backend in `metrics.json`.
-- The game draws with three.js WebGPURenderer by default where the browser has WebGPU (`WEBGPU_BUILT` on), through
-  utku-engine's `createGpuGameRenderer`; WebGPURenderer falls back to its own WebGL2 backend without an adapter, and
-  browsers without WebGPU, or `?renderer=webgl`, keep the WebGL renderer and its GLSL patches.
+- Every player draws with three.js WebGPURenderer through utku-engine's `createGpuGameRenderer`: on WebGPU where the
+  browser has it, on WebGPURenderer's own WebGL2 backend elsewhere (`?renderer=fallback` forces it). The classic
+  WebGLRenderer with its GLSL patches loads on demand only for `?renderer=webgl` or when WebGPURenderer cannot start.
 - TSL node-material ports of the game's five shader patches in `src/view/gpu/`, each with a test of how it attaches to
   its material: the fighter and crowd ink hulls, the costume paint, the prop finish (on node twins of the prop
   materials) and the head cards' sticker border; fighter and face rims use the engine's `addGpuRimLight` and the hit
   effects its `gpuParticleView`.
-- The WebGPU code (three's WebGPU build, its node addons, the engine's WebGPU entry and the ports) loads as its own
-  chunk only on WebGPU sessions, so the eager download stays the size it was.
 - Review shots on WebGPURenderer count draws from the renderer's own per-frame counters.
+- The download grows by about 240 kB gzip, the WebGPU renderer (see `docs/webgpu-port.md`, Download size).
 
 ### Changed
 

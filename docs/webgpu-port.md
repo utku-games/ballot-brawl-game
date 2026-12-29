@@ -17,20 +17,24 @@ back to its own WebGL2 backend elsewhere, drawing the same node materials. Once 
 
 ## What ships now
 
-- WebGPU is the default where the browser has `navigator.gpu` (`WEBGPU_BUILT` is `true` in
-  `src/core/rendererBackend.ts`); `?renderer=webgl` forces WebGL2, `?renderer=webgpu` forces WebGPU where it runs.
-- `src/view/sessionBackend.ts` creates the session's renderer:
-  - WebGPU sessions load `src/view/gpu/gpuSession.ts` on demand, install the node ports and draw with the engine's
-    `createGpuGameRenderer` (`@utku/engine/webgpu`, utku-engine v0.22.0). Where the browser gives no adapter,
-    WebGPURenderer draws the same node materials through its own WebGL2 backend.
-  - WebGL sessions (no WebGPU, or `?renderer=webgl`) keep the engine's `createGameRenderer` and the GLSL patches, as in
-    0.41.0. If the WebGPU chunk or renderer fails to start, the session falls back to this path and records why.
-  - `window.ballotBackend` records the choice, its reason, `usesWebGPU` and any failure; review shots copy it into
-    `metrics.json`.
+- Every player draws with three.js WebGPURenderer through the engine's `createGpuGameRenderer`
+  (`@utku/engine/webgpu`, utku-engine v0.22.0): on WebGPU where the browser has `navigator.gpu`, and on
+  WebGPURenderer's own WebGL2 backend elsewhere, with the same node materials (`src/core/rendererBackend.ts`).
+- The classic WebGLRenderer with the GLSL patches (`src/view/classicSession.ts`) is imported on demand, only for
+  `?renderer=webgl` (comparisons with the pre-WebGPU look) or when WebGPURenderer fails to start.
+- `?renderer=webgpu` forces WebGPU where it runs; `?renderer=fallback` forces WebGPURenderer's WebGL2 backend.
+- `src/view/sessionBackend.ts` creates the renderer and publishes `window.ballotBackend` (backend `webgpu`,
+  `webgl2-node` or `webgl2`, the reason, `usesWebGPU` and any start failure); review shots copy it into `metrics.json`.
 - `src/view/nodePorts.ts` is the switch the material builders read: the toon materials, ink hulls, costume paint, prop
-  finish, head cards and hit effects take the node path only when the WebGPU session has installed its ports.
-- three's WebGPU build, its node addons and the engine's WebGPU entry ship in their own chunk (`vendor-webgpu`, see
-  `vite.config.ts`), so the eager download is the same as before and WebGL sessions never fetch the WebGPU code.
+  finish, head cards and hit effects take the node path when the WebGPURenderer session has installed its ports.
+
+### Download size
+
+The WebGPU renderer is new code every player downloads (three's `three.webgpu.js` and the engine's TSL post chain,
+about 240 kB gzip). The classic renderer's import is lazy in the game, but its weight still ships in the vendor chunk:
+utku-engine bundles its main entry as one module, so `createGameRenderer` and its post-processing passes cannot be
+split out of it. Without the classic path the vendor chunk is 118 kB gzip smaller; an engine entry of its own for the
+WebGL renderer would let the lazy import drop that weight for everyone who does not ask for it.
 
 ## Inventory
 
