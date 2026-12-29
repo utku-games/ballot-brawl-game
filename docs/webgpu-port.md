@@ -21,9 +21,10 @@ back to its own WebGL2 backend elsewhere, drawing the same node materials. Once 
   because WebGPURenderer was slower on two review shots (see Decision below).
 - `?renderer=webgpu` draws with three.js WebGPURenderer through the engine's `createGpuGameRenderer`
   (`@utku/engine/webgpu`, utku-engine v0.22.1) on WebGPU where the browser has it; `?renderer=fallback` uses
-  WebGPURenderer's own WebGL2 backend with the same node materials. `?renderer=webgl` forces the classic renderer.
-- `WEBGPU_DEFAULT` in `src/core/rendererBackend.ts` turns WebGPU on as the default (WebGPURenderer's WebGL2 backend
-  where the browser lacks WebGPU) once it passes the bar.
+  WebGPURenderer's own WebGL2 backend with the same node materials. `?renderer=webgl` forces the classic renderer, and
+  `?renderer=webgpu` in a browser without WebGPU also draws with the classic renderer.
+- `WEBGPU_DEFAULT` in `src/core/rendererBackend.ts` turns WebGPU on as the default once it passes the bar; browsers
+  without WebGPU keep the classic renderer.
 - `src/view/sessionBackend.ts` creates the renderer and publishes `window.ballotBackend` (backend `webgpu`,
   `webgl2-node` or `webgl2`, the reason, `usesWebGPU` and any start failure) and `window.ballotRenderStats` (distinct
   materials, compiled programs and pipelines); review shots copy both into `metrics.json`.

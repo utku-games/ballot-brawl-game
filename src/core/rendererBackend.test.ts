@@ -1,6 +1,6 @@
 /**
- * Tests the backend choice: the classic WebGLRenderer by default, WebGPURenderer on request (on WebGPU where the browser
- * has it, on its WebGL2 backend elsewhere), and WebGPURenderer by default only once WEBGPU_DEFAULT is on.
+ * Tests the backend choice: the classic WebGLRenderer by default and wherever WebGPU is missing, WebGPURenderer on
+ * request (`?renderer=webgpu`, or `?renderer=fallback` for its WebGL2 backend), and by default only once WEBGPU_DEFAULT is on.
  * The `?renderer=` parameter forces a backend, but never one that cannot run, so a capture cannot end on a blank canvas.
  * The shipped build has the WebGPU ports built but not the default, after the 2026-12-30 frame-rate captures.
  */
@@ -18,16 +18,20 @@ describe('chooseBackend', () => {
 
   it('uses WebGPU by default once it is the default and the browser has it', () => {
     expect(chooseBackend(DEFAULT_ON)).toEqual({ backend: 'webgpu', reason: 'webgpu-available' });
-    expect(chooseBackend({ ...DEFAULT_ON, hasWebGpu: false })).toEqual({ backend: 'webgl2-node', reason: 'webgpu-unavailable' });
+    expect(chooseBackend({ ...DEFAULT_ON, hasWebGpu: false })).toEqual({ backend: 'webgl2', reason: 'webgpu-unavailable' });
   });
 
-  it('honours ?renderer=webgpu where WebGPU runs, else takes the WebGL2 backend of WebGPURenderer', () => {
+  it('honours ?renderer=webgpu where WebGPU runs', () => {
     expect(chooseBackend({ ...SHIPPED, param: 'webgpu' })).toEqual({ backend: 'webgpu', reason: 'forced-by-param' });
-    expect(chooseBackend({ ...SHIPPED, param: 'webgpu', hasWebGpu: false })).toEqual({ backend: 'webgl2-node', reason: 'webgpu-unavailable' });
+  });
+
+  it('sends ?renderer=webgpu without navigator.gpu to the classic renderer, not the WebGL2 backend', () => {
+    expect(chooseBackend({ ...SHIPPED, param: 'webgpu', hasWebGpu: false })).toEqual({ backend: 'webgl2', reason: 'webgpu-unavailable' });
   });
 
   it('lets ?renderer=fallback force the WebGL2 backend of WebGPURenderer', () => {
     expect(chooseBackend({ ...SHIPPED, param: 'fallback' })).toEqual({ backend: 'webgl2-node', reason: 'forced-by-param' });
+    expect(chooseBackend({ ...SHIPPED, param: 'fallback', hasWebGpu: false })).toEqual({ backend: 'webgl2-node', reason: 'forced-by-param' });
   });
 
   it('lets ?renderer=webgl force the classic renderer even when WebGPU is the default', () => {

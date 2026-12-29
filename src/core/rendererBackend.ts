@@ -1,8 +1,8 @@
 /**
  * Chooses the renderer for a session: the classic WebGLRenderer by default, and three.js WebGPURenderer on request
  * (`?renderer=webgpu`, or `?renderer=fallback` for its WebGL2 backend), drawing the TSL ports of the game's patches.
- * WebGPU becomes the default only when WEBGPU_DEFAULT is turned on, which waits on it holding 60 fps on every review
- * shot and matching the classic renderer (docs/webgpu-port.md has the numbers); `?renderer=webgl` forces classic.
+ * WebGPU becomes the default only when WEBGPU_DEFAULT is on, after it holds 60 fps on every review shot and matches the
+ * classic renderer (docs/webgpu-port.md); browsers without WebGPU always get the classic renderer unless forced.
  * It is pure: the URL parameter, the browser's WebGPU flag and the build switches in, a frozen decision out.
  */
 
@@ -61,8 +61,9 @@ function choice(backend: RendererBackend, reason: BackendReason): BackendChoice 
 }
 
 /**
- * Picks the backend. A forcing parameter wins only for a backend that can run: WebGPU is forced only where the browser
- * has it (else WebGPURenderer takes its WebGL2 backend), and WebGPURenderer only when the build supports it.
+ * Picks the backend. A forcing parameter wins only for a backend that can run: WebGPU only where the browser has it
+ * (else the classic renderer draws), and WebGPURenderer only when the build supports it. Only `?renderer=fallback`
+ * picks WebGPURenderer's WebGL2 backend.
  */
 export function chooseBackend(inputs: Readonly<BackendInputs>): BackendChoice {
   const forced = inputs.param === null ? undefined : FORCE_VALUES[inputs.param.trim().toLowerCase()];
@@ -70,6 +71,6 @@ export function chooseBackend(inputs: Readonly<BackendInputs>): BackendChoice {
   if (!inputs.webGpuBuilt) return choice('webgl2', 'webgpu-not-built');
   if (forced === 'webgl2-node') return choice('webgl2-node', 'forced-by-param');
   if (forced === undefined && !inputs.webGpuDefault) return choice('webgl2', 'classic-default');
-  if (!inputs.hasWebGpu) return choice('webgl2-node', 'webgpu-unavailable');
+  if (!inputs.hasWebGpu) return choice('webgl2', 'webgpu-unavailable');
   return choice('webgpu', forced === 'webgpu' ? 'forced-by-param' : 'webgpu-available');
 }

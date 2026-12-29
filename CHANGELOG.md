@@ -7,12 +7,12 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
-- WebGPU groundwork (graphics plan, headline 1): `src/core/rendererBackend.ts` chooses WebGPU where the browser has it
-  and the build supports it, WebGL2 otherwise, and `?renderer=webgpu|webgl` forces one that can run;
-  `docs/webgpu-port.md` lists each ported file and the order.
+- Renderer choice (graphics plan, headline 1): `src/core/rendererBackend.ts` keeps the classic WebGL renderer as the
+  default and wherever WebGPU is missing, and `?renderer=webgpu|fallback|webgl` forces one that can run;
+  `docs/webgpu-port.md` lists each ported file, the order and the GPU numbers.
 - Review shots record the graphics backend in `metrics.json`.
 - Three.js WebGPURenderer behind `?renderer=webgpu` (WebGPU) and `?renderer=fallback` (its WebGL2 backend), through
-  utku-engine's `createGpuGameRenderer`, loaded on demand so classic sessions download what they did before. The
+  utku-engine's `createGpuGameRenderer`, loaded on demand, so classic sessions download only about 7 kB more (gzip) than before, the newer engine. The
   classic WebGLRenderer stays the default: WebGPU held 60 fps on every shot but was slower on two (`docs/webgpu-port.md`).
 - TSL node-material ports of the game's five shader patches in `src/view/gpu/`, each with a test of how it attaches to
   its material: the fighter and crowd ink hulls, the costume paint, the prop finish (on node twins of the prop
