@@ -6,7 +6,7 @@
  * The decision itself is the pure chooseBackend in core/rendererBackend.ts; this file does the page reads and window writes.
  */
 import type { RenderCounters } from '@utku/engine';
-import { chooseBackend, RENDERER_PARAM, WEBGPU_BUILT, WEBGPU_DEFAULT, type BackendChoice } from '../core/rendererBackend';
+import { chooseBackend, RENDERER_PARAM, WEBGPU_BUILT, WEBGPU_DEFAULT, type BackendChoice, type RendererBackend } from '../core/rendererBackend';
 import { startClassicSession } from './classicSession';
 import type { RenderStats } from './renderStats';
 import { clearNodePorts } from './nodePorts';
@@ -52,7 +52,16 @@ export function pickSessionBackend(): BackendChoice {
   });
 }
 
+/** The backend that actually draws, set when the renderer is created; classic WebGL until then. */
+let drawingBackend: RendererBackend = 'webgl2';
+
+/** The backend this session draws with, after any fallback; read it after createSessionRenderer. */
+export function sessionDrawingBackend(): RendererBackend {
+  return drawingBackend;
+}
+
 function publish(backend: SessionBackend, started: Started): SceneRenderer {
+  drawingBackend = backend.backend;
   const target = window as BackendWindow;
   target.ballotBackend = Object.freeze(backend);
   target.ballotCounters = () => started.view.counters();

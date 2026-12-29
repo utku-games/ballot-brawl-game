@@ -15,6 +15,8 @@ own body types and costumes, six arenas. See
 
 The game draws with the classic three.js WebGL renderer. Add `?renderer=webgpu` to the address to try WebGPURenderer
 on WebGPU, or `?renderer=fallback` for its WebGL2 backend. See [docs/webgpu-port.md](docs/webgpu-port.md).
+On desktop the classic renderer draws the `ultra` look (sharper shadows, 8x MSAA, glossier floors, a richer grade);
+phones and WebGPURenderer keep the `classic` look, which `?look=classic` also selects (`?look=ultra` forces ultra).
 
 ## Modes
 

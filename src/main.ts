@@ -27,6 +27,7 @@ import { applyRenderLook } from './view/renderLook';
 import { loadFighterKit } from './view/fighterKit';
 import { loadSpectatorKit } from './view/spectatorKit';
 import { createSessionRenderer } from './view/sessionBackend';
+import { pickSessionLook } from './view/lookSession';
 
 const APP_ELEMENT_ID = 'app';
 const MS_PER_SECOND = 1000;
@@ -36,7 +37,7 @@ const container = document.getElementById(APP_ELEMENT_ID);
 if (!container) throw new PlatformError(`Missing #${APP_ELEMENT_ID} element`);
 /** WebGPU where the browser has it, WebGL2 otherwise or with ?renderer=webgl (docs/webgpu-port.md). */
 const renderer = await createSessionRenderer(container);
-applyRenderLook(renderer);
+applyRenderLook(renderer, pickSessionLook());
 /** Fighters are built at match start; the sculpted kit loads meanwhile and they fall back to primitives without it. */
 void loadFighterKit();
 void loadSpectatorKit();

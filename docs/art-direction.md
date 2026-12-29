@@ -107,7 +107,7 @@ Each arena keeps one palette across floor, walls, trim, sky and fog (`src/view/a
 
 - **Sky:** each arena's authored sky (`environment` in `arenaKinds.ts`), painted with clouds or a skyline silhouette,
   never a bare gradient; the Rooftop's becomes a painted sunset skyline.
-- **Key light:** the arena's sun, aimed at the arena centre, soft shadows (blur 2.5 texels, `src/view/renderLook.ts`).
+- **Key light:** the arena's sun, aimed at the arena centre, soft shadows (blur 2.5 texels, `src/view/renderLook.ts`); the desktop `ultra` tier tightens them to 1.25 texels on a 4096 map (`src/view/ultraLook.ts`).
 - **Ambient occlusion:** contact shade under every fighter and in set crevices; the engine's SSAO where the budget
   allows.
 - **Tone mapping and grade:** the engine's tone mapping, then the arena grade (saturation 1.1, contrast 1.06,
