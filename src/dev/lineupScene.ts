@@ -7,6 +7,7 @@
  */
 import * as THREE from 'three';
 import { createSessionRenderer } from '../view/sessionBackend';
+import { pickSessionLook } from '../view/lookSession';
 import { PlatformError } from '../core/errors';
 import { creditFor, toneOf } from '../roster/credits';
 import { fightersIn } from '../roster/roster';
@@ -113,7 +114,7 @@ async function start(): Promise<void> {
   const shot: MoveShot = { move: (params.get('move') as MoveKind | null) ?? MoveKind.Punch, frame: Number(params.get('frame') ?? '0') };
   const view = await createSessionRenderer(container);
   const arena = ARENA_FOR_CATEGORY[category];
-  applyRenderLook(view);
+  applyRenderLook(view, pickSessionLook());
   useArenaEnvironment(view, ARENA_STYLES[arena].environment);
   view.scene.add(buildArena(arena).group);
   const defs = fightersIn(category).slice(half * COLUMNS, (half + 1) * COLUMNS);
