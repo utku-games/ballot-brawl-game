@@ -1,7 +1,7 @@
 /**
  * Tests the backend choice: WebGPU only where the browser has it and the build supports it, WebGL2 in every other case.
  * The `?renderer=` parameter forces a backend, but never one that cannot run, so a capture cannot end on a blank canvas.
- * The shipped build reports WebGL2 with the reason "webgpu-not-built" until the port lands.
+ * The shipped build supports WebGPU, so WebGPU is the default wherever the browser offers it.
  */
 import { describe, expect, it } from 'vitest';
 import { chooseBackend, WEBGPU_BUILT } from './rendererBackend';
@@ -38,7 +38,8 @@ describe('chooseBackend', () => {
     expect(Object.isFrozen(chooseBackend({ param: null, hasWebGpu: false, webGpuBuilt: false }))).toBe(true);
   });
 
-  it('ships with WebGPU off until the shader port lands', () => {
-    expect(WEBGPU_BUILT).toBe(false);
+  it('ships with WebGPU on, so it is the default where the browser has it', () => {
+    expect(WEBGPU_BUILT).toBe(true);
+    expect(chooseBackend({ param: null, hasWebGpu: true, webGpuBuilt: WEBGPU_BUILT }).backend).toBe('webgpu');
   });
 });

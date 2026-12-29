@@ -4,7 +4,7 @@
  * Pure arithmetic with no browser.
  */
 import { describe, expect, it } from 'vitest';
-import { countDraw, perFrame, trianglesOf, type DrawTally } from './drawTally.ts';
+import { addFrame, countDraw, perFrame, trianglesOf, type DrawTally } from './drawTally.ts';
 
 const TRIANGLES = 0x0004;
 const STRIP = 0x0005;
@@ -12,6 +12,13 @@ const FAN = 0x0006;
 const LINES = 0x0001;
 
 describe('draw tally', () => {
+  it('adds whole frames as the renderer reports them', () => {
+    const tally = { calls: 0, triangles: 0 };
+    addFrame(tally, { drawCalls: 40, triangles: 9000 });
+    addFrame(tally, { drawCalls: 60, triangles: 11000 });
+    expect(perFrame(tally, 2)).toEqual({ drawCalls: 50, triangles: 10000, frames: 2 });
+  });
+
   it('counts a third of the indices as triangles, times the instances', () => {
     expect(trianglesOf(TRIANGLES, 36, 1)).toBe(12);
     expect(trianglesOf(TRIANGLES, 36, 10)).toBe(120);

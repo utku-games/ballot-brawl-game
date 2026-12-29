@@ -9,7 +9,8 @@
  */
 import { ControlsPresenter } from '../ui/controlsPresenter';
 import { nextScheme, resolveDevice, type ControlScheme } from '../input/controlScheme';
-import { createRng, MusicIntensity, type GameRenderer, type Rng } from '@utku/engine';
+import { createRng, MusicIntensity, type Rng } from '@utku/engine';
+import type { SceneRenderer } from '../view/sceneRenderer';
 import type { GameAudio } from '../audio/gameAudio';
 import { Sfx } from '../audio/sfxTable';
 import { MENU_TRACK } from '../audio/songs';
@@ -78,7 +79,7 @@ export interface AppPortal extends StoryPortal {
 
 export interface AppDeps {
   container: HTMLElement;
-  renderer: GameRenderer;
+  renderer: SceneRenderer;
   hub: InputHub;
   audio: GameAudio;
   touch: TouchControls | null;

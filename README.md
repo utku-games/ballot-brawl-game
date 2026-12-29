@@ -13,6 +13,9 @@ Playable: Story, Rivalry Battles, Daily Challenge, Ranked, Training, Brawl, Part
 own body types and costumes, six arenas. See
 [ROADMAP.md](ROADMAP.md).
 
+The game draws with three.js WebGPURenderer (WebGPU) where the browser supports it and with WebGL2 elsewhere; add
+`?renderer=webgl` to the address to force WebGL2. See [docs/webgpu-port.md](docs/webgpu-port.md).
+
 ## Modes
 
 - **Rivalry Battles**: famous one-on-one feuds (Edison vs Tesla, Trump vs Xi, Musk vs Zuckerberg, Ronaldo vs

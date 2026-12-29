@@ -1,8 +1,8 @@
 /**
  * Chooses the graphics backend for a session: WebGPU when the browser offers it and the game is built for it, WebGL2
  * otherwise, with `?renderer=webgpu|webgl` to force one for captures and comparisons.
- * Until utku-engine's renderer, post chain and this game's ink hulls run as node materials (docs/webgpu-port.md), the
- * build ships with WebGPU support off, so the choice is always WebGL2 and the reason says why.
+ * The build ships with WebGPU support on (WEBGPU_BUILT), since the engine's renderer and post chain and this game's
+ * shader patches all run as node materials (docs/webgpu-port.md); turning it off sends every session to WebGL2.
  * It is pure: the URL parameter, the browser's WebGPU flag and the build's support flag in, a frozen decision out.
  */
 
@@ -16,10 +16,10 @@ export type BackendReason = 'forced-by-param' | 'webgpu-available' | 'webgpu-una
 export const RENDERER_PARAM = 'renderer';
 
 /**
- * Whether this build's materials and post chain run under WebGPU. Off until the port in docs/webgpu-port.md lands;
- * turning it on is the switch that makes WebGPU the default where the browser supports it.
+ * Whether this build's materials and post chain run under WebGPU. On since the port in docs/webgpu-port.md landed, which
+ * makes WebGPU the default where the browser supports it; false would send every session to WebGL2.
  */
-export const WEBGPU_BUILT = false;
+export const WEBGPU_BUILT = true;
 
 /** Parameter values that force each backend. */
 const FORCE_VALUES: Readonly<Record<string, RendererBackend>> = Object.freeze({

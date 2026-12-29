@@ -4,7 +4,8 @@
  * useArenaEnvironment points the sun at the arena centre after each environment change, so the light comes from the
  * arena's own sunDirection and fighters cast shadows. Every value is a named constant, so the look is tuned in one place.
  */
-import type { ColorGrade, GameRenderer, Outlines, RenderEnvironment, RimLight, RimLightMaterial } from '@utku/engine';
+import type { SceneRenderer } from './sceneRenderer';
+import type { ColorGrade, Outlines, RenderEnvironment, RimLight, RimLightMaterial } from '@utku/engine';
 import { NEUTRAL_GRADE, addRimLight } from '@utku/engine';
 import { ARENA_HALF_WIDTH } from '../core/arena';
 
@@ -52,7 +53,7 @@ export const ARCADE_OUTLINES: Outlines = {
 };
 
 /** Applies the shadow, outline and colour settings; call once after creating the renderer. */
-export function applyRenderLook(view: GameRenderer): void {
+export function applyRenderLook(view: SceneRenderer): void {
   view.setShadows({ softness: SHADOW_SOFTNESS, halfExtent: SHADOW_HALF_EXTENT, normalBias: SHADOW_NORMAL_BIAS });
   view.setOutlines(ARCADE_OUTLINES);
   view.setColorGrade(ARENA_GRADE);
@@ -60,7 +61,7 @@ export function applyRenderLook(view: GameRenderer): void {
 }
 
 /** Switches to an arena's lighting and aims the sun at the arena centre from the arena's sun direction. */
-export function useArenaEnvironment(view: GameRenderer, environment: RenderEnvironment): void {
+export function useArenaEnvironment(view: SceneRenderer, environment: RenderEnvironment): void {
   view.setEnvironment(environment);
   view.setShadowFocus(ARENA_CENTER);
 }

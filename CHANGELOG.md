@@ -8,13 +8,25 @@ All notable changes to this project are documented here. The format follows
 ### Added
 
 - WebGPU groundwork (graphics plan, headline 1): `src/core/rendererBackend.ts` chooses WebGPU where the browser has it
-  and the build supports it, WebGL2 otherwise, and `?renderer=webgpu|webgl` forces one that can run. The build ships
-  with `WEBGPU_BUILT` off, so every session still draws with WebGL2 until utku-engine's renderer and this game's
-  shader patches are ported to node materials; `docs/webgpu-port.md` lists each file and the order.
+  and the build supports it, WebGL2 otherwise, and `?renderer=webgpu|webgl` forces one that can run;
+  `docs/webgpu-port.md` lists each ported file and the order.
 - Review shots record the graphics backend in `metrics.json`.
+- The game draws with three.js WebGPURenderer by default where the browser has WebGPU (`WEBGPU_BUILT` on), through
+  utku-engine's `createGpuGameRenderer`; WebGPURenderer falls back to its own WebGL2 backend without an adapter, and
+  browsers without WebGPU, or `?renderer=webgl`, keep the WebGL renderer and its GLSL patches.
+- TSL node-material ports of the game's five shader patches in `src/view/gpu/`, each with a test of how it attaches to
+  its material: the fighter and crowd ink hulls, the costume paint, the prop finish (on node twins of the prop
+  materials) and the head cards' sticker border; fighter and face rims use the engine's `addGpuRimLight` and the hit
+  effects its `gpuParticleView`.
+- The WebGPU code (three's WebGPU build, its node addons, the engine's WebGPU entry and the ports) loads as its own
+  chunk only on WebGPU sessions, so the eager download stays the size it was.
+- Review shots on WebGPURenderer count draws from the renderer's own per-frame counters.
 
 ### Changed
 
+- utku-engine pinned at v0.22.0 (was v0.19.0).
+- The portal build check matches the CrazyGames adapter by `CrazyGames` and `requestAd(`, since three's WebGPU code
+  calls `requestAdapter`.
 - The triangle and draw-call caps in `docs/art-direction.md` are lifted on the owner's call; the frame-rate floors and
   the download size still hold.
 

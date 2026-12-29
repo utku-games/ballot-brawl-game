@@ -10,7 +10,7 @@
 import * as THREE from 'three';
 import type { MotionEffects } from '../core/motionEffects';
 import { teamMarker } from '../core/teamMarkers';
-import type { GameRenderer } from '@utku/engine';
+import type { SceneRenderer } from './sceneRenderer';
 import { ActionKind, MatchPhase, type FightEvent, type FighterState, type MatchState } from '../fight/fightTypes';
 import { isAlive } from '../fight/matchQueries';
 import { familyOf, FINISHERS, isActiveFrame, MoveFamily, MoveKind } from '../fight/moves';
@@ -79,7 +79,7 @@ export class MatchView {
   private time = 0;
   private firstFrame = true;
 
-  constructor(private readonly view: GameRenderer, state: Readonly<MatchState>, arena: ArenaKind, private readonly motion: Readonly<MotionEffects>) {
+  constructor(private readonly view: SceneRenderer, state: Readonly<MatchState>, arena: ArenaKind, private readonly motion: Readonly<MotionEffects>) {
     useArenaEnvironment(view, ARENA_STYLES[arena].environment);
     this.arena = buildArena(arena);
     view.scene.add(this.arena.group);

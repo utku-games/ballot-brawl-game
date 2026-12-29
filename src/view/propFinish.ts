@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { chainShaderPatch } from '@utku/engine';
 import { BARY_ATTRIBUTE, CREASE_ATTRIBUTE, tagCreases } from './propEdges';
+import { isNodeMaterial, nodePorts, type NodePorts } from './nodePorts';
 
 /** Grime darkens surfaces within this height of the floor, in metres, by up to this share. */
 export const GRIME_HEIGHT = 0.7;
@@ -17,10 +18,10 @@ export const TOP_LIFT = 0.22;
 export const POLISH_ROUGHNESS = 0.45;
 export const MIN_ROUGHNESS = 0.22;
 /** Polish streak frequency per metre: long along the x axis (the length of benches and desks), like rubbed varnish. */
-const STREAK_FREQ = 1.3;
-const STREAK_STRETCH = 5;
+export const STREAK_FREQ = 1.3;
+export const STREAK_STRETCH = 5;
 /** Height of the floor top all arenas share, metres. */
-const FLOOR_Y = 0;
+export const FLOOR_Y = 0;
 /** userData flag on a material that already has the finish. */
 export const FINISH_FLAG = 'propFinish';
 const PATCH_KEY = 'ballot-prop-finish-v3';
@@ -144,9 +145,23 @@ function materialsOf(mesh: THREE.Mesh): THREE.Material[] {
   return Array.isArray(mesh.material) ? mesh.material : [mesh.material];
 }
 
+/** The node twin of a finished material with the TSL finish (gpu/tslPropFinish.ts), made once and shared like the source. */
+function finishedTwin(ports: NodePorts, material: THREE.MeshStandardMaterial): THREE.Material {
+  const twin = ports.standardTwin(material);
+  ports.addPropFinish(twin);
+  return twin as unknown as THREE.Material;
+}
+
+/** Swaps every source material of a mesh for its finished node twin, where it has one. */
+function useTwins(mesh: THREE.Mesh, twins: ReadonlyMap<THREE.Material, THREE.Material>): void {
+  const swap = (m: THREE.Material): THREE.Material => twins.get(m) ?? m;
+  mesh.material = Array.isArray(mesh.material) ? mesh.material.map(swap) : swap(mesh.material);
+}
+
 /**
  * Gives every qualifying material under `root` the finish. Materials in `skip`, and any material also drawn on a
  * floor or wall of the set, are left alone, since one material is shared by every mesh that uses it.
+ * On WebGPURenderer each finished material is replaced on its meshes by a node twin carrying the TSL finish.
  */
 export function finishProps(root: THREE.Object3D, skip: ReadonlySet<THREE.Material>, mapped: MappedSurfaces): void {
   root.updateMatrixWorld(true);
@@ -157,12 +172,20 @@ export function finishProps(root: THREE.Object3D, skip: ReadonlySet<THREE.Materi
   for (const mesh of meshes) {
     if (isSetSurface(new THREE.Box3().setFromObject(mesh).getSize(size))) for (const m of materialsOf(mesh)) left.add(m);
   }
+  const ports = nodePorts();
+  const twins = new Map<THREE.Material, THREE.Material>();
   for (const mesh of meshes) {
     let finished = false;
     for (const m of materialsOf(mesh)) {
-      if (propFinishTakes(m, left, mapped)) addPropFinish(m);
-      if (m.userData[FINISH_FLAG] === true && !left.has(m)) finished = true;
+      if (propFinishTakes(m, left, mapped)) {
+        if (ports) m.userData[FINISH_FLAG] = true;
+        else addPropFinish(m);
+      }
+      if (m.userData[FINISH_FLAG] !== true || left.has(m)) continue;
+      finished = true;
+      if (ports && m instanceof THREE.MeshStandardMaterial && !isNodeMaterial(m)) twins.set(m, finishedTwin(ports, m));
     }
     if (finished) tagCreases(mesh.geometry);
+    if (ports) useTwins(mesh, twins);
   }
 }

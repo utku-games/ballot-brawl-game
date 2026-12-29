@@ -17,7 +17,7 @@ export interface StickerBorder {
 }
 
 /** Texture alpha above which a sample counts as photo. */
-const OPAQUE = 0.5;
+export const OPAQUE = 0.5;
 
 /** Offsets (du, dv) evenly spread on a circle of the given radius, starting on the +u axis. */
 export function borderOffsets(samples: number, radius: number): Array<[number, number]> {
