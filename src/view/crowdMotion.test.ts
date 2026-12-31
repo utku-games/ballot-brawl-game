@@ -1,22 +1,28 @@
 /**
  * Tests for crowd motion on seats built by the real layout functions.
- * A calm crowd only idles and sways around each seat's lean, while excitement lifts cheerers most, raises calm arms one after another and leans people in.
+ * A calm crowd only idles, holds its seated posture and sways around each seat's lean, while excitement lifts cheerers most, raises calm arms one after another and leans people in.
  * Heads look around when calm and follow the fight when excited, standing necks sit higher than seated ones, and excitement fades and clamps.
  */
 import { describe, expect, it } from 'vitest';
 import { seatsOnBenches, standingCrowd, SUIT_COLORS } from './crowdLayout';
+import { POSTURE_SHAPES, RISE_PITCH } from './seatedPosture';
 import {
   CHEER_ONSET_MIN, CHEER_ONSET_SPAN, cheerOnset, EXCITE_DECAY, EXCITED_PITCH, fightFocus, LOOK_AMOUNT, MAX_WATCH_TURN, nextExcitement, spectatorPose,
   SWAY_ROLL, watchTurn,
 } from './crowdMotion';
 
+const shapes = Object.values(POSTURE_SHAPES);
+const MAX_DROP = Math.max(...shapes.map((p) => p.drop));
+const MAX_CHAT = Math.max(...shapes.map((p) => p.chat + p.turn));
+const MAX_POSTURE_ROLL = Math.max(...shapes.map((p) => p.roll));
+const MAX_POSTURE_PITCH = Math.max(...shapes.map((p) => Math.abs(p.pitch) + p.rock));
 const benches = seatsOnBenches([{ top: 0.5, z: -5 }], 6, 0.75, [], SUIT_COLORS);
 const standing = standingCrowd([{ x0: -4, x1: 4, y: 0, z: -6, spacing: 0.8, seed: 1 }]);
 
 describe('spectatorPose', () => {
   it('idles within a few centimetres when calm', () => {
     for (const seat of benches) {
-      for (const t of [0, 0.4, 1.3]) expect(Math.abs(spectatorPose(seat, t, 0, null).y - seat.y)).toBeLessThan(0.02);
+      for (const t of [0, 0.4, 1.3]) expect(Math.abs(spectatorPose(seat, t, 0, null).y - seat.y)).toBeLessThan(0.02 + MAX_DROP);
     }
   });
 
@@ -40,10 +46,10 @@ describe('nextExcitement', () => {
 });
 
 describe('head turn', () => {
-  it('looks around within LOOK_AMOUNT when calm and faces the fight when wild', () => {
+  it('looks around (and at a neighbour) when calm and faces the fight when wild', () => {
     for (const seat of benches) {
       for (const t of [0, 0.7, 2.1, 5.3]) {
-        expect(Math.abs(spectatorPose(seat, t, 0, null).headTurn)).toBeLessThanOrEqual(LOOK_AMOUNT + 1e-9);
+        expect(Math.abs(spectatorPose(seat, t, 0, null).headTurn)).toBeLessThanOrEqual(LOOK_AMOUNT + MAX_CHAT + 1e-9);
         expect(spectatorPose(seat, t, 1, null).headTurn).toBeCloseTo(0);
       }
     }
@@ -91,12 +97,20 @@ describe('arms up and body sway', () => {
     for (const s of calm) expect(cheerOnset(s)).toBeGreaterThanOrEqual(CHEER_ONSET_MIN);
   });
 
-  it('sways around the seat lean and leans in only when excited', () => {
+  it('sways around the seat lean and posture, and everyone leans in when excited', () => {
     for (const seat of benches) {
-      for (const t of [0, 1.1, 3.7]) expect(Math.abs(spectatorPose(seat, t, 0, null).roll - seat.lean)).toBeLessThanOrEqual(SWAY_ROLL + 1e-9);
-      expect(spectatorPose(seat, 0, 0, null).pitch).toBe(0);
+      for (const t of [0, 1.1, 3.7]) expect(Math.abs(spectatorPose(seat, t, 0, null).roll - seat.lean)).toBeLessThanOrEqual(SWAY_ROLL + MAX_POSTURE_ROLL + 1e-9);
+      expect(Math.abs(spectatorPose(seat, 0, 0, null).pitch)).toBeLessThanOrEqual(MAX_POSTURE_PITCH + 1e-9);
       expect(spectatorPose(seat, 0, 1, null).pitch).toBeGreaterThan(0);
-      expect(spectatorPose(seat, 0, 1, null).pitch).toBeLessThanOrEqual(EXCITED_PITCH + 1e-9);
+      expect(spectatorPose(seat, 0, 1, null).pitch).toBeLessThanOrEqual(EXCITED_PITCH + RISE_PITCH + 1e-9);
     }
+  });
+
+  it('keeps standing onlookers upright when calm', () => {
+    for (const seat of standing) expect(spectatorPose(seat, 0, 0, null).pitch).toBe(0);
+  });
+
+  it('gives seated people more than one posture', () => {
+    expect(new Set(benches.map((s) => spectatorPose(s, 0, 0, null).pitch.toFixed(2))).size).toBeGreaterThan(3);
   });
 });
