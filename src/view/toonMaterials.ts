@@ -1,14 +1,16 @@
 /**
  * Creates the banded toon materials of the drawn arcade look for fighters, props and the crowd.
- * Gradient maps are cached per band setting and shared by every material, so a fighter's disposal only frees its own
- * materials; the fighter rim light is added to each one so dark suits still separate from dark arenas.
+ * Gradient maps are cached per band setting and look tier and shared by every material, so a fighter's disposal only
+ * frees its own materials; the ultra tier's maps blend each band edge (smoothBands.ts) instead of stepping per texel.
+ * The fighter rim light is added to each material so dark suits still separate from dark arenas.
  * Callers pick the bands from surfaceLooks.ts and own the returned material; WebGPURenderer sessions get the node twin
  * (MeshToonNodeMaterial with the engine's TSL rim light) from the session's node ports.
  */
 import * as THREE from 'three';
 import type { MeshToonNodeMaterial } from 'three/webgpu';
-import { createToonGradient } from '@utku/engine';
-import { FIGHTER_RIM, addFighterRim } from './renderLook';
+import { createToonGradient, toonRampLevels } from '@utku/engine';
+import { FIGHTER_RIM, activeLookTier, addFighterRim } from './renderLook';
+import { BAND_EDGE_WIDTH, SMOOTH_RAMP_TEXELS, smoothRamp } from './smoothBands';
 import { nodePorts } from './nodePorts';
 import type { ToonBands } from './surfaceLooks';
 
@@ -17,12 +19,29 @@ export type FighterMaterial = THREE.MeshToonMaterial | MeshToonNodeMaterial;
 
 const gradients = new Map<string, THREE.DataTexture>();
 
-/** The shared gradient map for a band setting, created on first use and never disposed. */
+/** Channels per texel of a gradient map (RGBA), and the opaque alpha byte. */
+const RGBA = 4;
+const OPAQUE = 255;
+
+/** A fine, linearly filtered gradient whose band edges blend over BAND_EDGE_WIDTH of the light range. */
+function createSmoothGradient(bands: Readonly<ToonBands>): THREE.DataTexture {
+  const ramp = smoothRamp(toonRampLevels(bands.steps, bands.shadowLevel), SMOOTH_RAMP_TEXELS, BAND_EDGE_WIDTH);
+  const data = new Uint8Array(ramp.length * RGBA);
+  ramp.forEach((level, i) => data.set([level, level, level, OPAQUE], i * RGBA));
+  const texture = new THREE.DataTexture(data, ramp.length, 1, THREE.RGBAFormat);
+  texture.minFilter = THREE.LinearFilter;
+  texture.magFilter = THREE.LinearFilter;
+  texture.needsUpdate = true;
+  return texture;
+}
+
+/** The shared gradient map for a band setting on the session's look tier, created on first use and never disposed. */
 function gradientFor(bands: Readonly<ToonBands>): THREE.DataTexture {
-  const key = `${bands.steps}:${bands.shadowLevel}`;
+  const smooth = activeLookTier() === 'ultra';
+  const key = `${bands.steps}:${bands.shadowLevel}:${smooth ? 'smooth' : 'hard'}`;
   let g = gradients.get(key);
   if (!g) {
-    g = createToonGradient(bands.steps, bands.shadowLevel);
+    g = smooth ? createSmoothGradient(bands) : createToonGradient(bands.steps, bands.shadowLevel);
     gradients.set(key, g);
   }
   return g;

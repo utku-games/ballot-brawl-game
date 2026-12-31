@@ -9,6 +9,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { TeamShape } from '../core/teamMarkers';
 import type { Build } from '../roster/lookTypes';
 import type { BodyDims } from './buildShapes';
+import { blobAlpha, blobRingShares } from './blobShade';
 
 const CAPSULE_SEGMENTS = 6;
 const RADIAL_SEGMENTS = 10;
@@ -62,18 +63,44 @@ const MARKER_SIDES_TWO = 4;
 const SHADOW_RADIUS = 0.62;
 const SHADOW_SEGMENTS = 24;
 
-/** Darkness at the shadow disc's centre; it fades to nothing at the rim. */
-const SHADOW_CORE_ALPHA = 0.5;
-/** RGBA per vertex. */
+/** RGBA per vertex, and XYZ per position. */
 const RGBA = 4;
+const XYZ = 3;
 
-/** A flat disc on the floor whose vertex alpha fades from the centre to the rim, for a soft blob shadow. */
+/**
+ * A flat disc on the floor in rings round a centre vertex, whose vertex alphas follow blobAlpha (blobShade.ts): a firm
+ * core under the feet that eases out to a clear rim, for a soft contact shadow.
+ */
 function softDisc(): THREE.BufferGeometry {
-  const disc = new THREE.CircleGeometry(SHADOW_RADIUS, SHADOW_SEGMENTS).rotateX(-Math.PI / 2);
-  const count = disc.getAttribute('position').count;
-  const colors = new Float32Array(count * RGBA);
-  for (let i = 0; i < count; i += 1) colors[i * RGBA + RGBA - 1] = i === 0 ? SHADOW_CORE_ALPHA : 0;
-  disc.setAttribute('color', new THREE.BufferAttribute(colors, RGBA));
+  const shares = [0, ...blobRingShares()];
+  const positions: number[] = [];
+  const colors: number[] = [];
+  const index: number[] = [];
+  positions.push(0, 0, 0);
+  colors.push(0, 0, 0, blobAlpha(0));
+  for (const share of shares.slice(1)) {
+    for (let k = 0; k < SHADOW_SEGMENTS; k += 1) {
+      const a = (k / SHADOW_SEGMENTS) * Math.PI * 2;
+      positions.push(Math.cos(a) * share * SHADOW_RADIUS, 0, -Math.sin(a) * share * SHADOW_RADIUS);
+      colors.push(0, 0, 0, blobAlpha(share));
+    }
+  }
+  const ringStart = (r: number): number => 1 + (r - 1) * SHADOW_SEGMENTS;
+  for (let k = 0; k < SHADOW_SEGMENTS; k += 1) index.push(0, ringStart(1) + k, ringStart(1) + ((k + 1) % SHADOW_SEGMENTS));
+  for (let r = 2; r < shares.length; r += 1) {
+    for (let k = 0; k < SHADOW_SEGMENTS; k += 1) {
+      const next = (k + 1) % SHADOW_SEGMENTS;
+      const inA = ringStart(r - 1) + k;
+      const inB = ringStart(r - 1) + next;
+      const outA = ringStart(r) + k;
+      const outB = ringStart(r) + next;
+      index.push(inA, outA, outB, inA, outB, inB);
+    }
+  }
+  const disc = new THREE.BufferGeometry();
+  disc.setAttribute('position', new THREE.Float32BufferAttribute(positions, XYZ));
+  disc.setAttribute('color', new THREE.Float32BufferAttribute(colors, RGBA));
+  disc.setIndex(index);
   return disc;
 }
 

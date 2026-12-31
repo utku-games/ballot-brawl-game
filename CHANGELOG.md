@@ -5,6 +5,19 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Ultra tier: toon bands blend their edges over a narrow smoothstep on a fine, linearly filtered ramp instead of
+  stepping per texel, so band edges on curved bodies no longer stair-step; bands keep their levels and places
+  (`src/view/smoothBands.ts`, used by `src/view/toonMaterials.ts`).
+- The fighter contact shadow disc holds a firmer core under the feet and eases out along a smoothstep over five
+  rings, instead of a faint linear cone (`src/view/blobShade.ts`).
+
+### Added
+
+- Ultra tier: soft contact shade under the store props (trading desks and chairs, polling booths, rooftop pieces),
+  a row of blobs along long footprints, in the ink's plum, as one instanced draw per arena (`src/view/propContact.ts`).
+
 ## [0.42.0] - 2026-12-30
 
 ### Added
