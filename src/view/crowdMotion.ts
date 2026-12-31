@@ -3,9 +3,10 @@
  * from their seat, look, the crowd's excitement and the point the fight is at.
  * Everyone idles with a small bob and sway on their own phase and keeps half an eye on the fight; a big hit excites the crowd so calm spectators bounce,
  * cheering ones jump, people throw their arms up one after another, lean in and every head follows the fighters.
- * The excitement fades over a couple of seconds and is clamped between 0 and 1.
+ * Seated people also keep their own posture (seatedPosture.ts) and rise off the bench on big hits; the excitement fades over a couple of seconds and is clamped between 0 and 1.
  */
 import type { Seat } from './crowdLayout';
+import { seatedOffset, type SeatedOffset } from './seatedPosture';
 
 /** A point on the arena floor the crowd watches (the middle of the fight), in the crowd's own coordinates. */
 export interface FloorFocus {
@@ -47,6 +48,8 @@ export const CHEER_ONSET_SPAN = 0.5;
 /** Excitement lost per second. */
 export const EXCITE_DECAY = 0.6;
 const FULL_TURN = Math.PI * 2;
+/** Standing onlookers keep no seated posture. */
+const NO_OFFSET: SeatedOffset = { pitch: 0, roll: 0, lift: 0, sitBack: 0, chat: 0, turn: 0, rise: 0 };
 /** Offset that decorrelates the per-person share from the bob phase it is read from. */
 const PHASE_SALT = 0.618;
 
@@ -62,6 +65,8 @@ export interface SpectatorPose {
   roll: number;
   /** Forward lean of the body toward the fight, radians. */
   pitch: number;
+  /** Extra body turn about the vertical axis on top of the seat's, radians (a seated chatter turning to a neighbour). */
+  bodyTurn: number;
   /** True while the spectator has their arms up: always for cheerers, and for calm people once the crowd is excited enough. */
   cheering: boolean;
 }
@@ -93,11 +98,13 @@ export function spectatorPose(seat: Readonly<Seat>, time: number, excitement: nu
   const base = seat.standing ? STANDING_NECK : SEATED_NECK;
   const wander = (Math.sin(time * LOOK_RATE + look.phase * 1.7) + Math.sin(time * LOOK_WOBBLE_RATE + look.phase) * LOOK_WOBBLE) / (1 + LOOK_WOBBLE);
   const watch = WATCH_SHARE + (1 - WATCH_SHARE) * excitement;
-  const headTurn = wander * LOOK_AMOUNT * (1 - watch) + watchTurn(seat, focus) * watch;
-  const roll = seat.lean + Math.sin(time * SWAY_RATE + look.phase * SWAY_PHASE) * SWAY_ROLL;
-  const pitch = EXCITED_PITCH * excitement * (PITCH_MIN_SHARE + (1 - PITCH_MIN_SHARE) * share(look.phase * SWAY_PHASE));
-  const cheering = look.cheer || excitement >= cheerOnset(seat);
-  return { x: seat.x, y: seat.y + idle + hop, z: seat.z - (seat.standing ? 0 : SIT_BACK), neck: base * look.height, headTurn, roll, pitch, cheering };
+  const sit = seat.standing ? NO_OFFSET : seatedOffset(look.phase, time, excitement);
+  const headTurn = wander * LOOK_AMOUNT * (1 - watch) + (watchTurn(seat, focus) - sit.turn) * watch + sit.chat;
+  const roll = seat.lean + Math.sin(time * SWAY_RATE + look.phase * SWAY_PHASE) * SWAY_ROLL + sit.roll;
+  const pitch = EXCITED_PITCH * excitement * (PITCH_MIN_SHARE + (1 - PITCH_MIN_SHARE) * share(look.phase * SWAY_PHASE)) + sit.pitch;
+  const cheering = look.cheer || excitement >= cheerOnset(seat) || sit.rise > 0;
+  const z = seat.z - (seat.standing ? 0 : SIT_BACK + sit.sitBack);
+  return { x: seat.x, y: seat.y + idle + hop + sit.lift, z, neck: base * look.height, headTurn, roll, pitch, bodyTurn: sit.turn, cheering };
 }
 
 /** The middle of the given fighters' floor positions, for the crowd to watch; null when there are none. */

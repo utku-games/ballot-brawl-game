@@ -5,6 +5,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Seated spectators no longer all sit the same way: each holds their own posture (upright, leaning back, elbows-on-knees
+  forward, slouched to one side, or turned toward a neighbour to chat), rocks gently while calm, and rises off the bench
+  leaning forward when a big hit excites the crowd past their own onset (between 0.55 and 0.8), so people stand up one
+  after another and sit back down as the excitement fades. Postures only move and tilt the kit's existing seated
+  bodies, so draw calls are unchanged (132 Chamber intro, 135 Polling Station, 154 kick hit) and faces are untouched
+  (`src/view/seatedPosture.ts`, `src/view/crowdMotion.ts`, `src/view/crowdKitView.ts`).
+
 ## [0.44.0] - 2026-12-31
 
 Blind review (three reviewers, balanced pairs with sides swapped, mapped through the key): the crowd changes won
