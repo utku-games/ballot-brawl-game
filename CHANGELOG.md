@@ -5,6 +5,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.46.0] - 2026-12-31
+
+Blind review (three reviewers, stacked pairs with version 1 on top and 2 below, each shot twice with the order
+swapped, mapped through the key): the new crowd won 32 to 16. Two reviewers picked it on all 16 pairs (mixed poses
+beat rows of identical two-arm raises); one picked the old crowd on all 16 (more energy); every swapped copy agreed.
+Open follow-up: the calm crowd reads lower in energy; more single-arm and wave cheers may serve better than resting
+arms.
+
 ### Changed
 
 - The stands sit in more ways: seated spectators can fold their arms, sit forward with their hands by their knees,
