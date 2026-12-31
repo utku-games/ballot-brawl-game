@@ -108,15 +108,16 @@ Each arena keeps one palette across floor, walls, trim, sky and fog (`src/view/a
 - **Sky:** each arena's authored sky (`environment` in `arenaKinds.ts`), painted with clouds or a skyline silhouette,
   never a bare gradient; the Rooftop's becomes a painted sunset skyline.
 - **Key light:** the arena's sun, aimed at the arena centre, soft shadows (blur 2.5 texels, `src/view/renderLook.ts`); the desktop `ultra` tier tightens them to 1.25 texels on a 4096 map (`src/view/ultraLook.ts`).
-- **Ambient occlusion:** contact shade under every fighter and in set crevices; the engine's SSAO where the budget
-  allows.
+- **Ambient occlusion:** contact shade under every fighter (a firm core easing out, `src/view/blobShade.ts`) and in set
+  crevices; on the `ultra` tier also under the store props (`src/view/propContact.ts`); the engine's SSAO where the
+  budget allows.
 - **Tone mapping and grade:** the engine's tone mapping, then the arena grade (saturation 1.1, contrast 1.06,
   vignette 0.42; 0.3 did not read on the darker arenas).
 - **Fog:** depth fog from 8 m to 24 m (18 m to 110 m on the Rooftop) in a haze lighter than the arena's walls, so back
   walls, about 16 m from the camera, visibly lose contrast behind the fight (`ARENA_FOG_*` in `arenaKinds.ts`).
 - **Bloom:** threshold 1.6, only screens, lamps, projectiles and hit effects glow.
-- **Painted, not photographed.** Lighting supports the hand-drawn read: shading bands stay few and clean, the rim light
-  becomes part of the outline, and the grade keeps colours saturated rather than filmic.
+- **Painted, not photographed.** Lighting supports the hand-drawn read: shading bands stay few and clean (on the `ultra`
+  tier their edges are anti-aliased over a narrow blend, `src/view/smoothBands.ts`), the rim light becomes part of the outline, and the grade keeps colours saturated rather than filmic.
 
 ## Budgets
 

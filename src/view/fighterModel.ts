@@ -66,6 +66,11 @@ export const MARKER_FRONT = 0.78;
 /** The marker and the shadow sit just above the ring and the floor, so they never z-fight. */
 const MARKER_LIFT = 0.02;
 const SHADOW_LIFT = 0.005;
+/**
+ * The contact shadow draws after the hit sparks and dust (the engine's particle pools draw at 4 and 5), so a hit's
+ * glow at a fighter's feet cannot wash out the shadow that seats them; it stays depth-tested, so feet still cover it.
+ */
+const SHADOW_RENDER_ORDER = 6;
 const SHOULDER_DROP = 0.1;
 const HIP_GAP = 0.02;
 const SHOE_LIFT = 0.05;
@@ -168,7 +173,7 @@ function buildArm(kit: Readonly<Kit>, torso: THREE.Group, side: number, sleeves:
 function buildRingAndMarker(root: THREE.Group, teamColor: number, ringShape: TeamShape): Pick<FighterRig, 'ring' | 'marker' | 'ringMaterial' | 'markerMaterial' | 'shadow'> {
   const shadow = new THREE.Mesh(partGeometry('shadow'), new THREE.MeshBasicMaterial({ color: 0x000000, vertexColors: true, transparent: true, depthWrite: false }));
   shadow.position.y = SHADOW_LIFT;
-  shadow.renderOrder = -1;
+  shadow.renderOrder = SHADOW_RENDER_ORDER;
   root.add(shadow);
   const ringMaterial = new THREE.MeshBasicMaterial({ color: teamColor, transparent: true, opacity: RING_OPACITY });
   const ring = new THREE.Mesh(ringGeometry(ringShape), ringMaterial);

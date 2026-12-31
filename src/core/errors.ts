@@ -47,3 +47,6 @@ export class ReplayError extends GameError {
     super(message);
   }
 }
+
+/** A toon ramp setting is out of range (too few levels, too few texels, or a band edge too wide). */
+export class ToonRampError extends GameError {}

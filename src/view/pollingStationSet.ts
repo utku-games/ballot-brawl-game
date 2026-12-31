@@ -7,7 +7,8 @@
  */
 import * as THREE from 'three';
 import { ARENA_HALF_WIDTH } from '../core/arena';
-import type { ArenaStyle } from './arenaKinds';
+import { ArenaKind, type ArenaStyle } from './arenaKinds';
+import { contactShadeScale } from './contactStrength';
 import { BACK_Z, box, place, type ArenaMaterials } from './arenaKit';
 import { seatsOnBenches, VOTER_COLORS, type BenchRow } from './crowdLayout';
 import { buildCrowd } from './crowdView';
@@ -120,7 +121,7 @@ function addDesks(group: THREE.Group, m: ArenaMaterials): void {
     { id: STORE_DESK, x: side * DESK_X, y: 0, z: DESK_Z, turn: -side * Math.PI / HALF },
     { id: STORE_CHAIR, x: side * (DESK_X + CHAIR_BACK), y: 0, z: DESK_Z, turn: side * Math.PI / HALF },
   ]);
-  placeStoreProps(group, placements, null);
+  placeStoreProps(group, placements, null, contactShadeScale(ArenaKind.PollingStation));
 }
 
 /** Builds the hall's set pieces into the arena group. */
