@@ -16,9 +16,9 @@ export interface PropFootprint {
 }
 
 /** Blob radius as a share of the footprint's short half-side: past the edges, so the shade fades out round the prop. */
-export const PROP_SHADE_REACH = 1.45;
+export const PROP_SHADE_REACH = 1.6;
 /** Darkness at a blob's core: firm enough to seat a prop on a dark floor, short of a hole in it. */
-export const PROP_SHADE_STRENGTH = 0.7;
+export const PROP_SHADE_STRENGTH = 0.85;
 /** Props narrower than this on both sides (meters) cast no shade: papers, cups and cables. */
 export const MIN_SHADED_SIZE = 0.2;
 /** At most this many blobs per prop, so a long railing stays a handful of instances. */

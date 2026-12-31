@@ -6,9 +6,9 @@
  */
 
 /** Darkness at the core of the fighter's contact shadow. */
-export const BLOB_CORE_ALPHA = 0.78;
+export const BLOB_CORE_ALPHA = 0.9;
 /** Share of the radius that keeps the full core darkness, right under the feet. */
-export const BLOB_CORE_SHARE = 0.22;
+export const BLOB_CORE_SHARE = 0.3;
 /** Rings of vertices between the centre and the rim, so the smooth falloff is not flattened into a cone. */
 export const BLOB_RINGS = 5;
 

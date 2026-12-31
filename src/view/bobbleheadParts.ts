@@ -60,7 +60,7 @@ const MARKER_FLATTEN = 0.3;
 const MARKER_SIDES_ONE = 3;
 const MARKER_SIDES_TWO = 4;
 /** The soft contact shadow disc under each fighter, meters and segments. */
-const SHADOW_RADIUS = 0.62;
+const SHADOW_RADIUS = 0.72;
 const SHADOW_SEGMENTS = 24;
 
 /** RGBA per vertex, and XYZ per position. */

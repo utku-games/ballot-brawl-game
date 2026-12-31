@@ -10,8 +10,9 @@ All notable changes to this project are documented here. The format follows
 - Ultra tier: toon bands blend their edges over a narrow smoothstep on a fine, linearly filtered ramp instead of
   stepping per texel, so band edges on curved bodies no longer stair-step; bands keep their levels and places
   (`src/view/smoothBands.ts`, used by `src/view/toonMaterials.ts`).
-- The fighter contact shadow disc holds a firmer core under the feet and eases out along a smoothstep over five
-  rings, instead of a faint linear cone (`src/view/blobShade.ts`).
+- The fighter contact shadow disc is wider (0.72 m) and holds a dark core (0.9) over its inner 30% before easing out
+  along a smoothstep over five rings, instead of a faint linear cone (`src/view/blobShade.ts`); it draws after the
+  hit sparks and dust, so a hit's glow no longer washes out the shadow under the fighter being hit.
 
 ### Added
 
