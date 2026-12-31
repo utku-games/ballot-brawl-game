@@ -142,7 +142,7 @@ export class KitCrowd {
   private placed(layer: Readonly<Layer>, index: number, pose: ReturnType<typeof spectatorPose>): THREE.Matrix4 {
     const seat = this.seats[index];
     this.tilt.setFromEuler(this.euler.set(pose.pitch, 0, pose.roll));
-    this.body.setFromAxisAngle(this.vertical, seat.look.turn).multiply(this.tilt);
+    this.body.setFromAxisAngle(this.vertical, seat.look.turn + pose.bodyTurn).multiply(this.tilt);
     this.position.set(pose.x, pose.y, pose.z);
     if (layer.onHead) {
       this.up.set(0, pose.neck, 0).applyQuaternion(this.body);
