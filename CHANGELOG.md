@@ -5,6 +5,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.44.0] - 2026-12-31
+
+Blind review (three reviewers, balanced pairs with sides swapped, mapped through the key): the crowd changes won
+36 to 0 (each reviewer 12 after, 0 before, 4 ties), every swapped copy agreed and no reviewer saw a glitch. Open
+follow-up: crowd faces are still small, flat and featureless, and seated spectators share one pose.
+
 ### Changed
 
 - The crowd reads as people instead of mannequins: everyone sways on their own phase, heads follow the middle of the
