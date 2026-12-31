@@ -5,6 +5,37 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.46.0] - 2026-12-31
+
+Blind review (three reviewers, stacked pairs with version 1 on top and 2 below, each shot twice with the order
+swapped, mapped through the key): the new crowd won 32 to 16. Two reviewers picked it on all 16 pairs (mixed poses
+beat rows of identical two-arm raises); one picked the old crowd on all 16 (more energy); every swapped copy agreed.
+Open follow-up: the calm crowd reads lower in energy; more single-arm and wave cheers may serve better than resting
+arms.
+
+### Changed
+
+- The stands sit in more ways: seated spectators can fold their arms, sit forward with their hands by their knees,
+  cheer with one fist or wave, besides the upright, heavy-build and clapping bodies (spectator kit 1.3.0 from
+  utku-models). Habitual cheerers rest their arms on their own slow cycle while the crowd is calm, so a front row never
+  holds the same both-arms-up pose in step; once the crowd is excited (0.2 and up) everyone's arms stay up
+  (`src/view/spectatorBodies.ts`, `src/view/crowdMotion.ts`, `src/view/spectatorKit.ts`).
+- Store pin utku-assets v0.36.0 to v0.44.0 (`store-assets.json`): only `brawl-spectator-kit` changes, 1.2.0 to 1.3.0
+  (utku-models 0.48.0). Its triangle budget rose from 16000 to 22000 (21184 now) for the four new bodies; the crowd
+  still draws one body per spectator, so the cost per person is unchanged.
+- Neighbours on a row no longer merge: jitter along the bench is smaller (0.14 of the spacing), two people never sit
+  closer than 0.9 of the spacing (`spacedX`), the Polling Station stand spaces its seats 0.7 m apart (was 0.62), and a
+  chatting spectator turns and leans less toward their neighbour (`src/view/crowdLayout.ts`,
+  `src/view/pollingStationSet.ts`, `src/view/seatedPosture.ts`).
+
+### Performance
+
+- On WebGL every body shape of the crowd shares one batched mesh per paint role (`THREE.BatchedMesh`, one multi-draw
+  call each), so new body shapes add no draw calls: Chamber intro 132 to 96, Polling Station 147 to 111, kick hit 132
+  to 96 draw calls at 1280x720 (still frames), 120 fps capped before and after (frame p95 about 9 to 10 ms). The opt-in WebGPU renderer has no multi-draw, so it
+  keeps one instanced mesh per body node and role (Chamber intro 125 to 161 draw calls there)
+  (`src/view/crowdKitView.ts`, `src/view/arenaModels.ts`).
+
 ## [0.45.0] - 2026-12-31
 
 Blind review (three reviewers, balanced pairs with sides swapped, mapped through the key): the seated postures won

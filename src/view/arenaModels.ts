@@ -175,7 +175,8 @@ export function disposeArena(group: THREE.Group): void {
     const inStore = shared || o.userData[SHARED_FLAG] === true;
     if (o instanceof THREE.Mesh) {
       const material = o.material as THREE.Material;
-      if (!inStore) o.geometry.dispose();
+      if (o instanceof THREE.BatchedMesh) o.dispose();
+      else if (!inStore) o.geometry.dispose();
       if (!inStore || material.userData[OWN_MATERIAL_FLAG] === true) materials.add(material);
     }
     for (const child of o.children) visit(child, inStore);

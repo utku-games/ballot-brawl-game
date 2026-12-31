@@ -1,7 +1,7 @@
 /**
  * Holds the spectator kit (brawl-spectator-kit from utku-assets) and loads it once from the store.
  * Each node's surfaces are merged per paint role into one geometry in the node's own frame, ready to instance:
- * seated and standing bodies (calm, clapping or cheering; average or heavy build; a long coat; jackets open over a shirt on some), a head with a simple face, two hair styles and a hat.
+ * seated and standing bodies (calm, arms folded, leaning on the knees, clapping, waving or cheering with one or both fists; average or heavy build; a long coat; jackets open over a shirt on some), a head with a simple face, two hair styles and a hat.
  * Until it has loaded, or where no store exists (tests, a missing fetch), crowds stay the primitive capsule crowd.
  */
 import * as THREE from 'three';
@@ -26,6 +26,11 @@ export enum SpectatorNode {
   StandingCoat = 'spectator_standing_coat',
   StandingClap = 'spectator_standing_clap',
   StandingPoint = 'spectator_standing_point',
+  /** Kit 1.3.0 and later: arms folded, leaning on the knees, a seated one-armed cheer and a seated wave. */
+  SeatedFolded = 'spectator_seated_folded',
+  SeatedKnees = 'spectator_seated_knees',
+  SeatedPoint = 'spectator_seated_point',
+  SeatedWave = 'spectator_seated_wave',
 }
 
 export enum SpectatorRole {
