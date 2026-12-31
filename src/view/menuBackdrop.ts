@@ -8,6 +8,9 @@ import { ARENA_STYLES, type ArenaKind } from './arenaKinds';
 import { buildArena, disposeArena, type ArenaScene } from './arenaModels';
 import { useArenaEnvironment } from './renderLook';
 
+/** The menu crowd watches the empty middle of the arena. */
+const ARENA_CENTRE = { x: 0, z: 0 } as const;
+
 const ORBIT_RADIUS = 13;
 const ORBIT_HEIGHT = 5.5;
 const ORBIT_RATE = 0.08;
@@ -43,7 +46,7 @@ export class MenuBackdrop {
     const angle = Math.sin(this.time * ORBIT_RATE) * ORBIT_SWING;
     this.view.camera.position.set(Math.sin(angle) * ORBIT_RADIUS, ORBIT_HEIGHT, Math.cos(angle) * ORBIT_RADIUS);
     this.view.camera.lookAt(0, LOOK_HEIGHT, 0);
-    this.arena?.animate(this.time);
+    this.arena?.animate(this.time, ARENA_CENTRE);
     this.view.render(dt);
   }
 }

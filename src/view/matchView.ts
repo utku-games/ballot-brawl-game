@@ -34,6 +34,7 @@ import { HAZARD_SOURCE } from '../fight/hazards';
 import { useArenaEnvironment } from './renderLook';
 import { contactShadeScale } from './contactStrength';
 import { spreadCards } from './cardSpread';
+import { fightFocus } from './crowdMotion';
 import type { PlayerMarker } from './playerMarker';
 
 /** Scratch vectors for the head-card spread. */
@@ -148,7 +149,7 @@ export class MatchView {
     this.stars.update(dt, cameraQuat);
     this.projectiles.update(prev.projectiles, cur.projectiles, alpha, time);
     this.extras.update(cur.items, cur.hazards, time);
-    this.arena.animate(time);
+    this.arena.animate(time, fightFocus(framed));
     this.time = time;
     this.view.render(dt);
   }

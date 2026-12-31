@@ -59,7 +59,7 @@ describe('market textures', () => {
 describe('The Trading Floor set', () => {
   it('keeps every piece off the fighting floor and every paper slip lying on the floor', () => {
     const scene = buildArena(ArenaKind.TradingFloor);
-    scene.animate(0);
+    scene.animate(0, null);
     scene.group.updateMatrixWorld(true);
     const floorBox = new THREE.Box3(new THREE.Vector3(-ARENA_HALF_WIDTH, 0.03, -ARENA_HALF_DEPTH), new THREE.Vector3(ARENA_HALF_WIDTH, 50, ARENA_HALF_DEPTH));
     floorBox.expandByScalar(-EDGE_TOLERANCE);
@@ -79,9 +79,9 @@ describe('The Trading Floor set', () => {
   it('scrolls the ticker over time', () => {
     const scene = buildArena(ArenaKind.TradingFloor);
     const ticker = screens(scene.group).map((m) => (m.material as THREE.MeshStandardMaterial).emissiveMap).find((t) => t?.wrapS === THREE.RepeatWrapping);
-    scene.animate(1);
+    scene.animate(1, null);
     const offset = ticker?.offset.x;
-    scene.animate(2);
+    scene.animate(2, null);
     expect(ticker?.offset.x).not.toBe(offset);
     disposeArena(scene.group);
   });
@@ -99,7 +99,7 @@ describe('The Trading Floor set', () => {
     for (const kind of [ArenaKind.Parliament, ArenaKind.Museum, ArenaKind.Studio, ArenaKind.Rooftop]) {
       const scene = buildArena(kind);
       const before = JSON.stringify(scene.group.toJSON().object);
-      scene.animate(5);
+      scene.animate(5, null);
       expect(JSON.stringify(scene.group.toJSON().object)).toBe(before);
       expect(screens(scene.group)).toEqual([]);
       disposeArena(scene.group);
