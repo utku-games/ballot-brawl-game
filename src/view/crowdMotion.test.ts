@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { seatsOnBenches, standingCrowd, SUIT_COLORS } from './crowdLayout';
 import { POSTURE_SHAPES, RISE_PITCH } from './seatedPosture';
 import {
-  CHEER_ONSET_MIN, CHEER_ONSET_SPAN, cheerOnset, EXCITE_DECAY, EXCITED_PITCH, fightFocus, LOOK_AMOUNT, MAX_WATCH_TURN, nextExcitement, spectatorPose,
+  ARM_REST_SHARE, ARM_REST_UNTIL, armsResting, CHEER_ONSET_MIN, CHEER_ONSET_SPAN, cheerOnset, EXCITE_DECAY, EXCITED_PITCH, fightFocus, LOOK_AMOUNT, MAX_WATCH_TURN, nextExcitement, spectatorPose,
   SWAY_ROLL, watchTurn,
 } from './crowdMotion';
 
@@ -84,9 +84,23 @@ describe('watching the fight', () => {
 describe('arms up and body sway', () => {
   it('keeps calm people calm at rest and puts every arm up at full excitement', () => {
     for (const seat of benches) {
-      expect(spectatorPose(seat, 0, 0, null).cheering).toBe(seat.look.cheer);
+      expect(spectatorPose(seat, 0, 0, null).cheering).toBe(seat.look.cheer && !armsResting(seat, 0, 0));
       expect(spectatorPose(seat, 0, 1, null).cheering).toBe(true);
     }
+  });
+
+  it('lets habitual cheerers rest their arms out of step while calm, and never once the crowd is excited', () => {
+    const cheerers = benches.filter((s) => s.look.cheer);
+    const resting = (t: number): number => cheerers.filter((s) => armsResting(s, t, 0)).length;
+    for (const t of [0, 3, 7]) {
+      expect(resting(t)).toBeGreaterThan(0);
+      expect(resting(t)).toBeLessThan(cheerers.length);
+    }
+    for (const s of cheerers) expect(armsResting(s, 0, ARM_REST_UNTIL)).toBe(false);
+    const seat = cheerers[0]!;
+    const samples = Array.from({ length: 400 }, (_, i) => armsResting(seat, i * 0.1, 0)).filter(Boolean).length / 400;
+    expect(samples).toBeGreaterThan(ARM_REST_SHARE - 0.1);
+    expect(samples).toBeLessThan(ARM_REST_SHARE + 0.1);
   });
 
   it('raises arms one after another as excitement grows', () => {

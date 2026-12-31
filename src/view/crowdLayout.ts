@@ -49,11 +49,14 @@ export function standingCrowd(rows: readonly StandingRow[]): Seat[] {
   const seats: Seat[] = [];
   for (const row of rows) {
     const count = Math.floor((row.x1 - row.x0) / row.spacing) + 1;
+    let previous = -Infinity;
     for (let i = 0; i < count; i += 1) {
       const id = row.seed * STANDING_SEED_STRIDE + i;
       if (hash2(id, STREAM_EMPTY) < EMPTY_SHARE) continue;
+      const x = spacedX(row.x0 + i * row.spacing + (hash2(id, STREAM_JITTER) - CENTER) * row.spacing * JITTER, previous, row.spacing);
+      previous = x;
       seats.push({
-        x: row.x0 + i * row.spacing + (hash2(id, STREAM_JITTER) - CENTER) * row.spacing * JITTER,
+        x,
         y: row.y,
         z: row.z + (hash2(id, STREAM_DEPTH) - CENTER) * row.spacing * JITTER,
         suit: pick(CASUAL_COLORS, hash2(id, STREAM_SUIT)),
@@ -81,7 +84,9 @@ export const EMPTY_SHARE = 0.15;
 /** Largest sideways lean, radians. */
 export const MAX_LEAN = 0.12;
 /** Largest offset along the bench from the even seat spacing, as a share of the spacing. */
-const JITTER = 0.25;
+const JITTER = 0.14;
+/** Closest two neighbours on a row may sit, as a share of the spacing: jitter never lets shoulders and heads merge. */
+export const MIN_GAP_SHARE = 0.9;
 const CENTER = 0.5;
 const TWICE = 2;
 /** Separate hash streams for each choice, so suit, skin and lean do not move together. */
@@ -94,6 +99,11 @@ const STREAM_DEPTH = 79;
 /** Ids of standing rows start this far apart, so they never share people with the benches or each other. */
 const STANDING_SEED_STRIDE = 1000;
 
+/** `x` moved right, if needed, to stay at least MIN_GAP_SHARE of `spacing` from the previous person on the row. */
+export function spacedX(x: number, previous: number, spacing: number): number {
+  return Math.max(x, previous + spacing * MIN_GAP_SHARE);
+}
+
 function pick<T>(list: readonly T[], value: number): T {
   return list[Math.min(list.length - 1, Math.floor(value * list.length))] as T;
 }
@@ -103,11 +113,13 @@ export function seatsOnBenches(rows: readonly BenchRow[], halfWidth: number, spa
   const seats: Seat[] = [];
   const count = Math.floor((halfWidth * TWICE) / spacing) + 1;
   rows.forEach((row, r) => {
+    let previous = -Infinity;
     for (let i = 0; i < count; i += 1) {
       const id = r * count + i;
       if (hash2(id, STREAM_EMPTY) < EMPTY_SHARE) continue;
-      const x = -halfWidth + i * spacing + (hash2(id, STREAM_JITTER) - CENTER) * spacing * JITTER;
+      const x = spacedX(-halfWidth + i * spacing + (hash2(id, STREAM_JITTER) - CENTER) * spacing * JITTER, previous, spacing);
       if (gaps.some((g) => g.row === r && x >= g.x0 && x <= g.x1)) continue;
+      previous = x;
       seats.push({
         x,
         y: row.top,
