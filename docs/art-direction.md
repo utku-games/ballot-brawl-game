@@ -62,8 +62,9 @@ owner's machine (gaming-hq `references/ballot-brawl/`) and never enter this repo
 - **Stages are painted sets.** Each arena gets a painted far layer (sky and skyline cards), a dressed mid layer with
   its spectators, and near props at the frame edges below the fighters' heads. The floor has real surface detail and
   wear. No empty floor beyond the fight area and no plain boxes standing in as props.
-- **Spectators react.** Crowd figures vary in pose, height, build and colour, idle with small offsets, cheer on big
-  hits and jump on a knockout.
+- **Spectators react.** Crowd figures vary in pose, height, build and colour, idle with small offsets and their own
+  weight-shifting sway, keep half an eye on the fight and turn their heads to it as it heats up, throw their arms up
+  one after another on big hits, lean in, and jump on a knockout.
 - **Arcade effects.** Hits read at a glance: sparks and impact stars in the hitter's team colour, a short impact
   freeze, dust on landing, speed lines on charge moves, outlined projectile specials with a core, aura and wake, and
   confetti and paper bursts on knockouts. Slapstick only, never blood or gore.
