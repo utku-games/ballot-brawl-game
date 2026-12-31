@@ -5,6 +5,30 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.43.0] - 2026-12-31
+
+Blind review (three reviewers, balanced pairs with sides swapped, mapped through the key): round 2 won the full
+frames 14-0, 13-0 and about 12-2 and the 2x feet crops 14-2 and 13-0 (ties only where no floor is in frame);
+round 3, with the dark-floor cap, won 20 to 4 on the trading floor and rooftop (two reviewers 8-0 with every swapped
+copy agreeing, one 4-4), and no reviewer called a shadow too heavy or a hole. Round 1 (the subtler first pass) was null.
+
+### Changed
+
+- Ultra tier: toon bands blend their edges over a narrow smoothstep on a fine, linearly filtered ramp instead of
+  stepping per texel, so band edges on curved bodies no longer stair-step; bands keep their levels and places
+  (`src/view/smoothBands.ts`, used by `src/view/toonMaterials.ts`).
+- The fighter contact shadow disc is wider (0.72 m) and holds a dark core (0.9) over its inner 30% before easing out
+  along a smoothstep over five rings, instead of a faint linear cone (`src/view/blobShade.ts`); it draws after the
+  hit sparks and dust, so a hit's glow no longer washes out the shadow under the fighter being hit.
+- Contact shade is scaled per arena (`src/view/contactStrength.ts`): full on the wood, tile and marble floors, and
+  capped near 56% darkening on the dark trading floor, the studio and the dusk-lit rooftop, where full strength read as
+  a black hole in the floor.
+
+### Added
+
+- Ultra tier: soft contact shade under the store props (trading desks and chairs, polling booths, rooftop pieces),
+  a row of blobs along long footprints, in the ink's plum, as one instanced draw per arena (`src/view/propContact.ts`).
+
 ## [0.42.0] - 2026-12-30
 
 ### Added

@@ -8,7 +8,8 @@
  */
 import * as THREE from 'three';
 import { ARENA_HALF_DEPTH, ARENA_HALF_WIDTH } from '../core/arena';
-import type { ArenaStyle } from './arenaKinds';
+import { ArenaKind, type ArenaStyle } from './arenaKinds';
+import { contactShadeScale } from './contactStrength';
 import type { ArenaMaterials } from './arenaKit';
 import { BoxBatch } from './boxBatch';
 import type { WearSpec } from './floorWear';
@@ -177,7 +178,7 @@ export function buildRooftopSet(group: THREE.Group, _style: ArenaStyle, m: Arena
   addBuilding(batch, m, -TERRACE_HALF_WIDTH, TERRACE_HALF_WIDTH, TERRACE_FRONT_Z - TERRACE_DEPTH, TERRACE_FRONT_Z, TERRACE_TOP);
   batch.flush(group);
   group.add(buildCrowd(standingCrowd([...ONLOOKERS, ...TERRACE_CROWD])));
-  placeStoreProps(group, plantPlacements(), null);
+  placeStoreProps(group, plantPlacements(), null, contactShadeScale(ArenaKind.Rooftop));
   dressRooftop(group, {
     terraceTop: TERRACE_TOP, terraceFrontZ: TERRACE_FRONT_Z, terraceHalfWidth: TERRACE_HALF_WIDTH, parapet: PARAPET,
     sideTop: SIDE_ROOF_TOP, sideInnerX: SIDE_INNER_X, sideBackZ: BACK_FRONT_Z, sideFrontZ: SIDE_ROOF_FRONT,
