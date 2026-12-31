@@ -5,6 +5,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.43.0] - 2026-12-31
+
+Blind review (three reviewers, balanced pairs with sides swapped, mapped through the key): round 2 won the full
+frames 14-0, 13-0 and about 12-2 and the 2x feet crops 14-2 and 13-0 (ties only where no floor is in frame);
+round 3, with the dark-floor cap, won 20 to 4 on the trading floor and rooftop (two reviewers 8-0 with every swapped
+copy agreeing, one 4-4), and no reviewer called a shadow too heavy or a hole. Round 1 (the subtler first pass) was null.
+
 ### Changed
 
 - Ultra tier: toon bands blend their edges over a narrow smoothstep on a fine, linearly filtered ramp instead of
