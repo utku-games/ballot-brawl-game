@@ -12,6 +12,7 @@ import { addPanelling, addSconces, addSpeakerChair, addWindows } from './arenaDr
 import { seatsOnBenches, SUIT_COLORS, type BenchRow, type SeatGap } from './crowdLayout';
 import { buildCrowd, CROWD_KEY } from './crowdView';
 import type { KitCrowd } from './crowdKitView';
+import type { FloorFocus } from './crowdMotion';
 import { addBenchPanelling } from './benchPanels';
 import { buildGallerySet } from './gallerySet';
 import { addNearLayer } from './nearLayer';
@@ -128,7 +129,8 @@ const BUILDERS: Readonly<Record<ArenaKind, (group: THREE.Group, style: ArenaStyl
 /** A built arena: its scenery, the per-frame animation of its moving set pieces and crowd, and the crowd's reactions. */
 export interface ArenaScene {
   readonly group: THREE.Group;
-  animate(time: number): void;
+  /** Moves the set pieces and crowd to `time`; the crowd watches the fight at `focus` (null: nothing to watch). */
+  animate(time: number, focus: Readonly<FloorFocus> | null): void;
   /** Excites the crowd: about 0.3 for a hit, 1 for a knockout. */
   excite(amount: number): void;
 }
@@ -154,9 +156,9 @@ export function buildArena(kind: ArenaKind): ArenaScene {
   group.traverse((o) => { if (o.name === CROWD_KEY) crowdGroups.push(o); });
   return {
     group,
-    animate: (time) => {
+    animate: (time, focus) => {
       animateSet(time);
-      for (const crowd of kitCrowds(crowdGroups)) crowd.animate(time);
+      for (const crowd of kitCrowds(crowdGroups)) crowd.animate(time, focus);
     },
     excite: (amount) => { for (const crowd of kitCrowds(crowdGroups)) crowd.excite(amount); },
   };

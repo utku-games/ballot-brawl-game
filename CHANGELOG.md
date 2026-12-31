@@ -5,6 +5,21 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.44.0] - 2026-12-31
+
+Blind review (three reviewers, balanced pairs with sides swapped, mapped through the key): the crowd changes won
+36 to 0 (each reviewer 12 after, 0 before, 4 ties), every swapped copy agreed and no reviewer saw a glitch. Open
+follow-up: crowd faces are still small, flat and featureless, and seated spectators share one pose.
+
+### Changed
+
+- The crowd reads as people instead of mannequins: everyone sways on their own phase, heads follow the middle of the
+  fight (half their turn when calm, all of it when excited, at most 0.8 rad past the body's turn), big hits make calm
+  spectators throw their arms up one after another (each at their own excitement onset between 0.25 and 0.75) and lean
+  in, and faces are drawn in skin darkened to 0.3 instead of 0.45 so eyes and mouths read from the fight camera.
+  Arms up swaps each spectator to their cheer body, which is an instanced layer drawn in the same pass, so the draw
+  calls stay within two of 0.43.0 per arena (`src/view/crowdMotion.ts`, `src/view/crowdKitView.ts`).
+
 ## [0.43.0] - 2026-12-31
 
 Blind review (three reviewers, balanced pairs with sides swapped, mapped through the key): round 2 won the full
