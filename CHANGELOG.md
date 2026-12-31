@@ -13,6 +13,9 @@ All notable changes to this project are documented here. The format follows
 - The fighter contact shadow disc is wider (0.72 m) and holds a dark core (0.9) over its inner 30% before easing out
   along a smoothstep over five rings, instead of a faint linear cone (`src/view/blobShade.ts`); it draws after the
   hit sparks and dust, so a hit's glow no longer washes out the shadow under the fighter being hit.
+- Contact shade is scaled per arena (`src/view/contactStrength.ts`): full on the wood, tile and marble floors, and
+  capped near 56% darkening on the dark trading floor, the studio and the dusk-lit rooftop, where full strength read as
+  a black hole in the floor.
 
 ### Added
 

@@ -58,7 +58,7 @@ export function storePropsAvailable(): boolean {
   return typeof window !== 'undefined' && typeof window.fetch === 'function' && !import.meta.env.VITEST;
 }
 
-async function place(group: THREE.Group, placements: readonly PropPlacement[], decorate: PropDecorator | null): Promise<void> {
+async function place(group: THREE.Group, placements: readonly PropPlacement[], decorate: PropDecorator | null, shadeScale: number): Promise<void> {
   const lib = await storeLibrary();
   const holder = new THREE.Group();
   holder.name = STORE_PROPS_GROUP;
@@ -74,7 +74,7 @@ async function place(group: THREE.Group, placements: readonly PropPlacement[], d
     holder.add(model.root);
   }
   if (group.userData[DISPOSED_FLAG]) return;
-  if (activeLookTier() === 'ultra') addPropShade(group, holder);
+  if (activeLookTier() === 'ultra') addPropShade(group, holder, shadeScale);
   group.add(holder);
 }
 
@@ -88,20 +88,26 @@ function footprints(holder: THREE.Group): PropFootprint[] {
   });
 }
 
-/** Adds one instanced set of contact blobs under the placed props to the arena group, which frees it with the arena. */
-function addPropShade(group: THREE.Group, holder: THREE.Group): void {
+/**
+ * Adds one instanced set of contact blobs under the placed props to the arena group, which frees it with the arena;
+ * `shadeScale` is the arena's contact shade scale (contactStrength.ts), lower on dark floors.
+ */
+function addPropShade(group: THREE.Group, holder: THREE.Group, shadeScale: number): void {
   const feet = footprints(holder);
-  const blobs = feet.flatMap(footprintBlobs);
+  const blobs = feet.flatMap(footprintBlobs).map((b) => ({ ...b, strength: b.strength * shadeScale }));
   if (blobs.length === 0) return;
   const shade = new ContactShadows(blobs, 0, (x, z) => footprintGround(feet, x, z, FLOOR_Y), PROP_SHADE_COLOR);
   shade.mesh.name = PROP_SHADE_NAME;
   group.add(shade.mesh);
 }
 
-/** Adds the placements to `group` once their files have loaded; `decorate` may restyle each copy. */
-export function placeStoreProps(group: THREE.Group, placements: readonly PropPlacement[], decorate: PropDecorator | null): void {
+/**
+ * Adds the placements to `group` once their files have loaded; `decorate` may restyle each copy, and `shadeScale`
+ * (the arena's contactShadeScale) sets how dark the ultra tier's contact shade under them gets.
+ */
+export function placeStoreProps(group: THREE.Group, placements: readonly PropPlacement[], decorate: PropDecorator | null, shadeScale: number): void {
   if (!storePropsAvailable() || placements.length === 0) return;
-  void place(group, placements, decorate);
+  void place(group, placements, decorate, shadeScale);
 }
 
 /** Replaces every material called `name` in a placed copy, marking the new one as the arena's to free. */

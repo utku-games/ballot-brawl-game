@@ -21,6 +21,8 @@ import { placeStoreProps, storePropsAvailable, swapMaterial, type PropPlacement 
 import { standingCrowd, type StandingRow } from './crowdLayout';
 import { buildCrowd } from './crowdView';
 import { buildDeskTops } from './deskTops';
+import { ArenaKind } from './arenaKinds';
+import { contactShadeScale } from './contactStrength';
 
 const HALF = 2;
 /** Front face of the back wall (the wall box is 0.5 m deep, centred 1 m behind BACK_Z). */
@@ -195,7 +197,7 @@ function addStoreDesks(group: THREE.Group): void {
   placeStoreProps(group, placements, (id, root, index) => {
     if (id !== STORE_DESK) return;
     swapMaterial(root, SCREEN_MATERIAL, screenMaterial(monitorTexture(candleSeries(MONITOR_SEED_BASE + index, MONITOR_CANDLES))));
-  });
+  }, contactShadeScale(ArenaKind.TradingFloor));
   group.add(buildDeskTops(STORE_DESK_XS, DESK_Z));
 }
 

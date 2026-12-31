@@ -32,6 +32,7 @@ import { ProjectileView } from './projectileView';
 import { ExtrasView } from './extrasView';
 import { HAZARD_SOURCE } from '../fight/hazards';
 import { useArenaEnvironment } from './renderLook';
+import { contactShadeScale } from './contactStrength';
 import { spreadCards } from './cardSpread';
 import type { PlayerMarker } from './playerMarker';
 
@@ -86,6 +87,7 @@ export class MatchView {
     for (const f of state.fighters) {
       const def = fighterById(f.fighterId);
       const fv = new FighterView(def, toneOf(def.id), faceTexture(def.id), creditFor(def.id), teamMarker(f.team), f.profile.sizeScale);
+      (fv.rig.shadow.material as THREE.MeshBasicMaterial).opacity = contactShadeScale(arena);
       this.fighters.set(f.slotId, fv);
       view.scene.add(fv.rig.root);
     }
