@@ -38,7 +38,7 @@ export const POSTURE_SHAPES: Readonly<Record<SeatedPosture, PostureShape>> = {
   [SeatedPosture.LeanBack]: { pitch: -0.3, sitBack: 0.08, drop: 0.03, roll: 0.04, rock: 0.02, chat: 0, turn: 0 },
   [SeatedPosture.LeanIn]: { pitch: 0.48, sitBack: -0.1, drop: 0, roll: 0, rock: 0.06, chat: 0, turn: 0 },
   [SeatedPosture.Slouch]: { pitch: -0.14, sitBack: 0.05, drop: 0.06, roll: 0.24, rock: 0.02, chat: 0, turn: 0.15 },
-  [SeatedPosture.Chat]: { pitch: 0.12, sitBack: 0, drop: 0, roll: 0.1, rock: 0.04, chat: 0.55, turn: 0.5 },
+  [SeatedPosture.Chat]: { pitch: 0.12, sitBack: 0, drop: 0, roll: 0.03, rock: 0.04, chat: 0.6, turn: 0.35 },
 };
 
 /** Rate of the calm posture rock, radians per second. */

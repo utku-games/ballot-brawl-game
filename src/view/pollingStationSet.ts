@@ -29,7 +29,7 @@ const CURTAIN_DROP = 1.4;
 const STAND_STEP = 0.55;
 const STAND_DEPTH = 0.9;
 const STAND_ROWS: readonly BenchRow[] = [0, 1].map((r) => ({ top: STAND_STEP * (r + 1), z: BACK_Z + 1.3 - r * STAND_DEPTH }));
-const SEAT_SPACING = 0.62;
+const SEAT_SPACING = 0.7;
 /** Half the stand's width: it fills the back right up to the inner booths, and the bench overhang past its last seat. */
 const STAND_HALF_WIDTH = 6.1;
 const STAND_OVERHANG = 0.1;

@@ -3,6 +3,7 @@
  * from their seat, look, the crowd's excitement and the point the fight is at.
  * Everyone idles with a small bob and sway on their own phase and keeps half an eye on the fight; a big hit excites the crowd so calm spectators bounce,
  * cheering ones jump, people throw their arms up one after another, lean in and every head follows the fighters.
+ * Habitual cheerers rest their arms on their own slow cycle while the crowd is calm, so a row of them never holds one pose in step.
  * Seated people also keep their own posture (seatedPosture.ts) and rise off the bench on big hits; the excitement fades over a couple of seconds and is clamped between 0 and 1.
  */
 import type { Seat } from './crowdLayout';
@@ -45,6 +46,13 @@ const PITCH_MIN_SHARE = 0.5;
 /** Calm spectators throw their arms up once the excitement passes their own onset, between these levels. */
 export const CHEER_ONSET_MIN = 0.25;
 export const CHEER_ONSET_SPAN = 0.5;
+/** Habitual cheerers drop their arms for a rest on their own slow cycle while the crowd is calm, so a row of them never
+ * holds the same arms-up pose together: the cycle's rate (radians per second) and the share of it spent arms down. */
+export const ARM_REST_RATE = 0.42;
+export const ARM_REST_SHARE = 0.35;
+/** Excitement at or above which habitual cheerers keep their arms up without resting. */
+export const ARM_REST_UNTIL = 0.2;
+const ARM_REST_SALT = 2.3;
 /** Excitement lost per second. */
 export const EXCITE_DECAY = 0.6;
 const FULL_TURN = Math.PI * 2;
@@ -77,6 +85,13 @@ function share(phase: number): number {
   return v < 0 ? v + 1 : v;
 }
 
+/** True while habitual cheerer `seat` rests their arms at `time` with the crowd at `excitement`. */
+export function armsResting(seat: Readonly<Seat>, time: number, excitement: number): boolean {
+  if (excitement >= ARM_REST_UNTIL) return false;
+  const cycle = share(time * ARM_REST_RATE + seat.look.phase * ARM_REST_SALT);
+  return cycle < ARM_REST_SHARE;
+}
+
 /** The excitement at which spectator `seat` throws their arms up. */
 export function cheerOnset(seat: Readonly<Seat>): number {
   return CHEER_ONSET_MIN + share(seat.look.phase) * CHEER_ONSET_SPAN;
@@ -102,7 +117,7 @@ export function spectatorPose(seat: Readonly<Seat>, time: number, excitement: nu
   const headTurn = wander * LOOK_AMOUNT * (1 - watch) + (watchTurn(seat, focus) - sit.turn) * watch + sit.chat;
   const roll = seat.lean + Math.sin(time * SWAY_RATE + look.phase * SWAY_PHASE) * SWAY_ROLL + sit.roll;
   const pitch = EXCITED_PITCH * excitement * (PITCH_MIN_SHARE + (1 - PITCH_MIN_SHARE) * share(look.phase * SWAY_PHASE)) + sit.pitch;
-  const cheering = look.cheer || excitement >= cheerOnset(seat) || sit.rise > 0;
+  const cheering = (look.cheer && !armsResting(seat, time, excitement)) || excitement >= cheerOnset(seat) || sit.rise > 0;
   const z = seat.z - (seat.standing ? 0 : SIT_BACK + sit.sitBack);
   return { x: seat.x, y: seat.y + idle + hop + sit.lift, z, neck: base * look.height, headTurn, roll, pitch, bodyTurn: sit.turn, cheering };
 }

@@ -25,10 +25,12 @@ describe('spectatorBody', () => {
   });
 
   it('only cheering bodies raise a fist', () => {
-    const cheering = new Set([SpectatorNode.SeatedCheer, SpectatorNode.StandingCheer, SpectatorNode.StandingPoint]);
+    const cheering = new Set([SpectatorNode.SeatedCheer, SpectatorNode.SeatedPoint, SpectatorNode.SeatedWave, SpectatorNode.StandingCheer, SpectatorNode.StandingPoint]);
     for (const v of values) {
-      expect(cheering.has(spectatorBody(true, false, v))).toBe(false);
-      expect(cheering.has(spectatorBody(true, true, v))).toBe(true);
+      for (const standing of [true, false]) {
+        expect(cheering.has(spectatorBody(standing, false, v))).toBe(false);
+        expect(cheering.has(spectatorBody(standing, true, v))).toBe(true);
+      }
     }
   });
 
