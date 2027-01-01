@@ -5,6 +5,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Crowd faces keep their eyes, brows and mouths on dim stages and dark skin (`src/view/crowdKitView.ts`): the crowd's
+  dark floor (`CROWD_FLOOR` 0.16) lifted every face feature to the same grey as the two darkest skin tones, so features
+  vanished on them and read muddy in the Chamber. Face features now floor at `FACE_FEATURE_FLOOR` 0.05 and stay at
+  most half as bright as the skin on every tone; bodies, hair and hats keep the crowd floor. Draw calls unchanged.
+
 ## [0.48.0] - 2027-01-01
 
 Blind review (three reviewers, stacked pairs with version 1 on top and 2 below, each item twice with the order
