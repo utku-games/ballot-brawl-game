@@ -30,6 +30,9 @@ export const CROWD_HEAD_SCALE = 0.88;
 /** Faces are drawn in the spectator's own skin darkened to this share: dark enough that eyes and mouth read from the
  * fight camera, still a soft feature line instead of black dots. */
 export const FACE_SHADE = 0.3;
+/** Linear luminance floor for eyes, brows and mouths: far under CROWD_FLOOR, which would lift every feature to the
+ * same grey as the darkest skins and wash features out on dim stages such as the Chamber. */
+export const FACE_FEATURE_FLOOR = 0.05;
 const HAIR_NODES: Readonly<Record<HairStyle, SpectatorNode>> = {
   [HairStyle.Short]: SpectatorNode.HairShort,
   [HairStyle.Long]: SpectatorNode.HairLong,
@@ -98,9 +101,14 @@ function tint(seat: Readonly<Seat>, role: SpectatorRole, node: SpectatorNode, ou
   const hex = roleColor(seat, role, node);
   if (hex === null) return false;
   out.setHex(hex);
-  const [r, g, b] = liftDark([out.r, out.g, out.b], CROWD_FLOOR);
+  const [r, g, b] = liftDark([out.r, out.g, out.b], floorFor(role, node));
   out.setRGB(r, g, b);
   return true;
+}
+
+/** The luminance floor for a surface: face features keep their darkness, everything else stays off black. */
+export function floorFor(role: SpectatorRole, node: SpectatorNode): number {
+  return role === SpectatorRole.Shade && node === SpectatorNode.Head ? FACE_FEATURE_FLOOR : CROWD_FLOOR;
 }
 
 /** The skin darkened to FACE_SHADE, for eyes and mouth. */
