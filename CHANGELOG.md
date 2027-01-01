@@ -5,6 +5,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.47.0] - 2027-01-01
+
 Blind review (three reviewers, stacked pairs with version 1 on top and 2 below, each item twice with the order
 swapped, stills and 5-frame strips): the livelier calm crowd won 33 to 7 (9-3, 12-2, 12-2), and the strips agreed
 across both copies. A render-side face readability lift (lighter face bands, darker features, a skin fill on WebGL)
