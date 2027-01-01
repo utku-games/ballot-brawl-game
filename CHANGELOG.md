@@ -5,6 +5,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Crowd heads are drawn a touch larger (`CROWD_HEAD_SCALE` 0.8 to 0.88) so the clearer spectator faces of kit
+  1.4.0 read from the fight camera (`src/view/crowdKitView.ts`). Draw calls unchanged.
+
 ## [0.47.0] - 2027-01-01
 
 Blind review (three reviewers, stacked pairs with version 1 on top and 2 below, each item twice with the order
