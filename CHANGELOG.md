@@ -5,6 +5,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.49.0] - 2027-01-02
+
+Blind review (three reviewers, stacked pairs with version 1 on top and 2 below, each item twice with the order
+swapped, stills and 2x stand crops): the darker face features won 24 to 12 (each reviewer 8 to 4); the 2x stand crops
+went 17 of 18 to them and the Chamber crop 6 of 6. Full frames were mixed at low confidence.
+
 ### Fixed
 
 - Crowd faces keep their eyes, brows and mouths on dim stages and dark skin (`src/view/crowdKitView.ts`): the crowd's
