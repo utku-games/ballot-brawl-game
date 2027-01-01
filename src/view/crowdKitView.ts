@@ -17,6 +17,7 @@ import { CROWD_FACE_BANDS, CROWD_KIT_BANDS } from './surfaceLooks';
 import { createFighterMaterial } from './toonMaterials';
 import { liftDark } from './inkFloor';
 import { nodePorts } from './nodePorts';
+import { addFaceFill } from './crowdFaceFill';
 
 const WHITE = 0xffffff;
 /** Linear luminance crowd colours never fall below: a little above the fighters' ink floor, so a dark-suited crowd stays
@@ -87,11 +88,13 @@ function roleColor(seat: Readonly<Seat>, role: SpectatorRole, node: SpectatorNod
   }
 }
 
-/** The crowd material for a role: tinted per spectator, except shade (eyes, mouths, shoes) on bodies, hair and hats; face skin takes the lighter face bands. */
+/** The crowd material for a role: tinted per spectator, except shade (eyes, mouths, shoes) on bodies, hair and hats; face skin takes the lighter face bands and, on WebGL, a soft fill of its own colour. */
 function crowdMaterial(role: SpectatorRole, node: SpectatorNode): THREE.Material {
   const tinted = role !== SpectatorRole.Shade || node === SpectatorNode.Head;
   const face = node === SpectatorNode.Head && role === SpectatorRole.Skin;
-  return createFighterMaterial(tinted ? WHITE : SHADE_COLOR, face ? CROWD_FACE_BANDS : CROWD_KIT_BANDS);
+  const material = createFighterMaterial(tinted ? WHITE : SHADE_COLOR, face ? CROWD_FACE_BANDS : CROWD_KIT_BANDS);
+  if (face && nodePorts() === null) addFaceFill(material);
+  return material;
 }
 
 /** Writes spectator `seat`'s colour for `role` on `node` into `out`, lifted off black; false when the material keeps its own. */
