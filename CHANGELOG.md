@@ -5,6 +5,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.48.0] - 2027-01-01
+
+Blind review (three reviewers, stacked pairs with version 1 on top and 2 below, each item twice with the order
+swapped, stills and 2x stand crops): the clearer crowd faces won 16 to 8 with 12 ties; all three picked them on the
+Polling Station crop, while the Chamber stands leaned slightly to the old faces (a little muddier in shadow).
+
 ### Changed
 
 - Crowd heads are drawn a touch larger (`CROWD_HEAD_SCALE` 0.8 to 0.88) so the clearer spectator faces of kit
