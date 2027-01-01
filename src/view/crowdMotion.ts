@@ -4,9 +4,11 @@
  * Everyone idles with a small bob and sway on their own phase and keeps half an eye on the fight; a big hit excites the crowd so calm spectators bounce,
  * cheering ones jump, people throw their arms up one after another, lean in and every head follows the fighters.
  * Habitual cheerers rest their arms on their own slow cycle while the crowd is calm, so a row of them never holds one pose in step.
+ * A calm crowd is never still: now and then each person gives a short cheer of their own (crowdBursts.ts), so a few people react at any moment.
  * Seated people also keep their own posture (seatedPosture.ts) and rise off the bench on big hits; the excitement fades over a couple of seconds and is clamped between 0 and 1.
  */
 import type { Seat } from './crowdLayout';
+import { burstArmsUp, burstLevel } from './crowdBursts';
 import { seatedOffset, type SeatedOffset } from './seatedPosture';
 
 /** A point on the arena floor the crowd watches (the middle of the fight), in the crowd's own coordinates. */
@@ -21,7 +23,7 @@ export const STANDING_NECK = 1.42;
 /** Seated people sit toward the back of the bench, meters. */
 export const SIT_BACK = 0.12;
 /** Idle bob height and rate, and the extra lift at full excitement for calm and cheering spectators. */
-const IDLE_BOB = 0.012;
+export const IDLE_BOB = 0.018;
 const BOB_RATE = 2.2;
 const EXCITED_RATE = 9;
 const CALM_LIFT = 0.04;
@@ -33,7 +35,7 @@ const LOOK_RATE = 0.45;
 const LOOK_WOBBLE = 0.3;
 const LOOK_WOBBLE_RATE = 1.3;
 /** Share of the head turn that follows the fight while the crowd is calm; excitement raises it to all of it. */
-export const WATCH_SHARE = 0.55;
+export const WATCH_SHARE = 0.68;
 /** Largest head turn toward the fight on top of the body's own turn, radians, so nobody looks over a shoulder. */
 export const MAX_WATCH_TURN = 0.8;
 /** Idle sideways sway of the upper body, radians, and its rate, so people shift their weight instead of standing drilled. */
@@ -108,16 +110,17 @@ export function watchTurn(seat: Readonly<Seat>, focus: Readonly<FloorFocus> | nu
 /** The pose of one spectator at `time` with the crowd at `excitement` (0 calm, 1 wild) and the fight at `focus` (null: none). */
 export function spectatorPose(seat: Readonly<Seat>, time: number, excitement: number, focus: Readonly<FloorFocus> | null): SpectatorPose {
   const look = seat.look;
+  const own = Math.max(excitement, burstLevel(look.phase, time));
   const idle = Math.sin(time * BOB_RATE + look.phase) * IDLE_BOB;
-  const hop = Math.max(0, Math.sin(time * EXCITED_RATE + look.phase)) * excitement * (look.cheer ? CHEER_LIFT : CALM_LIFT);
+  const hop = Math.max(0, Math.sin(time * EXCITED_RATE + look.phase)) * own * (look.cheer ? CHEER_LIFT : CALM_LIFT);
   const base = seat.standing ? STANDING_NECK : SEATED_NECK;
   const wander = (Math.sin(time * LOOK_RATE + look.phase * 1.7) + Math.sin(time * LOOK_WOBBLE_RATE + look.phase) * LOOK_WOBBLE) / (1 + LOOK_WOBBLE);
-  const watch = WATCH_SHARE + (1 - WATCH_SHARE) * excitement;
+  const watch = WATCH_SHARE + (1 - WATCH_SHARE) * own;
   const sit = seat.standing ? NO_OFFSET : seatedOffset(look.phase, time, excitement);
   const headTurn = wander * LOOK_AMOUNT * (1 - watch) + (watchTurn(seat, focus) - sit.turn) * watch + sit.chat;
   const roll = seat.lean + Math.sin(time * SWAY_RATE + look.phase * SWAY_PHASE) * SWAY_ROLL + sit.roll;
-  const pitch = EXCITED_PITCH * excitement * (PITCH_MIN_SHARE + (1 - PITCH_MIN_SHARE) * share(look.phase * SWAY_PHASE)) + sit.pitch;
-  const cheering = (look.cheer && !armsResting(seat, time, excitement)) || excitement >= cheerOnset(seat) || sit.rise > 0;
+  const pitch = EXCITED_PITCH * own * (PITCH_MIN_SHARE + (1 - PITCH_MIN_SHARE) * share(look.phase * SWAY_PHASE)) + sit.pitch;
+  const cheering = (look.cheer && !armsResting(seat, time, excitement)) || excitement >= cheerOnset(seat) || sit.rise > 0 || burstArmsUp(look.phase, time);
   const z = seat.z - (seat.standing ? 0 : SIT_BACK + sit.sitBack);
   return { x: seat.x, y: seat.y + idle + hop + sit.lift, z, neck: base * look.height, headTurn, roll, pitch, bodyTurn: sit.turn, cheering };
 }
