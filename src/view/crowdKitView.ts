@@ -24,9 +24,9 @@ const WHITE = 0xffffff;
 const CROWD_FLOOR = 0.16;
 /** Eyes, mouths and shoes. */
 const SHADE_COLOR = 0x1a1410;
-/** Heads (with their hair and hats) drawn at this share of the kit's size: everyday proportions, so the crowd reads
- * as people behind the bobblehead fighters rather than more toys. */
-export const CROWD_HEAD_SCALE = 0.8;
+/** Heads (with their hair and hats) drawn at this share of the kit's size: near everyday proportions, a touch large
+ * so faces read from the fight camera, while the crowd still reads as people behind the bobblehead fighters. */
+export const CROWD_HEAD_SCALE = 0.88;
 /** Faces are drawn in the spectator's own skin darkened to this share: dark enough that eyes and mouth read from the
  * fight camera, still a soft feature line instead of black dots. */
 export const FACE_SHADE = 0.3;
