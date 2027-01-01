@@ -6,8 +6,9 @@
  */
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { seatsOnBenches, SUIT_COLORS } from './crowdLayout';
-import { bodyFor, CROWD_HEAD_SCALE, FACE_SHADE, faceShade, KitCrowd, nodesOf } from './crowdKitView';
+import { seatsOnBenches, SKIN_TONES, SUIT_COLORS } from './crowdLayout';
+import { liftDark, luminance } from './inkFloor';
+import { bodyFor, CROWD_HEAD_SCALE, FACE_SHADE, faceShade, floorFor, KitCrowd, nodesOf } from './crowdKitView';
 import { SpectatorNode, SpectatorRole, type SpectatorKit } from './spectatorKit';
 
 describe('kit crowd faces and heads', () => {
@@ -18,6 +19,21 @@ describe('kit crowd faces and heads', () => {
 
   it('keeps faces visible but softer than black', () => {
     expect(faceShade(0xf1c7a6)).toBeGreaterThan(0x202020);
+  });
+
+  it('keeps face features at most half as bright as the skin on every skin tone', () => {
+    const lifted = (hex: number, role: SpectatorRole): number => {
+      const c = new THREE.Color().setHex(hex);
+      return luminance(liftDark([c.r, c.g, c.b], floorFor(role, SpectatorNode.Head)));
+    };
+    for (const skin of SKIN_TONES) {
+      expect(lifted(faceShade(skin), SpectatorRole.Shade)).toBeLessThan(lifted(skin, SpectatorRole.Skin) / 2);
+    }
+  });
+
+  it('floors only head features low, other surfaces keep the crowd floor', () => {
+    expect(floorFor(SpectatorRole.Shade, SpectatorNode.Head)).toBeLessThan(floorFor(SpectatorRole.Skin, SpectatorNode.Head));
+    expect(floorFor(SpectatorRole.Shade, SpectatorNode.Hat)).toBe(floorFor(SpectatorRole.Skin, SpectatorNode.Head));
   });
 
   it('draws heads smaller than the kit size', () => {
