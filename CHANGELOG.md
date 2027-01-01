@@ -5,6 +5,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Dark-skinned spectators no longer look like they wear sunglasses (`src/view/crowdKitView.ts`): on the two darkest
+  skin tones, which sit at the crowd floor, eyes and brows at `FACE_FEATURE_FLOOR` merged into one dark band from the
+  fight camera. Their face features now floor at `DARK_SKIN_FEATURE_SHARE` 0.45 of the crowd floor, still under half
+  the skin; every other tone keeps 0.05. Draw calls unchanged, 120 fps holds.
+
 ## [0.49.0] - 2027-01-02
 
 Blind review (three reviewers, stacked pairs with version 1 on top and 2 below, each item twice with the order

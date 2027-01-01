@@ -8,7 +8,9 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { seatsOnBenches, SKIN_TONES, SUIT_COLORS } from './crowdLayout';
 import { liftDark, luminance } from './inkFloor';
-import { bodyFor, CROWD_HEAD_SCALE, FACE_SHADE, faceShade, floorFor, KitCrowd, nodesOf } from './crowdKitView';
+import {
+  bodyFor, CROWD_HEAD_SCALE, DARK_SKIN_FEATURE_SHARE, FACE_FEATURE_FLOOR, FACE_SHADE, faceShade, floorFor, KitCrowd, nodesOf,
+} from './crowdKitView';
 import { SpectatorNode, SpectatorRole, type SpectatorKit } from './spectatorKit';
 
 describe('kit crowd faces and heads', () => {
@@ -22,18 +24,27 @@ describe('kit crowd faces and heads', () => {
   });
 
   it('keeps face features at most half as bright as the skin on every skin tone', () => {
-    const lifted = (hex: number, role: SpectatorRole): number => {
+    const lifted = (hex: number, role: SpectatorRole, skin: number): number => {
       const c = new THREE.Color().setHex(hex);
-      return luminance(liftDark([c.r, c.g, c.b], floorFor(role, SpectatorNode.Head)));
+      return luminance(liftDark([c.r, c.g, c.b], floorFor(role, SpectatorNode.Head, skin)));
     };
     for (const skin of SKIN_TONES) {
-      expect(lifted(faceShade(skin), SpectatorRole.Shade)).toBeLessThan(lifted(skin, SpectatorRole.Skin) / 2);
+      expect(lifted(faceShade(skin), SpectatorRole.Shade, skin)).toBeLessThan(lifted(skin, SpectatorRole.Skin, skin) / 2);
     }
   });
 
   it('floors only head features low, other surfaces keep the crowd floor', () => {
-    expect(floorFor(SpectatorRole.Shade, SpectatorNode.Head)).toBeLessThan(floorFor(SpectatorRole.Skin, SpectatorNode.Head));
-    expect(floorFor(SpectatorRole.Shade, SpectatorNode.Hat)).toBe(floorFor(SpectatorRole.Skin, SpectatorNode.Head));
+    const skin = SKIN_TONES[0];
+    expect(floorFor(SpectatorRole.Shade, SpectatorNode.Head, skin)).toBeLessThan(floorFor(SpectatorRole.Skin, SpectatorNode.Head, skin));
+    expect(floorFor(SpectatorRole.Shade, SpectatorNode.Hat, skin)).toBe(floorFor(SpectatorRole.Skin, SpectatorNode.Head, skin));
+  });
+
+  it('softens face features on the two darkest skin tones only', () => {
+    const featureFloors = SKIN_TONES.map((skin) => floorFor(SpectatorRole.Shade, SpectatorNode.Head, skin));
+    const darkest = [...SKIN_TONES].sort((a, b) => a - b).slice(0, 2);
+    expect(featureFloors.filter((f) => f > FACE_FEATURE_FLOOR)).toHaveLength(2);
+    for (const skin of darkest) expect(floorFor(SpectatorRole.Shade, SpectatorNode.Head, skin)).toBeGreaterThan(FACE_FEATURE_FLOOR);
+    expect(DARK_SKIN_FEATURE_SHARE).toBeLessThan(0.5);
   });
 
   it('draws heads smaller than the kit size', () => {

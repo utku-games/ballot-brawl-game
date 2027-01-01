@@ -15,7 +15,7 @@ import { HairStyle } from './spectatorLooks';
 import { SpectatorNode, SpectatorRole, type SpectatorKit } from './spectatorKit';
 import { CROWD_KIT_BANDS } from './surfaceLooks';
 import { createFighterMaterial } from './toonMaterials';
-import { liftDark } from './inkFloor';
+import { liftDark, luminance } from './inkFloor';
 import { nodePorts } from './nodePorts';
 
 const WHITE = 0xffffff;
@@ -33,6 +33,13 @@ export const FACE_SHADE = 0.3;
 /** Linear luminance floor for eyes, brows and mouths: far under CROWD_FLOOR, which would lift every feature to the
  * same grey as the darkest skins and wash features out on dim stages such as the Chamber. */
 export const FACE_FEATURE_FLOOR = 0.05;
+/** On the darkest skins (at or near CROWD_FLOOR once lifted: the two darkest tones), face features floor at this share of the
+ * skin's lifted luminance instead: at FACE_FEATURE_FLOOR, eyes and brows merged into one dark band there, which read
+ * as sunglasses from the fight camera. Still under half the skin, so features keep reading. */
+export const DARK_SKIN_FEATURE_SHARE = 0.45;
+/** Skins whose own linear luminance is under this sit at or near CROWD_FLOOR and count as dark for their features;
+ * the next tone up is near 0.31, well clear. */
+const DARK_SKIN_LUMINANCE = 0.2;
 const HAIR_NODES: Readonly<Record<HairStyle, SpectatorNode>> = {
   [HairStyle.Short]: SpectatorNode.HairShort,
   [HairStyle.Long]: SpectatorNode.HairLong,
@@ -101,14 +108,22 @@ function tint(seat: Readonly<Seat>, role: SpectatorRole, node: SpectatorNode, ou
   const hex = roleColor(seat, role, node);
   if (hex === null) return false;
   out.setHex(hex);
-  const [r, g, b] = liftDark([out.r, out.g, out.b], floorFor(role, node));
+  const [r, g, b] = liftDark([out.r, out.g, out.b], floorFor(role, node, seat.skin));
   out.setRGB(r, g, b);
   return true;
 }
 
-/** The luminance floor for a surface: face features keep their darkness, everything else stays off black. */
-export function floorFor(role: SpectatorRole, node: SpectatorNode): number {
-  return role === SpectatorRole.Shade && node === SpectatorNode.Head ? FACE_FEATURE_FLOOR : CROWD_FLOOR;
+/** The luminance floor for a surface on a spectator of `skin`: face features keep their darkness, softened on the
+ * darkest skins so eyes and brows do not merge; everything else stays off black. */
+export function floorFor(role: SpectatorRole, node: SpectatorNode, skin: number): number {
+  if (role !== SpectatorRole.Shade || node !== SpectatorNode.Head) return CROWD_FLOOR;
+  return skinLuminance(skin) < DARK_SKIN_LUMINANCE ? CROWD_FLOOR * DARK_SKIN_FEATURE_SHARE : FACE_FEATURE_FLOOR;
+}
+
+/** Linear luminance of an sRGB hex skin tone. */
+function skinLuminance(skin: number): number {
+  const c = new THREE.Color().setHex(skin);
+  return luminance([c.r, c.g, c.b]);
 }
 
 /** The skin darkened to FACE_SHADE, for eyes and mouth. */
