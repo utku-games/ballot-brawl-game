@@ -4,7 +4,7 @@
  * Pure data checks with no Three.js.
  */
 import { describe, expect, it } from 'vitest';
-import { COSTUME_BANDS, CROWD_KIT_BANDS, FIGHTER_BANDS, SKIN_BANDS } from './surfaceLooks';
+import { COSTUME_BANDS, CROWD_FACE_BANDS, CROWD_KIT_BANDS, FIGHTER_BANDS, SKIN_BANDS } from './surfaceLooks';
 
 describe('toon ramps', () => {
   it('keeps two to three bands on the fighters and the capsule crowd', () => {
@@ -17,6 +17,11 @@ describe('toon ramps', () => {
   it('shades the kit crowd more softly than the fighters, so it reads as people and not toys', () => {
     expect(CROWD_KIT_BANDS.steps).toBeGreaterThan(FIGHTER_BANDS.steps);
     expect(CROWD_KIT_BANDS.steps).toBeLessThanOrEqual(8);
+  });
+
+  it('keeps kit crowd faces lighter than kit crowd bodies and as soft', () => {
+    expect(CROWD_FACE_BANDS.shadowLevel).toBeGreaterThan(CROWD_KIT_BANDS.shadowLevel);
+    expect(CROWD_FACE_BANDS.steps).toBe(CROWD_KIT_BANDS.steps);
   });
 
   it('lights crowd skin more than crowd clothes and fighters between them', () => {

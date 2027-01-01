@@ -13,7 +13,7 @@ import { nextExcitement, spectatorPose, type FloorFocus, type SpectatorPose } fr
 import { spectatorBody } from './spectatorBodies';
 import { HairStyle } from './spectatorLooks';
 import { SpectatorNode, SpectatorRole, type SpectatorKit } from './spectatorKit';
-import { CROWD_KIT_BANDS } from './surfaceLooks';
+import { CROWD_FACE_BANDS, CROWD_KIT_BANDS } from './surfaceLooks';
 import { createFighterMaterial } from './toonMaterials';
 import { liftDark } from './inkFloor';
 import { nodePorts } from './nodePorts';
@@ -28,8 +28,8 @@ const SHADE_COLOR = 0x1a1410;
  * as people behind the bobblehead fighters rather than more toys. */
 export const CROWD_HEAD_SCALE = 0.8;
 /** Faces are drawn in the spectator's own skin darkened to this share: dark enough that eyes and mouth read from the
- * fight camera, still a soft feature line instead of black dots. */
-export const FACE_SHADE = 0.3;
+ * fight camera against the lighter face skin, still the spectator's own hue instead of black dots. */
+export const FACE_SHADE = 0.2;
 const HAIR_NODES: Readonly<Record<HairStyle, SpectatorNode>> = {
   [HairStyle.Short]: SpectatorNode.HairShort,
   [HairStyle.Long]: SpectatorNode.HairLong,
@@ -87,10 +87,11 @@ function roleColor(seat: Readonly<Seat>, role: SpectatorRole, node: SpectatorNod
   }
 }
 
-/** The crowd material for a role: tinted per spectator, except shade (eyes, mouths, shoes) on bodies, hair and hats. */
+/** The crowd material for a role: tinted per spectator, except shade (eyes, mouths, shoes) on bodies, hair and hats; face skin takes the lighter face bands. */
 function crowdMaterial(role: SpectatorRole, node: SpectatorNode): THREE.Material {
   const tinted = role !== SpectatorRole.Shade || node === SpectatorNode.Head;
-  return createFighterMaterial(tinted ? WHITE : SHADE_COLOR, CROWD_KIT_BANDS);
+  const face = node === SpectatorNode.Head && role === SpectatorRole.Skin;
+  return createFighterMaterial(tinted ? WHITE : SHADE_COLOR, face ? CROWD_FACE_BANDS : CROWD_KIT_BANDS);
 }
 
 /** Writes spectator `seat`'s colour for `role` on `node` into `out`, lifted off black; false when the material keeps its own. */

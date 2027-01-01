@@ -17,5 +17,8 @@ export const FIGHTER_BANDS: Readonly<ToonBands> = { steps: 3, shadowLevel: 0.52 
 export const COSTUME_BANDS: Readonly<ToonBands> = { steps: 3, shadowLevel: 0.5 };
 /** The spectator kit crowd: softer bands than the fighters, so the people behind read as a calm painted backdrop, not toys. */
 export const CROWD_KIT_BANDS: Readonly<ToonBands> = { steps: 6, shadowLevel: 0.6 };
+/** Spectator kit faces: a lighter, softer shadow side than the crowd's bodies, so a face under the stand lights stays an open, readable
+ * skin shape at fight-camera distance instead of sinking into the body's shade. */
+export const CROWD_FACE_BANDS: Readonly<ToonBands> = { steps: 6, shadowLevel: 0.78 };
 /** Crowd heads: lighter shade so skin stays clean. */
 export const SKIN_BANDS: Readonly<ToonBands> = { steps: 3, shadowLevel: 0.68 };
