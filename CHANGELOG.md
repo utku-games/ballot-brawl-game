@@ -5,6 +5,24 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+Blind review (three reviewers, stacked pairs with version 1 on top and 2 below, each item twice with the order
+swapped, stills and 5-frame strips): the livelier calm crowd won 33 to 7 (9-3, 12-2, 12-2), and the strips agreed
+across both copies. A render-side face readability lift (lighter face bands, darker features, a skin fill on WebGL)
+came out null at 10 to 12 with 14 ties and was dropped (#230 closed, branch kept).
+
+### Changed
+
+- A calm crowd is never still: now and then each spectator gives a short cheer of their own, a small hop, a lean in,
+  arms up and eyes on the fight, about 1.8 s long on a personal 12 to 20 s cycle, so a few people react at any moment
+  between big hits (`src/view/crowdBursts.ts`, `src/view/crowdMotion.ts`).
+- The idle bob is larger (0.012 to 0.018 m) and calm heads follow the fight more (watch share 0.55 to 0.68)
+  (`src/view/crowdMotion.ts`).
+
+### Performance
+
+- Animation only: draw calls unchanged (Chamber intro 90, Polling Station 105, kick hit 90 on stills), 120 fps
+  (display cap) on all three fps shots.
+
 ## [0.46.0] - 2026-12-31
 
 Blind review (three reviewers, stacked pairs with version 1 on top and 2 below, each shot twice with the order
