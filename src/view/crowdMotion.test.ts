@@ -10,6 +10,7 @@ import {
   ARM_REST_SHARE, ARM_REST_UNTIL, armsResting, CHEER_ONSET_MIN, CHEER_ONSET_SPAN, cheerOnset, EXCITE_DECAY, EXCITED_PITCH, fightFocus, LOOK_AMOUNT, MAX_WATCH_TURN, nextExcitement, spectatorPose,
   SWAY_ROLL, watchTurn,
 } from './crowdMotion';
+import { burstArmsUp, burstLevel } from './crowdBursts';
 
 const shapes = Object.values(POSTURE_SHAPES);
 const MAX_DROP = Math.max(...shapes.map((p) => p.drop));
@@ -84,7 +85,7 @@ describe('watching the fight', () => {
 describe('arms up and body sway', () => {
   it('keeps calm people calm at rest and puts every arm up at full excitement', () => {
     for (const seat of benches) {
-      expect(spectatorPose(seat, 0, 0, null).cheering).toBe(seat.look.cheer && !armsResting(seat, 0, 0));
+      expect(spectatorPose(seat, 0, 0, null).cheering).toBe((seat.look.cheer && !armsResting(seat, 0, 0)) || burstArmsUp(seat.look.phase, 0));
       expect(spectatorPose(seat, 0, 1, null).cheering).toBe(true);
     }
   });
@@ -120,8 +121,19 @@ describe('arms up and body sway', () => {
     }
   });
 
-  it('keeps standing onlookers upright when calm', () => {
-    for (const seat of standing) expect(spectatorPose(seat, 0, 0, null).pitch).toBe(0);
+  it('keeps standing onlookers upright when calm, outside their own short cheer', () => {
+    const quiet = standing.filter((s) => burstLevel(s.look.phase, 0) === 0);
+    expect(quiet.length).toBeGreaterThan(0);
+    for (const seat of quiet) expect(spectatorPose(seat, 0, 0, null).pitch).toBe(0);
+  });
+
+  it('keeps a few calm people cheering on their own at any moment, never the whole crowd', () => {
+    const crowd = [...benches, ...standing];
+    for (const t of [0, 3, 7.5, 19]) {
+      const bursting = crowd.filter((s) => burstArmsUp(s.look.phase, t));
+      for (const seat of bursting) expect(spectatorPose(seat, t, 0, null).cheering).toBe(true);
+      expect(bursting.length).toBeLessThan(crowd.length / 2);
+    }
   });
 
   it('gives seated people more than one posture', () => {
