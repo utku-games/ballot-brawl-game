@@ -5,6 +5,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Crowd heads are drawn a touch larger (`CROWD_HEAD_SCALE` 0.8 to 0.88) so the clearer spectator faces of kit
+  1.4.0 read from the fight camera (`src/view/crowdKitView.ts`). Draw calls unchanged.
+- Store pin utku-assets v0.44.0 to v0.45.0 (`store-assets.json`): only `brawl-spectator-kit` changes, 1.3.0 to 1.4.0
+  (utku-models 0.49.0): larger eyes that stand proud of the face, thicker brows, a wider mouth proud of the jaw.
+
 ## [0.47.0] - 2027-01-01
 
 Blind review (three reviewers, stacked pairs with version 1 on top and 2 below, each item twice with the order
